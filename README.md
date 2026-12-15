@@ -45,7 +45,7 @@
 
 <p>
   The project is already in a <strong>solid, playable state</strong>. The rerelease DLL builds, the asset pack is assembled into
-  <code>pak0.pak</code>, the intro media is staged for release archives, and the repository contains a substantial amount of
+  <code>pak0.pak</code>, the soundtrack and intro media are staged for release archives, and the repository contains a substantial amount of
   gameplay and content work rather than a thin bootstrap shell.
 </p>
 
@@ -129,7 +129,7 @@
     <tr>
       <td>Windows x64 Quake II rerelease</td>
       <td><code>game_x64.dll</code></td>
-      <td>The current solution, build scripts, and GitHub manual release workflow all target the rerelease DLL and package it with <code>pak0.pak</code>, loose intro media, and a standalone HTML readme.</td>
+      <td>The current solution, build scripts, and GitHub manual release workflow all target the rerelease DLL and package it with <code>pak0.pak</code>, loose soundtrack and intro media, and a standalone HTML readme.</td>
     </tr>
   </tbody>
 </table>
@@ -151,6 +151,7 @@
 <ul>
   <li><code>game_x64.dll</code></li>
   <li><code>pak0.pak</code></li>
+  <li><code>music/track32.ogg</code> through <code>music/track39.ogg</code> (Oblivion soundtrack)</li>
   <li><code>video/obintro.cin</code>, <code>video/obintro.ogv</code>, and subtitle files</li>
   <li><code>README.html</code></li>
   <li><code>VERSION.txt</code></li>
@@ -173,6 +174,15 @@
     VERSION.txt
     assets/
       reblivion-banner.png
+    music/
+      track32.ogg
+      track33.ogg
+      track34.ogg
+      track35.ogg
+      track36.ogg
+      track37.ogg
+      track38.ogg
+      track39.ogg
     video/
       obintro.cin
       obintro.ogv
@@ -216,7 +226,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
 
 <p>
   That script stages a ready-to-run build under <code>.install/reblivion/</code>, rebuilds <code>pak0.pak</code>,
-  copies the intro media, and updates or links the default Steam rerelease install when that path exists on the local machine.
+  copies the soundtrack and intro media, and updates or links the default Steam rerelease install when that path exists on the local machine.
 </p>
 
 <h2>Manual Releases</h2>
@@ -267,7 +277,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
     </tr>
     <tr>
       <td><code>pack/</code></td>
-      <td>Runtime content packed into <code>pak0.pak</code>, plus loose intro video assets staged for releases.</td>
+      <td>Runtime content packed into <code>pak0.pak</code>, plus loose soundtrack and intro video assets staged for releases.</td>
     </tr>
     <tr>
       <td><code>editor/</code></td>

@@ -141,6 +141,7 @@ $editorDefsGeneratorPath = Join-Path $workspacePath "tools\generate_reblivion_en
 $buildScriptPath = Join-Path $workspacePath "tools\build_game.ps1"
 $pakScriptPath = Join-Path $workspacePath "tools\make_pak.py"
 $packSourcePath = Join-Path $workspacePath "pack"
+$packMusicPath = Join-Path $packSourcePath "music"
 $packVideoPath = Join-Path $packSourcePath "video"
 $binaryPath = Join-Path $workspacePath $BinaryName
 $distRoot = Join-Path $workspacePath $DistRelativePath
@@ -152,10 +153,21 @@ $tbStageRoot = Join-Path $distRoot "trenchbroom"
 $vibeStageRoot = Join-Path $distRoot "viberadiant"
 $levelDesignStageRoot = Join-Path $distRoot "leveldesign"
 $stageAssetsPath = Join-Path $stageDir "assets"
+$stageMusicPath = Join-Path $stageDir "music"
 $stageVideoPath = Join-Path $stageDir "video"
 $pakPath = Join-Path $stageDir "pak0.pak"
 $versionInfoPath = Join-Path $stageDir "VERSION.txt"
 $notesPath = if ($NotesFile) { $NotesFile } else { Join-Path $stageRoot "release-notes.md" }
+$musicTrackNames = @(
+    "track32.ogg",
+    "track33.ogg",
+    "track34.ogg",
+    "track35.ogg",
+    "track36.ogg",
+    "track37.ogg",
+    "track38.ogg",
+    "track39.ogg"
+)
 $introVideoNames = @(
     "obintro.cin",
     "obintro.ogv",
@@ -196,6 +208,13 @@ if (-not (Test-Path $pakScriptPath)) {
 }
 if (-not (Test-Path $packSourcePath)) {
     throw "Missing pack source directory: $packSourcePath"
+}
+
+foreach ($musicTrackName in $musicTrackNames) {
+    $musicTrackPath = Join-Path $packMusicPath $musicTrackName
+    if (-not (Test-Path $musicTrackPath)) {
+        throw "Missing Oblivion soundtrack asset: $musicTrackPath"
+    }
 }
 
 foreach ($introVideoName in $introVideoNames) {
@@ -270,11 +289,15 @@ if (Test-Path $stageRoot) {
 
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 New-Item -ItemType Directory -Force -Path $stageAssetsPath | Out-Null
+New-Item -ItemType Directory -Force -Path $stageMusicPath | Out-Null
 New-Item -ItemType Directory -Force -Path $stageVideoPath | Out-Null
 
 Copy-Item -Force $binaryPath (Join-Path $stageDir $BinaryName)
 Copy-Item -Force $readmePath (Join-Path $stageDir "README.html")
 Copy-Item -Force $releaseBannerPath (Join-Path $stageAssetsPath "reblivion-banner.png")
+foreach ($musicTrackName in $musicTrackNames) {
+    Copy-Item -Force (Join-Path $packMusicPath $musicTrackName) (Join-Path $stageMusicPath $musicTrackName)
+}
 foreach ($introVideoName in $introVideoNames) {
     Copy-Item -Force (Join-Path $packVideoPath $introVideoName) (Join-Path $stageVideoPath $introVideoName)
 }
@@ -303,7 +326,9 @@ if ($defsExitCode -ne 0) {
 $pakExitCode = Invoke-PythonScript -WorkspacePath $workspacePath -ScriptArguments @(
     $pakScriptPath,
     $packSourcePath,
-    $pakPath
+    $pakPath,
+    "--exclude",
+    "music"
 )
 if ($pakExitCode -ne 0) {
     exit $pakExitCode
@@ -347,6 +372,9 @@ $requiredMainEntries = @(
     "$StageFolderName/VERSION.txt",
     "$StageFolderName/assets/reblivion-banner.png"
 )
+foreach ($musicTrackName in $musicTrackNames) {
+    $requiredMainEntries += "$StageFolderName/music/$musicTrackName"
+}
 foreach ($introVideoName in $introVideoNames) {
     $requiredMainEntries += "$StageFolderName/video/$introVideoName"
 }

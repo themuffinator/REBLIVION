@@ -2110,6 +2110,7 @@ void G_PlayerNotifyGoal(edict_t *player);
 //
 void  ED_CallSpawn(edict_t *ent);
 char *ED_NewString(char *string);
+int32_t G_ResolveCDTrack(int32_t track);
 
 //
 // g_target.c

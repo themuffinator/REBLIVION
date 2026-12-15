@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import make_pak
 from release_notes import render_notes
 from release_version import VersionError, resolve_release
 
@@ -183,6 +184,33 @@ class ReleaseNotesTests(unittest.TestCase):
             self.assertIn("### Highlights", notes)
             self.assertIn("Remastered Hub A.", notes)
             self.assertNotIn("Initial commit", notes)
+
+
+class MakePakTests(unittest.TestCase):
+    def test_exclude_prefix_omits_matching_directory_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pack"
+            (root / "music").mkdir(parents=True)
+            (root / "sound").mkdir(parents=True)
+            (root / "music" / "track32.ogg").write_bytes(b"OggS")
+            (root / "sound" / "music_cue.wav").write_bytes(b"RIFF")
+            (root / "mapdb.json").write_text("{}", encoding="utf-8")
+
+            pak_path = Path(tmp) / "pak0.pak"
+            make_pak.build_pak(root, pak_path, exclude_prefixes=("music",))
+
+            with pak_path.open("rb") as pak_file:
+                magic, dir_offset, dir_size = make_pak.PAK_HEADER.unpack(pak_file.read(make_pak.PAK_HEADER.size))
+                self.assertEqual(magic, make_pak.PAK_MAGIC)
+                pak_file.seek(dir_offset)
+                names = [
+                    make_pak.PAK_ENTRY.unpack(pak_file.read(make_pak.PAK_ENTRY.size))[0]
+                    .split(b"\0", 1)[0]
+                    .decode("ascii")
+                    for _ in range(dir_size // make_pak.PAK_ENTRY.size)
+                ]
+
+            self.assertEqual(names, ["mapdb.json", "sound/music_cue.wav"])
 
 
 if __name__ == "__main__":

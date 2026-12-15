@@ -319,7 +319,7 @@ USE(use_target_goal) (edict_t *ent, edict_t *other, edict_t *activator) -> void
 	if (level.found_goals == level.total_goals && !ent->spawnflags.has(SPAWNFLAG_GOAL_KEEP_MUSIC))
 	{
 		if (ent->sounds)
-			gi.configstring (CS_CDTRACK, G_Fmt("{}", ent->sounds).data() );
+			gi.configstring (CS_CDTRACK, G_Fmt("{}", G_ResolveCDTrack(ent->sounds)).data() );
 		else
 			gi.configstring(CS_CDTRACK, "0");
 	}
@@ -1324,7 +1324,7 @@ THINK(target_camera_dummy_think) (edict_t *self) -> void
 USE(use_target_camera) (edict_t *self, edict_t *other, edict_t *activator) -> void
 {
 	if (self->sounds)
-		gi.configstring (CS_CDTRACK, G_Fmt("{}", self->sounds).data() );
+		gi.configstring (CS_CDTRACK, G_Fmt("{}", G_ResolveCDTrack(self->sounds)).data() );
 
 	if (!self->target)
 		return;
@@ -1857,7 +1857,7 @@ Change music when used
 
 USE(use_target_music) (edict_t* ent, edict_t* other, edict_t* activator) -> void
 {
-	gi.configstring(CS_CDTRACK, G_Fmt("{}", ent->sounds).data());
+	gi.configstring(CS_CDTRACK, G_Fmt("{}", G_ResolveCDTrack(ent->sounds)).data());
 }
 
 void SP_target_music(edict_t* self)

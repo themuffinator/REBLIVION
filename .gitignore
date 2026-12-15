@@ -67,3 +67,6 @@
 __pycache__/
 *.pyc
 *.pyo
+
+# Agentic work files
+.agents/temp/

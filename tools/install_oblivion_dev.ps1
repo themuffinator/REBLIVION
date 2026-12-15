@@ -15,11 +15,23 @@ $binaryPath = Join-Path $workspacePath $BinaryName
 $pdbPath = Join-Path $workspacePath $PdbName
 $packSourcePath = Join-Path $workspacePath "pack"
 $packBotsPath = Join-Path $packSourcePath "bots"
+$packMusicPath = Join-Path $packSourcePath "music"
 $packVideoPath = Join-Path $packSourcePath "video"
 $pakPath = Join-Path $stagePath "pak0.pak"
 $pakScriptPath = Join-Path $workspacePath "tools\make_pak.py"
 $stageBotsPath = Join-Path $stagePath "bots"
+$stageMusicPath = Join-Path $stagePath "music"
 $stageVideoPath = Join-Path $stagePath "video"
+$musicTrackNames = @(
+    "track32.ogg",
+    "track33.ogg",
+    "track34.ogg",
+    "track35.ogg",
+    "track36.ogg",
+    "track37.ogg",
+    "track38.ogg",
+    "track39.ogg"
+)
 $introVideoNames = @(
     "obintro.cin",
     "obintro.ogv",
@@ -64,6 +76,13 @@ if (-not (Test-Path $pakScriptPath)) {
     throw "PAK builder script not found: $pakScriptPath"
 }
 
+foreach ($musicTrackName in $musicTrackNames) {
+    $musicTrackPath = Join-Path $packMusicPath $musicTrackName
+    if (-not (Test-Path $musicTrackPath)) {
+        throw "Required Oblivion soundtrack asset not found: $musicTrackPath"
+    }
+}
+
 foreach ($introVideoName in $introVideoNames) {
     $introVideoPath = Join-Path $packVideoPath $introVideoName
     if (-not (Test-Path $introVideoPath)) {
@@ -83,7 +102,7 @@ if (Test-Path $pakPath) {
     Remove-Item -Force $pakPath
 }
 
-& python $pakScriptPath $packSourcePath $pakPath
+& python $pakScriptPath $packSourcePath $pakPath --exclude music
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
@@ -92,6 +111,11 @@ if (Test-Path $stageBotsPath) {
     Remove-Item -Recurse -Force $stageBotsPath
 }
 Copy-Item -Recurse -Force $packBotsPath $stagePath
+
+New-Item -ItemType Directory -Force -Path $stageMusicPath | Out-Null
+foreach ($musicTrackName in $musicTrackNames) {
+    Copy-Item -Force (Join-Path $packMusicPath $musicTrackName) (Join-Path $stageMusicPath $musicTrackName)
+}
 
 New-Item -ItemType Directory -Force -Path $stageVideoPath | Out-Null
 foreach ($introVideoName in $introVideoNames) {
@@ -152,6 +176,12 @@ if (Test-Path $steamPath) {
                 Remove-Item -Recurse -Force $steamBotsPath
             }
             Copy-Item -Recurse -Force $packBotsPath $steamModPath
+
+            $steamMusicPath = Join-Path $steamModPath "music"
+            New-Item -ItemType Directory -Force -Path $steamMusicPath | Out-Null
+            foreach ($musicTrackName in $musicTrackNames) {
+                Copy-Item -Force (Join-Path $packMusicPath $musicTrackName) (Join-Path $steamMusicPath $musicTrackName)
+            }
 
             $steamVideoPath = Join-Path $steamModPath "video"
             New-Item -ItemType Directory -Force -Path $steamVideoPath | Out-Null

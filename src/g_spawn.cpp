@@ -1567,6 +1567,22 @@ static void G_InitStatusbar()
 }
 
 
+constexpr int32_t OBLIVION_CDTRACK_MIN = 2;
+constexpr int32_t OBLIVION_CDTRACK_MAX = 9;
+constexpr int32_t OBLIVION_CDTRACK_OFFSET = 30;
+
+int32_t G_ResolveCDTrack(int32_t track)
+{
+	if ((!Q_strncasecmp(level.mapname, "obl/", 4) || !Q_strncasecmp(level.mapname, "obl\\", 4)) &&
+		track >= OBLIVION_CDTRACK_MIN &&
+		track <= OBLIVION_CDTRACK_MAX)
+	{
+		return track + OBLIVION_CDTRACK_OFFSET;
+	}
+
+	return track;
+}
+
 /*QUAKED worldspawn (0 0 0) ?
 
 Only used for the world.
@@ -1638,7 +1654,7 @@ void SP_worldspawn(edict_t *ent)
 	}
 	else
 	{
-		gi.configstring(CS_CDTRACK, G_Fmt("{}", ent->sounds).data());
+		gi.configstring(CS_CDTRACK, G_Fmt("{}", G_ResolveCDTrack(ent->sounds)).data());
 	}
 
 	if (level.is_n64)
