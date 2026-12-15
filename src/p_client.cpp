@@ -106,6 +106,16 @@ static obituary_gender_t ClientObituaryGender(edict_t *ent)
 	if (!ent || !ent->client)
 		return obituary_gender_t::neutral;
 
+	char gender[MAX_QPATH];
+	if (gi.Info_ValueForKey(ent->client->pers.userinfo, "gender", gender, sizeof(gender)) && gender[0])
+	{
+		if (gender[0] == 'f' || gender[0] == 'F')
+			return obituary_gender_t::female;
+		if (gender[0] == 'm' || gender[0] == 'M')
+			return obituary_gender_t::male;
+		return obituary_gender_t::neutral;
+	}
+
 	char skin[MAX_QPATH];
 	if (!gi.Info_ValueForKey(ent->client->pers.userinfo, "skin", skin, sizeof(skin)))
 		return obituary_gender_t::neutral;
@@ -325,7 +335,7 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 				base = "{} had his electrons unbound by {}.\n";
 				break;
 			default:
-				base = "{} had their electrons unbound by {}.\n";
+				base = "{} had its electrons unbound by {}.\n";
 				break;
 			}
 			break;

@@ -1405,7 +1405,7 @@ void Weapon_ProximityMines(edict_t *ent)
 		Weapon_PowerupSound(ent);
 		ent->client->weapon_sound = 0;
 		Weapon_ProximityMines_Fire(ent);
-		ent->client->grenade_finished_time = level.time + 1_sec;
+		ent->client->grenade_finished_time = 0_ms;
 
 		if (Weapon_CanAnimate(ent))
 		{
@@ -2127,15 +2127,17 @@ void Weapon_BFG(edict_t *ent)
 
 static void weapon_deatomizer_fire(edict_t *ent)
 {
+	constexpr int DEATOMIZER_AMMO_COST = 10;
 	int damage = deathmatch->integer ? irandom(90, 120) : irandom(120, 200);
-	const int ammo_required = G_WeaponAmmoRequired(ent->client->pers.weapon);
 	constexpr player_muzzle_t DEATOMIZER_MUZZLEFLASH = MZ_NUKE4;
 
 	if (is_quad)
 		damage *= damage_multiplier;
 
-	if (ent->client->pers.inventory[ent->client->pers.weapon->ammo] < ammo_required)
+	if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) &&
+		ent->client->pers.inventory[ent->client->pers.weapon->ammo] < DEATOMIZER_AMMO_COST)
 	{
+		gi.sound(ent, CHAN_AUTO, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
 		NoAmmoWeaponChange(ent, true);
 		return;
 	}
@@ -2155,7 +2157,7 @@ static void weapon_deatomizer_fire(edict_t *ent)
 
 	gi.sound(ent, CHAN_VOICE, gi.soundindex("deatom/dfire.wav"), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
 	PlayerNoise(ent, start, PNOISE_WEAPON);
-	G_RemoveAmmo(ent, ammo_required);
+	G_RemoveAmmo(ent, DEATOMIZER_AMMO_COST);
 }
 
 void Weapon_Deatomizer(edict_t *ent)
@@ -2300,7 +2302,6 @@ static void weapon_detonation_pack_fire(edict_t *ent)
 	P_AddWeaponKick(ent, ent->client->v_forward * -2, { -1.f, 0.f, 0.f });
 	fire_detpack(ent, start, dir, damage, damage_radius, 400.f, 0.f);
 
-	PlayerNoise(ent, start, PNOISE_WEAPON);
 	ent->client->pers.inventory[IT_AMMO_TRAP]--;
 }
 

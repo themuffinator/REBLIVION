@@ -758,7 +758,7 @@ void SP_info_notnull(edict_t *self)
 	self->absmax = self->s.origin;
 }
 
-/*QUAKED info_teleport_dest (1 0 0) (-64 -64 -96) (32 32 64)
+/*QUAKED info_teleport_dest (1 0 0) (-32 -32 -24) (32 32 16)
 Point trigger_teleports at these. The entity is invisible, non-solid, and
 stores the teleport exit position and facing.
 */
@@ -774,8 +774,8 @@ void SP_info_teleport_dest(edict_t *self)
 	self->movetype = MOVETYPE_NONE;
 	self->solid = SOLID_NOT;
 	self->svflags |= SVF_NOCLIENT;
-	self->mins = { -64, -64, -96 };
-	self->maxs = { 32, 32, 64 };
+	self->mins = { -32, -32, -24 };
+	self->maxs = { 32, 32, 16 };
 	gi.linkentity(self);
 }
 
@@ -1225,7 +1225,12 @@ DIE(func_explosive_explode) (edict_t *self, edict_t *inflictor, edict_t *attacke
 	self->takedamage = false;
 
 	if (self->dmg)
-		T_RadiusDamage(self, attacker, (float) self->dmg, nullptr, (float) (self->dmg + 40), DAMAGE_NONE, MOD_EXPLOSIVE);
+	{
+		const int   count_mult = self->count ? self->count : 1;
+		const float radius_damage = (float) (self->dmg * count_mult);
+		const float radius = self->wait ? self->wait : (radius_damage + 40.0f);
+		T_RadiusDamage(self, attacker, radius_damage, nullptr, radius, DAMAGE_NONE, MOD_EXPLOSIVE);
+	}
 
 	self->velocity = inflictor->s.origin - self->s.origin;
 	self->velocity.normalize();
@@ -1374,6 +1379,11 @@ void SP_func_explosive(edict_t *self)
 		self->s.effects |= EF_ANIM_ALL;
 	if (self->spawnflags.has(SPAWNFLAGS_EXPLOSIVE_ANIMATED_FAST))
 		self->s.effects |= EF_ANIM_ALLFAST;
+
+	if (!self->count)
+		self->count = 1;
+	if (!self->wait)
+		self->wait = (float) (self->dmg * self->count + 40);
 
 	// PGM
 	if (self->spawnflags.has(SPAWNFLAGS_EXPLOSIVE_ALWAYS_SHOOTABLE) || ((self->use != func_explosive_use) && (self->use != func_explosive_activate)))

@@ -418,7 +418,6 @@ void SP_monster_badass(edict_t *self)
 	self->s.modelindex = gi.modelindex("models/monsters/badass/tris.md2");
 	self->mins = { -52.0f, -40.0f, -64.0f };
 	self->maxs = { 38.0f, 40.0f, 32.0f };
-	self->classname = "monster_tank";
 	self->health = BADASS_HEALTH * st.health_multiplier;
 	self->gib_health = BADASS_GIB_HEALTH;
 	self->mass = BADASS_MASS;

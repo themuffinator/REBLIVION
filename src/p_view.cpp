@@ -1056,10 +1056,6 @@ void G_SetClientSound(edict_t *ent)
 			ent->s.sound = gi.soundindex("weapons/rg_hum.wav");
 		else if (ent->client->pers.weapon->id == IT_WEAPON_BFG)
 			ent->s.sound = gi.soundindex("weapons/bfg_hum.wav");
-		// RAFAEL
-		else if (ent->client->pers.weapon->id == IT_WEAPON_PHALANX)
-			ent->s.sound = gi.soundindex("weapons/phaloop.wav");
-		// RAFAEL
 	}
 
 	// [Paril-KEX] if no other sound is playing, play appropriate grapple sounds

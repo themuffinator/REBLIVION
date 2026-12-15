@@ -3223,6 +3223,7 @@ struct edict_t
 	float duration;
 	vec3_t rotate;
 	vec3_t rotate_speed;
+	vec3_t mangle;
 	float camera_path_speed;
 	float camera_path_remaining;
 	float camera_path_tail_speed;

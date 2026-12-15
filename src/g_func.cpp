@@ -915,7 +915,8 @@ THINK(rotating_decel) (edict_t *self) -> void
 	if (current_speed <= self->decel) // done
 	{
 		self->avelocity = {};
-		G_UseTargets(self, self);
+		if (!rotating_is_oblivion_mode(self))
+			G_UseTargets(self, self);
 		self->touch = nullptr;
 	}
 	else
@@ -931,21 +932,24 @@ THINK(rotating_decel) (edict_t *self) -> void
 
 THINK(rotating_loop_wait) (edict_t *self) -> void
 {
-	self->s.angles = self->moveinfo.start_angles;
 	self->moveinfo.state = STATE_UP;
-	gi.linkentity(self);
 	AngleMove_Calc(self, rotating_done);
 }
 
 THINK(rotating_done) (edict_t *self) -> void
 {
-	self->moveinfo.state = (self->moveinfo.state == STATE_UP) ? STATE_TOP : STATE_BOTTOM;
-	G_UseTargets(self, self);
+	self->moveinfo.state = STATE_TOP;
+	if (!rotating_is_oblivion_mode(self))
+		G_UseTargets(self, self);
 
-	if (rotating_loop_enabled(self) && self->moveinfo.state == STATE_TOP)
+	if (rotating_loop_enabled(self))
 	{
+		for (int i = 0; i < 3; i++)
+			self->s.angles[i] = (float) ((int) self->s.angles[i] % 360);
+		self->moveinfo.start_angles = self->s.angles;
+		self->moveinfo.end_angles = self->s.angles + self->rotate;
 		self->think = rotating_loop_wait;
-		self->nextthink = level.time + gtime_t::from_sec(self->wait);
+		self->nextthink = level.time + (self->moveinfo.wait > 0.0f ? gtime_t::from_sec(self->moveinfo.wait) : FRAME_TIME_S);
 	}
 	else
 	{
@@ -978,21 +982,11 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 {
 	if (rotating_is_partial_move(self))
 	{
-		if (self->moveinfo.state == STATE_BOTTOM)
-		{
-			self->moveinfo.state = STATE_UP;
-			if (rotating_touch_pain_enabled(self))
-				self->touch = rotating_touch;
-			AngleMove_Calc(self, rotating_done);
-		}
-		else if (self->moveinfo.state == STATE_TOP)
-		{
-			self->moveinfo.state = STATE_DOWN;
-			if (rotating_touch_pain_enabled(self))
-				self->touch = rotating_touch;
-			AngleMove_Calc(self, rotating_done);
-		}
-
+		self->use = nullptr;
+		self->moveinfo.state = STATE_UP;
+		if (rotating_touch_pain_enabled(self))
+			self->touch = rotating_touch;
+		AngleMove_Calc(self, rotating_done);
 		return;
 	}
 
@@ -1005,7 +999,8 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 		else
 		{
 			self->avelocity = {};
-			G_UseTargets(self, self);
+			if (!rotating_is_oblivion_mode(self))
+				G_UseTargets(self, self);
 			self->touch = nullptr;
 		}
 	}
@@ -1029,7 +1024,8 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 		else
 		{
 			self->avelocity = self->movedir * self->speed;
-			G_UseTargets(self, self);
+			if (!rotating_is_oblivion_mode(self))
+				G_UseTargets(self, self);
 		}
 		if (rotating_touch_pain_enabled(self))
 			self->touch = rotating_touch;
@@ -1078,8 +1074,21 @@ void SP_func_rotating(edict_t *ent)
 	else if (!st.was_key_specified("dmg"))
 		ent->dmg = 2;
 
+	if (ent->mangle != vec3_origin)
+		ent->s.angles = ent->mangle;
+
 	if (oblivion_mode)
 	{
+		if (ent->accel < 0.f)
+			ent->accel = 0.f;
+		if (ent->decel < 0.f)
+			ent->decel = 0.f;
+		if (ent->duration < 0.f)
+			ent->duration = 0.f;
+		if (ent->wait < 0.f)
+			ent->wait = 0.f;
+		ent->moveinfo.wait = ent->wait;
+
 		if (ent->rotate_speed != vec3_origin)
 		{
 			ent->movedir = ent->rotate_speed;
@@ -1109,8 +1118,6 @@ void SP_func_rotating(edict_t *ent)
 			ent->movedir[1] = 1.0;
 		}
 
-		if (ent->accel > 0.f && ent->decel <= 0.f)
-			ent->decel = ent->accel;
 		if (ent->style != 1)
 		{
 			ent->accel *= FRAME_TIME_S.seconds();

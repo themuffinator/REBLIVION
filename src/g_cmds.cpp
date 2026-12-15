@@ -646,28 +646,34 @@ void Cmd_Use_f(edict_t *ent)
 	s = gi.args();
 
 	const char *cmd = gi.argv(0);
+	bool toggled_pair = false;
 	if (!Q_strcasecmp(cmd, "use_index") || !Q_strcasecmp(cmd, "use_index_only"))
 	{
 		it = GetItemByIndex((item_id_t) atoi(s));
 	}
 	else
 	{
-		if (!Q_strcasecmp(s, "Grenades"))
-			Cmd_Use_TogglePair(ent, &s, "Mines");
-		else if (!Q_strcasecmp(s, "Mines"))
-			Cmd_Use_TogglePair(ent, &s, "Grenades");
-		else if (!Q_strcasecmp(s, "Deatomizer"))
-			Cmd_Use_TogglePair(ent, &s, "HyperBlaster");
-		else if (!Q_strcasecmp(s, "HyperBlaster"))
-			Cmd_Use_TogglePair(ent, &s, "Deatomizer");
-		else if (!Q_strcasecmp(s, "Obliterator"))
-			Cmd_Use_TogglePair(ent, &s, "BFG10K");
-		else if (!Q_strcasecmp(s, "BFG10K"))
-			Cmd_Use_TogglePair(ent, &s, "Obliterator");
-		else if (!Q_strcasecmp(s, "Detonation Pack"))
-			Cmd_Use_TogglePair(ent, &s, "Remote Detonator");
-		else if (!Q_strcasecmp(s, "Rocket Launcher"))
-			Cmd_Use_TogglePair(ent, &s, "HellFury");
+		const char *requested = s;
+		if (Q_strcasecmp(cmd, "use_only") != 0)
+		{
+			if (!Q_strcasecmp(s, "Grenades"))
+				Cmd_Use_TogglePair(ent, &s, "Mines");
+			else if (!Q_strcasecmp(s, "Mines"))
+				Cmd_Use_TogglePair(ent, &s, "Grenades");
+			else if (!Q_strcasecmp(s, "Deatomizer"))
+				Cmd_Use_TogglePair(ent, &s, "HyperBlaster");
+			else if (!Q_strcasecmp(s, "HyperBlaster"))
+				Cmd_Use_TogglePair(ent, &s, "Deatomizer");
+			else if (!Q_strcasecmp(s, "Obliterator"))
+				Cmd_Use_TogglePair(ent, &s, "BFG10K");
+			else if (!Q_strcasecmp(s, "BFG10K"))
+				Cmd_Use_TogglePair(ent, &s, "Obliterator");
+			else if (!Q_strcasecmp(s, "Detonation Pack"))
+				Cmd_Use_TogglePair(ent, &s, "Remote Detonator");
+			else if (!Q_strcasecmp(s, "Rocket Launcher"))
+				Cmd_Use_TogglePair(ent, &s, "HellFury");
+		}
+		toggled_pair = (s != requested);
 
 		it = FindItem(s);
 	}
@@ -691,8 +697,8 @@ void Cmd_Use_f(edict_t *ent)
 		return;
 	}
 
-	// allow weapon chains for use
-	ent->client->no_weapon_chains = !!strcmp(gi.argv(0), "use") && !!strcmp(gi.argv(0), "use_index");
+	// allow weapon chains for use unless an Oblivion toggle pair already chose the target
+	ent->client->no_weapon_chains = toggled_pair || (!!strcmp(gi.argv(0), "use") && !!strcmp(gi.argv(0), "use_index"));
 
 	it->use(ent, it);
 

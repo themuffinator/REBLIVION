@@ -2019,7 +2019,6 @@ void SP_monster_soldier_deatom(edict_t *self)
 
 	SP_monster_soldier_x(self);
 	self->s.modelindex = gi.modelindex("models/monsters/soldier_deatom/tris.md2");
-	self->classname = "monster_soldier_ss";
 
 	sound_pain_ss.assign("soldier/solpain3.wav");
 	sound_death_ss.assign("soldier/soldeth3.wav");

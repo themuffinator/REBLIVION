@@ -552,7 +552,7 @@ THINK(Camera_Think) (edict_t *self) -> void
 	vec3_t target;
 	vec3_t target_dir;
 
-	if (self->wait != CAMERA_PATH_STOPPED && self->timestamp + gtime_t::from_sec(self->wait) < level.time)
+	if (self->wait != CAMERA_PATH_STOPPED && self->timestamp + gtime_t::from_sec(self->wait) <= level.time)
 	{
 		Camera_Deactivate(self);
 		return;

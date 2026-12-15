@@ -250,7 +250,7 @@ static void RTDU_TurretAttack(edict_t *self)
 	gi.WriteByte(svc_muzzleflash);
 	gi.WriteEntity(self);
 	gi.WriteByte(MZ_MACHINEGUN);
-	gi.multicast(start, MULTICAST_PVS, false);
+	gi.multicast(self->s.origin, MULTICAST_PVS, false);
 
 	PlayerNoise(owner, start, PNOISE_WEAPON);
 }

@@ -504,7 +504,6 @@ void SP_monster_kigrax(edict_t *self)
 	self->monsterinfo.search = kigrax_search;
 	self->monsterinfo.scale = MODEL_SCALE;
 	self->s.sound = sound_idle;
-	self->classname = "monster_hover";
 
 	gi.linkentity(self);
 

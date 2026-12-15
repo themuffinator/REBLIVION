@@ -1097,6 +1097,7 @@ SAVE_STRUCT_START
 	FIELD_AUTO(duration),
 	FIELD_AUTO(rotate),
 	FIELD_AUTO(rotate_speed),
+	FIELD_AUTO(mangle),
 	FIELD_AUTO(camera_path_speed),
 	FIELD_AUTO(camera_path_remaining),
 	FIELD_AUTO(camera_path_tail_speed),

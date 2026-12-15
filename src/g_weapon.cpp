@@ -881,7 +881,7 @@ void fire_obliterator_projectile(edict_t *self, const vec3_t &start, const vec3_
 	rocket->solid = SOLID_BBOX;
 	rocket->mins = {};
 	rocket->maxs = {};
-	rocket->s.effects |= EF_ROCKET;
+	rocket->s.effects |= EF_GRENADE;
 	rocket->s.modelindex = gi.modelindex("models/objects/rocket/tris.md2");
 	rocket->owner = self;
 	rocket->touch = rocket_touch;
@@ -1693,7 +1693,7 @@ THINK(proximity_mine_explode) (edict_t *self) -> void
 			gi.WriteByte(TE_ROCKET_EXPLOSION);
 	}
 	gi.WritePosition(self->s.origin);
-	gi.multicast(self->s.origin, MULTICAST_PHS, false);
+	gi.multicast(self->s.origin, MULTICAST_PVS, false);
 
 	G_FreeEdict(self);
 }

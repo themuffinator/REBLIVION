@@ -643,7 +643,6 @@ void SP_monster_cyborg(edict_t *self)
 	self->monsterinfo.search = cyborg_search;
 	self->monsterinfo.idle = cyborg_idle;
 	self->monsterinfo.checkattack = cyborg_checkattack;
-	self->classname = "monster_gladiator";
 
 	gi.linkentity(self);
 

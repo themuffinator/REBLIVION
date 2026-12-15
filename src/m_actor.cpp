@@ -576,7 +576,6 @@ void SP_misc_actor(edict_t *self)
 		self->s.frame = corpse_frames[irandom(q_countof(corpse_frames))];
 		self->health = -1;
 		self->deadflag = true;
-		self->takedamage = true;
 		self->mins = { -16, -16, -24 };
 		self->maxs = { 16, 16, -8 };
 		self->svflags |= SVF_DEADMONSTER;

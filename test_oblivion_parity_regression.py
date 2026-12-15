@@ -217,6 +217,93 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertNotIn("self->wait = 1.0f;", extract_function_block(misc_src, "SP_misc_screenfader"))
 		self.assertIn("G_ScreenFade_RebuildActive();", extract_function_block((SRC / "g_save.cpp").read_text(encoding="utf-8"), "ReadLevelJson"))
 
+	def test_round2_retail_parity_fixes(self) -> None:
+		for filename, spawner, marker in (
+			("m_actor.cpp", "SP_misc_actor", "SPAWNFLAG_ACTOR_CORPSE"),
+			("m_spider.cpp", "SP_monster_spider", "SPAWNFLAG_SPIDER_CORPSE"),
+			("m_tank.cpp", "SP_monster_tank", "SPAWNFLAG_MONSTER_CORPSE"),
+		):
+			with self.subTest(corpse_crash_guard=filename):
+				block = extract_function_block((SRC / filename).read_text(encoding="utf-8"), spawner)
+				corpse_branch = block.split(marker, 1)[1].split("return;", 1)[0]
+				self.assertNotIn("takedamage", corpse_branch)
+				self.assertNotIn("tank_dead", corpse_branch)
+
+		for filename, spawner, bogus_name in (
+			("m_badass.cpp", "SP_monster_badass", '"monster_tank"'),
+			("m_cyborg.cpp", "SP_monster_cyborg", '"monster_gladiator"'),
+			("m_kigrax.cpp", "SP_monster_kigrax", '"monster_hover"'),
+			("m_spider.cpp", "SP_monster_spider", '"monster_chick"'),
+			("m_soldier.cpp", "SP_monster_soldier_deatom", '"monster_soldier_ss"'),
+		):
+			with self.subTest(classname_preserved=filename):
+				block = extract_function_block((SRC / filename).read_text(encoding="utf-8"), spawner)
+				self.assertNotIn(f"self->classname = {bogus_name};", block)
+
+		view_src = (SRC / "p_view.cpp").read_text(encoding="utf-8")
+		self.assertNotIn("IT_WEAPON_PHALANX", extract_function_block(view_src, "G_SetClientSound"))
+
+		weapon_src = (SRC / "g_weapon.cpp").read_text(encoding="utf-8")
+		oblit_fire = extract_function_block(weapon_src, "fire_obliterator_projectile")
+		self.assertIn("EF_GRENADE", oblit_fire)
+		self.assertNotIn("EF_ROCKET", oblit_fire)
+		mine_exp = extract_function_block(weapon_src, "THINK(proximity_mine_explode)")
+		self.assertIn("MULTICAST_PVS", mine_exp)
+		self.assertNotIn("MULTICAST_PHS", mine_exp)
+
+		rtdu_src = (SRC / "g_rtdu.cpp").read_text(encoding="utf-8")
+		self.assertIn("gi.multicast(self->s.origin, MULTICAST_PVS, false);", extract_function_block(rtdu_src, "RTDU_TurretAttack"))
+
+		pweapon_src = (SRC / "p_weapon.cpp").read_text(encoding="utf-8")
+		self.assertIn("ent->client->grenade_finished_time = 0_ms;", extract_function_block(pweapon_src, "Weapon_ProximityMines"))
+		deatom_fire = extract_function_block(pweapon_src, "weapon_deatomizer_fire")
+		self.assertIn("DEATOMIZER_AMMO_COST = 10", deatom_fire)
+		self.assertIn("weapons/noammo.wav", deatom_fire)
+		self.assertNotIn("PlayerNoise", extract_function_block(pweapon_src, "weapon_detonation_pack_fire"))
+
+		items_src = (SRC / "g_items.cpp").read_text(encoding="utf-8")
+		self.assertNotIn("IT_WEAPON_DISRUPTOR", extract_function_block(items_src, "G_WeaponAmmoRequired"))
+		self.assertIn("item->id == IT_AMMO_GRENADES", extract_function_block(items_src, "Drop_Ammo"))
+		self.assertNotIn("item = GetItemByIndex(IT_WEAPON_DISRUPTOR);", extract_function_block(items_src, "SpawnItem"))
+		detpack_item = items_src.split('/* classname */ "ammo_detpack",', 1)[1].split("},", 1)[0]
+		self.assertIn("/* world_model_flags */ EF_NONE,", detpack_item)
+		self.assertNotIn("IF_NO_INFINITE_AMMO", detpack_item)
+		pplasma_item = items_src.split('/* classname */ "ammo_pistolplasma",', 1)[1].split("},", 1)[0]
+		self.assertIn("/* world_model */ nullptr,", pplasma_item)
+
+		cmds_src = (SRC / "g_cmds.cpp").read_text(encoding="utf-8")
+		use_block = extract_function_block(cmds_src, "Cmd_Use_f")
+		self.assertIn('Q_strcasecmp(cmd, "use_only")', use_block)
+		self.assertIn("toggled_pair ||", use_block)
+
+		client_src = (SRC / "p_client.cpp").read_text(encoding="utf-8")
+		self.assertIn('"gender"', extract_function_block(client_src, "ClientObituaryGender"))
+		self.assertIn("had its electrons unbound by", extract_function_block(client_src, "ClientObituary"))
+
+		misc_src = (SRC / "g_misc.cpp").read_text(encoding="utf-8")
+		self.assertIn("self->mins = { -32, -32, -24 };", extract_function_block(misc_src, "SP_info_teleport_dest"))
+		self.assertIn("self->maxs = { 32, 32, 16 };", extract_function_block(misc_src, "SP_info_teleport_dest"))
+		self.assertIn("self->wait ? self->wait", extract_function_block(misc_src, "DIE(func_explosive_explode)"))
+		self.assertIn("self->wait = (float) (self->dmg * self->count + 40);", extract_function_block(misc_src, "SP_func_explosive"))
+
+		target_src = (SRC / "g_target.cpp").read_text(encoding="utf-8")
+		self.assertIn("self->delay, self->count", extract_function_block(target_src, "USE(use_target_rocket)"))
+		self.assertIn("self->delay = 120.0f;", extract_function_block(target_src, "SP_target_rocket"))
+
+		spawn_src = (SRC / "g_spawn.cpp").read_text(encoding="utf-8")
+		self.assertIn("FIELD_AUTO(mangle),", spawn_src)
+		self.assertNotIn('FIELD_AUTO_NAMED("mangle", rotate),', spawn_src)
+		self.assertIn("FIELD_AUTO(mangle),", (SRC / "g_save.cpp").read_text(encoding="utf-8"))
+
+		func_src = (SRC / "g_func.cpp").read_text(encoding="utf-8")
+		self.assertIn("self->use = nullptr;", extract_function_block(func_src, "USE(rotating_use)"))
+		self.assertIn("ent->s.angles = ent->mangle;", extract_function_block(func_src, "SP_func_rotating"))
+		self.assertNotIn("ent->decel = ent->accel;", extract_function_block(func_src, "SP_func_rotating"))
+		self.assertIn("% 360", extract_function_block(func_src, "THINK(rotating_done)"))
+
+		cam_src = (SRC / "g_camera.cpp").read_text(encoding="utf-8")
+		self.assertIn("<= level.time", extract_function_block(cam_src, "THINK(Camera_Think)"))
+
 
 if __name__ == "__main__":
 	unittest.main()

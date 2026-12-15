@@ -1092,12 +1092,15 @@ void SP_monster_tank(edict_t *self)
 
 	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
 	{
+		self->s.frame = FRAME_death132;
 		self->s.skinnum |= 1;
 		self->health = -1;
 		self->deadflag = true;
-		self->takedamage = true;
-		self->s.frame = FRAME_death132;
-		tank_dead(self);
+		self->mins = { -16, -16, -16 };
+		self->maxs = { 16, 16, 0 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
 		return;
 	}
 

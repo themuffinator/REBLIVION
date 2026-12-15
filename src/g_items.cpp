@@ -142,9 +142,6 @@ int32_t G_WeaponAmmoRequired(const gitem_t *item)
 	if (item->flags & IF_AMMO)
 		return 1;
 
-	if (item->id == IT_WEAPON_DISRUPTOR)
-		return 10;
-
 	return item->quantity;
 }
 
@@ -709,7 +706,7 @@ void Drop_Ammo(edict_t *ent, gitem_t *item)
 	else
 		dropped->count = ent->client->pers.inventory[index];
 
-	if (ent->client->pers.weapon && ent->client->pers.weapon == item && (item->flags & IF_AMMO) &&
+	if (ent->client->pers.weapon && ent->client->pers.weapon == item && item->id == IT_AMMO_GRENADES &&
 		ent->client->pers.inventory[index] - dropped->count <= 0)
 	{
 		gi.LocClient_Print(ent, PRINT_HIGH, "$g_cant_drop_weapon");
@@ -1448,10 +1445,6 @@ void SpawnItem(edict_t *ent, gitem_t *item)
 				return;
 			}
 
-			// [Paril-KEX] some item swappage 
-			// BFG too strong in Infinite Ammo mode
-			if (item->id == IT_WEAPON_BFG)
-				item = GetItemByIndex(IT_WEAPON_DISRUPTOR);
 		}
 
 		//==========
@@ -2145,7 +2138,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* weaponthink */ Weapon_DetonationPack,
 		/* pickup_sound */ "misc/am_pkup.wav",
 		/* world_model */ "models/items/ammo/detpack/tris.md2",
-		/* world_model_flags */ EF_ROTATE | EF_BOB,
+		/* world_model_flags */ EF_NONE,
 		/* view_model */ "models/weapons/v_detpack/tris.md2",
 		/* icon */ "a_detpack",
 		/* use_name */  "Detonation Pack",
@@ -2154,7 +2147,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* quantity */ 1,
 		/* ammo */ IT_AMMO_TRAP,
 		/* chain */ IT_AMMO_GRENADES,
-		/* flags */ IF_AMMO | IF_WEAPON | IF_NO_INFINITE_AMMO,
+		/* flags */ IF_AMMO | IF_WEAPON,
 		/* vwep_model */ "#a_grenades.md2",
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_TRAP,
@@ -2691,7 +2684,7 @@ model="models/items/ammo/rockets/medium/tris.md2"
 		/* drop */ Drop_Ammo,
 		/* weaponthink */ nullptr,
 		/* pickup_sound */ "misc/am_pkup.wav",
-		/* world_model */ "models/objects/pistolplasma/tris.md2",
+		/* world_model */ nullptr,
 		/* world_model_flags */ EF_NONE,
 		/* view_model */ nullptr,
 		/* icon */ "a_plasma1",

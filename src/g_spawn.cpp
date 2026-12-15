@@ -735,6 +735,7 @@ static const std::initializer_list<field_t> entity_fields = {
 	FIELD_AUTO(rotate),
 	FIELD_AUTO_NAMED("rotate_vec", rotate),
 	FIELD_AUTO_NAMED("speeds", rotate_speed),
+	FIELD_AUTO_NAMED("speeds_vec", rotate_speed),
 	FIELD_AUTO(move_origin),
 	FIELD_AUTO(move_angles),
 	FIELD_AUTO(style),
@@ -760,7 +761,8 @@ static const std::initializer_list<field_t> entity_fields = {
 	FIELD_AUTO(hackflags), // [Paril-KEX] n64
 	FIELD_AUTO_NAMED("alpha", s.alpha), // [Paril-KEX]
 	FIELD_AUTO_NAMED("scale", s.scale), // [Paril-KEX]
-	FIELD_AUTO_NAMED("mangle", rotate),
+	FIELD_AUTO(mangle),
+	FIELD_AUTO_NAMED("mangle_vec", mangle),
 	FIELD_AUTO_NAMED("dead_frame", monsterinfo.start_frame), // [Paril-KEX]
 	FIELD_AUTO_NAMED("frame", s.frame),
 	FIELD_AUTO_NAMED("effects", s.effects),

@@ -498,7 +498,6 @@ void SP_monster_spider(edict_t *self)
 	self->s.modelindex = gi.modelindex("models/monsters/spider/tris.md2");
 	self->mins = { -32.0f, -32.0f, -35.0f };
 	self->maxs = { 32.0f, 32.0f, 32.0f };
-	self->classname = "monster_chick";
 
 	self->health = 400 * st.health_multiplier;
 	self->gib_health = -175;
@@ -509,7 +508,6 @@ void SP_monster_spider(edict_t *self)
 		self->s.skinnum |= 1;
 		self->health = -1;
 		self->deadflag = true;
-		self->takedamage = true;
 		self->svflags |= SVF_DEADMONSTER;
 		self->movetype = MOVETYPE_TOSS;
 		self->mins = { -32.0f, -32.0f, -30.0f };
