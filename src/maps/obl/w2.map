@@ -1,12 +1,24 @@
 {
 "classname" "worldspawn"
-"sounds" "8"
+"sounds" "38"
 "_sun_light" "350"
 "sky" "obm_"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "280"
 "message" "Water Facility"
+"fog_color" "0.30 0.44 0.50"
+"fog_density" "0.02"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0002"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.32 0.48 0.54"
+"heightfog_end_color" "0.16 0.28 0.34"
+"heightfog_start_dist" "256"
+"heightfog_end_dist" "-192"
+"_sunlight2" "180"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #1461
 {
 ( -896 1984 608 ) ( -896 3200 608 ) ( 320 3200 608 ) Water/metal4_20 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -24366,7 +24378,7 @@
 {
 "classname" "target_help"
 "targetname" "nextmsg"
-"message" "Proceed to Ventilation room \n to receive Data CD"
+"message" "Proceed to Ventilation room\nto receive Data CD"
 "origin" "-2160 -400 664"
 }
 {
@@ -24464,7 +24476,7 @@
 "classname" "monster_floater"
 }
 {
-"noise" "world\airhiss2.wav"
+"noise" "world/airhiss2.wav"
 "spawnflags" "4"
 "targetname" "beforegate"
 "origin" "1056 -232 192"
@@ -24860,7 +24872,7 @@
 }
 {
 "origin" "-3136 128 720"
-"message" "You ARE clever... well done mate... :)"
+"message" "You ARE clever...\nwell done mate...\n:)"
 "classname" "item_ancient_head"
 }
 {
@@ -25381,7 +25393,7 @@
 }
 }
 {
-"message" "You ARE a geek man, \n but full credit for trying it on..."
+"message" "You ARE a geek man,\nbut full credit for trying it on..."
 "classname" "trigger_once"
 // generated from brush #2690
 {
@@ -25472,7 +25484,7 @@
 }
 }
 {
-"message" "Help the marines..."
+"message" "Help the Marines..."
 "delay" "3"
 "targetname" "activeenemy"
 "classname" "trigger_once"
@@ -25646,7 +25658,7 @@
 {
 "classname" "trigger_once"
 "targetname" "tellplayer"
-"message" "The computers show the location of the Primary Purifie"
+"message" "The computers show the location of the Primary Purifier"
 // generated from brush #2701
 {
 ( -3448 1176 512 ) ( -3448 1184 512 ) ( -3416 1184 512 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -25715,7 +25727,7 @@
 "targetname" "gomove1"
 "target" "gomove2"
 "origin" "-3208 1240 504"
-"message" "The computers show the location of the Primary Purifie"
+"message" "The computers show the location of the Primary Purifier"
 "pathtarget" "tellplayer2"
 }
 {
@@ -27455,7 +27467,7 @@
 "targetname" "msgsequence"
 "target" "msgsequence1"
 "delay" "3"
-"message" "Radioing marines for possible backup..."
+"message" "Radioing Marines for possible backup..."
 // generated from brush #2772
 {
 ( -2112 -624 688 ) ( -2112 -592 688 ) ( -2080 -592 688 ) e1u1/trigger [ -3.803587134143524e-08 -0.9999999999999993 0 0 ] [ -0.9999999999999993 3.803587134143524e-08 0 -15 ] 0 0.9999999999999993 0.9999999999999993
@@ -27468,7 +27480,7 @@
 }
 {
 "classname" "trigger_once"
-"message" "A high secuity pass is required to open the access"
+"message" "A high security pass is required to open the access"
 "target" "msgsequence"
 // generated from brush #2773
 {
@@ -27676,7 +27688,7 @@
 "origin" "-2208 -456 648"
 }
 {
-"message" "Proceed to ventilation room for redevous..."
+"message" "Proceed to ventilation room for rendezvous..."
 "delay" "5"
 "target" "gotoit"
 "targetname" "nextmsg"
@@ -28209,7 +28221,7 @@
 }
 {
 "origin" "-544 192 184"
-"message" "Find a way to reach the \n main water installation"
+"message" "Find a way to reach the\nmain Water Installation"
 "spawnflags" "0"
 "targetname" "firsthelp"
 "classname" "target_help"
@@ -29061,10 +29073,10 @@
 "origin" "1088 -232 192"
 "targetname" "beforegate"
 "spawnflags" "4"
-"noise" "world\airhiss2.wav"
+"noise" "world/airhiss2.wav"
 }
 {
-"noise" "world\airhiss2.wav"
+"noise" "world/airhiss2.wav"
 "spawnflags" "4"
 "targetname" "beforegate"
 "origin" "1112 -232 192"
@@ -29725,4 +29737,158 @@
 "classname" "info_player_coop"
 "origin" "-752 176 476"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-776 192 256"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-2608 200 456"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "nextmsg"
+"origin" "-1920 -1856 1120"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "openexit"
+"origin" "-1448 -248 540"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "nextmsg"
+"origin" "-2160 -400 664"
+}
+{
+"classname" "target_autosave"
+"targetname" "openexit"
+"origin" "-2096 -400 672"
+}
+{
+"classname" "target_healthbar"
+"targetname" "obl_hb_w2"
+"target" "gooutintostart"
+"message" "Supertank"
+"spawnflags" "1"
+"delay" "3"
+"origin" "-3200 960 448"
+}
+{
+"classname" "trigger_always"
+"origin" "-776 192 256"
+"target" "obl_hb_w2"
+"delay" "0.25"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-3200 960 496"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3240 2472 616"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 1.000000 0.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3304 1528 632"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3640 -920 344"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 1.000000 0.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1880 -1248 72"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1952 -384 776"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2872 -928 528"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 1.000000 0.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2008 2304 496"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-544 1056 1120"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.000000 1.000000 1.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1040 1496 1120"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.000000 1.000000 1.000000"
 }

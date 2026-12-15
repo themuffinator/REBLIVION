@@ -1,12 +1,24 @@
 {
 "classname" "worldspawn"
 "message" "Purifier Overload"
-"sounds" "9"
+"sounds" "39"
 "_sun_light" "400"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "300"
 "sky" "obm_"
+"fog_color" "0.52 0.38 0.26"
+"fog_density" "0.024"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00025"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.58 0.40 0.24"
+"heightfog_end_color" "0.34 0.18 0.12"
+"heightfog_start_dist" "128"
+"heightfog_end_dist" "-192"
+"_sunlight2" "190"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #1298
 {
 ( 1055.9998811430937 -608.0002992708528 512 ) ( 1024 -640.0001804139465 512 ) ( 1024 -640.0001804139465 704 ) city/rock4_2 [ 0 1 0 -64 ] [ 0 0 -1 64 ] 0 1 1
@@ -21921,7 +21933,7 @@
 }
 {
 "origin" "672 364 280"
-"message" "Hurry!\n Escape back to the Hub."
+"message" "Hurry!\nEscape back to the Hub."
 "spawnflags" "0"
 "targetname" "shake"
 "classname" "target_help"
@@ -22528,7 +22540,7 @@
 }
 {
 "classname" "trigger_once"
-"message" "-WARNING- \n -PURIFIER OVERLOAD IMINENT-"
+"message" "-WARNING-\n-PURIFIER OVERLOAD IMMINENT-"
 "target" "shake"
 // generated from brush #2460
 {
@@ -22549,7 +22561,7 @@
 }
 {
 "classname" "trigger_once"
-"message" "Evacuate immediately"
+"message" "Evacuate immediately!"
 "delay" "3"
 "targetname" "shake"
 // generated from brush #2461
@@ -22565,7 +22577,7 @@
 {
 "classname" "trigger_once"
 "target" "shake"
-"message" "-WARNING- \n -PURIFIER OVERLOAD IMINENT-"
+"message" "-WARNING-\n-PURIFIER OVERLOAD IMMINENT-"
 // generated from brush #2462
 {
 ( 704 288 320 ) ( 704 448 320 ) ( 768 448 320 ) e1u1/trigger [ 1 0 0 -32 ] [ 0 -1 0 0 ] 0 1 1
@@ -24994,4 +25006,89 @@
 "classname" "info_player_coop"
 "origin" "704 408 290"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "752 360 312"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1600 -3760 416"
+"count" "1"
+"image" "friend"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "216 -2312 632"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "216 -3832 632"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1728 -3168 576"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "-800 -2912 448"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "2480 288 384"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "752 360 360"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "2192 -944 392"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
 }

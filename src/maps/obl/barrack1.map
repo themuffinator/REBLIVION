@@ -1,5 +1,5 @@
 {
-"sounds" "3"
+"sounds" "33"
 "message" "Strogg Barracks"
 "classname" "worldspawn"
 "angle" "90"
@@ -7,7 +7,19 @@
 "_sun_light" "300"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "175"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0002"
+"heightfog_start_color" "0.333333 0.666667 0.498039"
+"heightfog_start_dist" "-1408"
+"heightfog_end_dist" "-1984"
+"heightfog_end_color" "0.388235 0.521569 0.666667"
+"fog_sky_factor" ".1"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #764
 {
 ( 414 591.9999947506003 -688 ) ( 414 591.9999947506003 -704 ) ( 304 481.99999475060037 -704 ) city/tech3_1 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 0.5 0.5
@@ -19818,7 +19830,7 @@
 }
 {
 "origin" "616 -2776 -1512"
-"noise" "world/bigpump1.wav"
+"noise" "world/bigpump.wav"
 "spawnflags" "1"
 "classname" "target_speaker"
 }
@@ -20478,4 +20490,101 @@
 "classname" "info_player_coop"
 "origin" "-200 -528 -1510"
 "angle" "180"
+}
+
+{
+"classname" "trigger_always"
+"origin" "8 -544 -1472"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1824 1144 -1600"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "allowend"
+"origin" "-160 0 -1504"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "allowend"
+"origin" "-500 -96 -688"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-1560 232 -1368"
+"shadowlightradius" "512"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.969393 0.783395 0.338936"
+}
+{
+"classname" "dynamic_light"
+"origin" "-168 144 -960"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.283368 0.239978 0.203401"
+}
+{
+"classname" "dynamic_light"
+"origin" "-640 256 -680"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.629902 0.441422 0.138358"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1824 1104 -1560"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "336 -3056 -1424"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-168 208 -1696"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "8 -544 -1432"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
 }

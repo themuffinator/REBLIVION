@@ -1,7 +1,17 @@
 {
 "message" "Friction"
 "classname" "worldspawn"
+"sounds" "37"
 "angle" "270"
+"fog_color" "0.52 0.36 0.24"
+"fog_density" "0.016"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00025"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.52 0.36 0.24"
+"heightfog_end_color" "0.30 0.16 0.10"
+"heightfog_start_dist" "-64"
+"heightfog_end_dist" "-384"
 // generated from brush #682
 {
 ( -68.10811609554264 -512 12.756734848022461 ) ( -24 -512 111.9999998487742 ) ( -24 -448 111.9999998487742 ) e3u3/metal23_3 [ 0 1 0 40 ] [ 0 0 -1 0 ] 0 1 1
@@ -12838,4 +12848,71 @@
 "classname" "info_player_coop"
 "origin" "112 -304 10"
 "angle" "90"
+}
+
+{
+"classname" "info_player_intermission"
+"origin" "1344 512 224"
+"angles" "29 236 0"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "3552 -216 384"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "1872 32 -128"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "632 -664 128"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "1536 -1640 392"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "2232 -904 384"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "2688 -216 128"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
 }

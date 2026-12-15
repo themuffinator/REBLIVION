@@ -1,12 +1,24 @@
 {
-"sounds" "9"
+"sounds" "39"
 "message" "Hydroelectric Plant"
-"_sun_surface" "175"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "sky" "obm_"
 "classname" "worldspawn"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0002"
+"heightfog_start_color" "0.333333 0.666667 0.498039"
+"heightfog_start_dist" "128"
+"heightfog_end_dist" "-256"
+"heightfog_end_color" "0.388235 0.521569 0.666667"
+"fog_sky_factor" ".1"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #1183
 {
 ( 688 2240 1024 ) ( 688 2256 1024 ) ( 1104 2256 1024 ) monkeyd/msky1 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -12033,7 +12045,7 @@
 }
 {
 "light" "100"
-"origin" "-200 1440 376"
+"origin" "-192 1440 376"
 "classname" "light"
 }
 {
@@ -12790,4 +12802,71 @@
 "classname" "info_player_coop"
 "origin" "0 -80 26"
 "angle" "90"
+}
+
+{
+"classname" "trigger_always"
+"origin" "0 -240 48"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-544 1224 424"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "turbines"
+"origin" "0 -564 64"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "turbines"
+"origin" "-544 1224 424"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-899 640 536"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-128 864 328"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-128 1440 328"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "0 -240 88"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.86 0.95 1.0"
 }

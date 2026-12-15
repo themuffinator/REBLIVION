@@ -2,7 +2,16 @@
 "classname" "worldspawn"
 "nextmap" "obl/comm3"
 "message" "Comm Array"
-"sounds" "3"
+"sounds" "33"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0002"
+"heightfog_start_color" "0.662745 0.666667 0.317647"
+"heightfog_start_dist" "144"
+"heightfog_end_dist" "-256"
+"heightfog_end_color" "0.54902 0.513726 0.301961"
+"fog_sky_factor" ".1"
 // generated from brush #1198
 {
 ( 3456 2208 228 ) ( 3456 2240 228 ) ( 3712 2240 228 ) e1u1/floor3_1 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -16589,7 +16598,7 @@
 }
 {
 "origin" "-88 -32 24"
-"message" "Proceed to sheild \ngenerator."
+"message" "Proceed to shield \ngenerator."
 "targetname" "dishes"
 "classname" "target_help"
 }
@@ -16606,7 +16615,7 @@
 }
 {
 "origin" "408 -1920 8"
-"noise" "comp_hum3"
+"noise" "world/comp_hum3.wav"
 "spawnflags" "1"
 "classname" "target_speaker"
 }
@@ -16622,7 +16631,7 @@
 }
 {
 "origin" "-56 120 24"
-"message" "Turn off blue lasers,\n and proceed to Com \nArray."
+"message" "Turn off blue lasers,\n and proceed to Comm\nArray."
 "targetname" "lasers9"
 "classname" "target_help"
 }
@@ -16928,7 +16937,7 @@
 }
 {
 "targetname" "kill1"
-"message" "Blues lasers not yet deactivated."
+"message" "Blue lasers not yet deactivated."
 "classname" "trigger_once"
 // generated from brush #1968
 {
@@ -17359,6 +17368,7 @@
 "health" "1"
 "targetname" "telebox"
 "classname" "func_explosive"
+"target" "bjp"
 // generated from brush #1997
 {
 ( 2064 -145 217 ) ( 2064 -81 217 ) ( 2128 -81 217 ) e1u1/box3_8 [ 1 0 0 -16 ] [ 0 -1 0 -17 ] 0 1 1
@@ -17451,7 +17461,7 @@
 }
 }
 {
-"health" "100"
+"targetname" "bjp"
 "dmg" "150"
 "classname" "func_explosive"
 // generated from brush #2001
@@ -17865,7 +17875,7 @@
 {
 "classname" "func_explosive"
 "dmg" "150"
-"health" "100"
+"targetname" "bjp"
 // generated from brush #2024
 {
 ( 2016 -200 192 ) ( 2016 -192 192 ) ( 2216 -192 192 ) e1u3/slots1_4 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -17953,7 +17963,7 @@
 "target" "dishes"
 "angle" "270"
 "classname" "func_button"
-"message" "Uplink Succesfull."
+"message" "Uplink Successful"
 // generated from brush #2028
 {
 ( 564 -2192 36 ) ( 564 -2180 36 ) ( 588 -2180 36 ) e3u2/block1_5 [ 1 0 0 0 ] [ 0 -1 0 -8 ] 0 1 1
@@ -18185,7 +18195,7 @@
 {
 "classname" "target_help"
 "spawnflags" "0"
-"message" "Go to the Security \nStation and disable \nyellow lasers."
+"message" "Go to the Security \nStation and disable \nthe yellow lasers."
 "targetname" "help1"
 "origin" "-264 -16 24"
 }
@@ -18236,4 +18246,145 @@
 "classname" "info_player_coop"
 "origin" "-512 36 26"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-424 0 48"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "2864 1768 344"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "lasers9"
+"origin" "3512 -604 420"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "lasers2"
+"origin" "576 -2186 48"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "dishes"
+"origin" "1128 -1952 40"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "lasers9"
+"origin" "-56 120 32"
+}
+{
+"classname" "target_autosave"
+"targetname" "lasers2"
+"origin" "-128 176 32"
+}
+{
+"classname" "target_autosave"
+"targetname" "dishes"
+"origin" "560 -1304 32"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "2112 -424 192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.089744 1.000000 0.884615"
+}
+{
+"classname" "dynamic_light"
+"origin" "3800 1376 512"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "3504 1952 408"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.800797 0.653386"
+}
+{
+"classname" "dynamic_light"
+"origin" "-24 -320 192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "2504 192 256"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "1664 -1352 192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "2864 1768 432"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "576 -2186 160"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "1128 -1952 104"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
 }

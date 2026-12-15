@@ -2,12 +2,11 @@
 "angle" "90"
 "classname" "worldspawn"
 "message" "Strogg City Hub"
-"_sun_surface" "150"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "sky" "obm_"
-"sounds" "2"
+"sounds" "32"
 "start_items" "weapon_shotgun;ammo_shells 10"
 "fog_color" "0.909804 0.611765 0.266667"
 "heightfog_falloff" ".035"
@@ -18,6 +17,10 @@
 "heightfog_start_dist" "-256"
 "heightfog_end_dist" "-768"
 "heightfog_end_color" "0.45098 0.266667 0.137255"
+"_sunlight2" "100"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #530
 {
 ( -1936 2112 287.9999625897035 ) ( -1936 2048 287.9999625897035 ) ( -1888 2048 311.9999618714646 ) Space/metal2_24 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
@@ -2122,10 +2125,10 @@
 {
 ( 1077.000040018435 1219 -355.0000097285288 ) ( 1109 1219 -379.99997783278985 ) ( 1109 1117 -379.99997783278985 ) e1u2/train1_5 [ 0 1 0 4 ] [ 1 0 0 -2 ] 0 1.4999999552965178 1.4999999552965178
 ( 898 1117 -303.99999503418803 ) ( 898 1219 -303.99999503418803 ) ( 1077.000008983919 1219 -354.9999955216997 ) e1u2/train1_2 [ 0 -1 0 19 ] [ -1 -0 0 60 ] 0 1 2
-( 898 1219 -380 ) ( 898 1117 -380 ) ( 1109 1117 -380 ) e2u3/window5_1 [ 0 1 0 16 ] [ 1 0 0 -88 ] 0 1 1
+( 898 1219 -380 ) ( 898 1117 -380 ) ( 1109 1117 -380 ) e2u3/window5_1 [ 0 1 0 16 ] [ 1 0 0 -88 ] 0 1 1 1 0 0
 ( 898 1219 -303.99999962747097 ) ( 898 1219 -380 ) ( 1109 1219 -380 ) e1u2/train1_1 [ -1 -0 -0 56 ] [ 0 0 -1 -27 ] 0 2 2
-( 1109 1117 -380 ) ( 898 1117 -380 ) ( 898 1117 -303.9999996281397 ) e2u3/window5_1 [ 0 0 1 54 ] [ 1 0 0 -87 ] 0 1 1
-( 898 1117 -303.99999962747097 ) ( 898 1117 -380 ) ( 898 1219 -380 ) e2u3/window5_1 [ 0 0 1 54 ] [ 0 1 0 0 ] 0 1 1
+( 1109 1117 -380 ) ( 898 1117 -380 ) ( 898 1117 -303.9999996281397 ) e2u3/window5_1 [ 0 0 1 54 ] [ 1 0 0 -87 ] 0 1 1 1 0 0
+( 898 1117 -303.99999962747097 ) ( 898 1117 -380 ) ( 898 1219 -380 ) e2u3/window5_1 [ 0 0 1 54 ] [ 0 1 0 0 ] 0 1 1 1 0 0
 }
 // generated from brush #882
 {
@@ -7189,12 +7192,12 @@
 }
 // generated from brush #445
 {
-( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
-( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
+( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
+( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
 }
 // generated from brush #223
 {
@@ -10699,7 +10702,7 @@
 "classname" "target_speaker"
 "targetname" "playcreak"
 "spawnflags" "4"
-"noise" "obworld/creak1.wav"
+"noise" "doors/dr1_strt.wav"
 "origin" "-72 -104 400"
 }
 {
@@ -11706,7 +11709,7 @@
 "origin" "-1712 2320 -320"
 }
 {
-"message" "Go through the Barracks\nto research to get\nthe 2 power cubes"
+"message" "Go through the Barracks\nto research to get\nthe 2 Power Cubes"
 "origin" "48 144 8"
 "spawnflags" "0"
 "classname" "target_help"
@@ -11729,7 +11732,7 @@
 }
 {
 "origin" "-752 1616 -296"
-"message" "Obtain two power cubes"
+"message" "Obtain two Power Cubes"
 "spawnflags" "1"
 "classname" "target_help"
 "targetname" "bok"
@@ -11870,7 +11873,7 @@
 "targetname" "open"
 "target" "to1"
 "speed" "50"
-"noise" "vehicle"
+"noise" "monkeyd/vehicle.wav"
 // generated from brush #1206
 {
 ( 704 1456 64 ) ( 704 1488 64 ) ( 832 1488 64 ) Barracks/metal1_26a [ 0 1 0 16 ] [ 1 0 0 0 ] 0 1 1
@@ -12300,7 +12303,7 @@
 "targetname" "shootoff"
 "spawnflags" "6"
 "target" "so1"
-"noise" "monkey/woosh.wav"
+"noise" "monkeyd/zoom.wav"
 // generated from brush #1232
 {
 ( -1689.7272517067179 2041.7272939718853 -256 ) ( -1678.750015780628 2048 -256 ) ( -1678.750015780628 2048 -192 ) MonkeyD/barrel1_2 [ 1 0 0 32 ] [ 0 0 -1 0 ] 0 1 1
@@ -14139,7 +14142,7 @@
 {
 "classname" "target_help"
 "spawnflags" "0"
-"message" "Attempt to go through barracks\nto get t"
+"message" "Attempt to go through barracks\nto get to Research"
 "origin" "-688 1616 -360"
 }
 {
@@ -14729,4 +14732,101 @@
 "origin" "224 -96 26"
 "angle" "180"
 "targetname" "b1"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-1368 -1592 -192"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "560 0 48"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "cwhelp"
+"origin" "968 1368 -320"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "cwhelp"
+"origin" "152 0 16"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "877 1968 112"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-800 0 336"
+"shadowlightradius" "512"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.429841 0.105086 0.066176"
+}
+{
+"classname" "dynamic_light"
+"origin" "-160 0 352"
+"shadowlightradius" "512"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.429841 0.105086 0.066176"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1680 2272 -192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1368 -1592 -120"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "560 0 96"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "968 1368 -232"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
 }

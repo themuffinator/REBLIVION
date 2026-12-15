@@ -1,13 +1,25 @@
 {
 "angle" "45"
 "message" "Canyon Pass"
-"sounds" "2"
-"_sun_surface" "175"
+"sounds" "32"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "sky" "obm_"
 "classname" "worldspawn"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0002"
+"heightfog_start_color" "0.333333 0.666667 0.498039"
+"heightfog_start_dist" "-1792"
+"heightfog_end_dist" "-2368"
+"heightfog_end_color" "0.388235 0.521569 0.666667"
+"fog_sky_factor" ".1"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #648
 {
 ( 2985.9998467212386 2922 -1696 ) ( 2985.9998467212386 2922 -2080 ) ( 3040 2888.9999088442364 -2080 ) barracks/METAL1_11 [ 1 0 0 40 ] [ 0 0 -1 -95 ] 0 0.8488770397427405 1
@@ -8679,7 +8691,7 @@
 }
 }
 {
-"message" "The Airstike is still going on!"
+"message" "The Airstrike is still going on!"
 "classname" "trigger_once"
 "target" "viperseq"
 // generated from brush #809
@@ -8814,7 +8826,7 @@
 "classname" "target_secret"
 }
 {
-"message" "Nice Going Monkey Boy!"
+"message" "Nice going, Monkey Boy!"
 "target" "secret1"
 "classname" "trigger_once"
 // generated from brush #814
@@ -8911,7 +8923,7 @@
 }
 }
 {
-"message" "This is one killer fall...be careful!"
+"message" "This is one killer fall... be careful!"
 "classname" "trigger_once"
 // generated from brush #820
 {
@@ -9905,7 +9917,7 @@
 }
 }
 {
-"message" "DeathCam(TM)"
+"message" "DeathCam(tm)"
 "origin" "2752 1800 -1872"
 "wait" "5"
 "targetname" "cam1o"
@@ -10334,4 +10346,96 @@
 "origin" "-1648 0 -1766"
 "angle" "90"
 "targetname" "fromb2"
+}
+
+{
+"classname" "trigger_always"
+"origin" "288 768 -1616"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1600 -184 -1728"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "reddoortm"
+"origin" "288 520 -1600"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "bridge"
+"origin" "-1376 3324 -1976"
+}
+{
+"classname" "target_autosave"
+"targetname" "reddoortm"
+"origin" "-1776 2432 -1752"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-1784 3800 -1672"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1064 3840 -1712"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1968 2144 -1312"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1552 1952 -1600"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
+}
+{
+"classname" "dynamic_light"
+"origin" "288 768 -1576"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1600 64 -1704"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.94 0.92 0.84"
 }

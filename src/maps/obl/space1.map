@@ -1,7 +1,19 @@
 {
 "classname" "worldspawn"
-"message" "Behemoth:Upper Decks"
+"sounds" "35"
+"message" "Behemoth: Upper Decks"
 "sky" "space1"
+"fog_color" "0.486275 0.454902 0.305882"
+"heightfog_falloff" ".035"
+"fog_density" ".02"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00015"
+"heightfog_start_color" "0.694118 0.662745 0.305882"
+"heightfog_start_dist" "-64"
+"heightfog_end_dist" "-960"
+"heightfog_end_color" "0.329412 0.309804 0.227451"
+"skyrotate" "2"
+"skyaxis" "0 1 1"
 // generated from brush #24
 {
 ( 896 1375.9999991012737 -16 ) ( 896 1375.9999991012737 -40 ) ( 864.0000017974526 1360 -40 ) space/metal2_6 [ 1 0 0 -64 ] [ 0 0 -1 0 ] 0 1 1
@@ -18199,11 +18211,11 @@
 }
 // generated from brush #153
 {
-( -1922 -1528 248 ) ( -1922 -1288 248 ) ( -1920 -1288 248 ) space/lite08 [ 0 1 0 13 ] [ 1 0 0 0 ] 0 1 1 64 132 15000
-( -1922 -1288 72 ) ( -1922 -1528 72 ) ( -1920 -1528 72 ) space/lite08 [ 0 1 0 13 ] [ 1 0 0 0 ] 0 1 1 64 132 15000
-( -1922 -1288 248 ) ( -1922 -1288 72 ) ( -1920 -1288 72 ) space/lite08 [ -0.9999999999999971 0 7.607174268287031e-08 0 ] [ -7.607174268287031e-08 -0 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971 64 132 15000
-( -1920 -1528 248 ) ( -1920 -1528 72 ) ( -1922 -1528 72 ) space/lite08 [ -0.9999999999999971 0 7.607174268287031e-08 0 ] [ -7.607174268287031e-08 -0 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971 64 132 15000
-( -1920 -1288 248 ) ( -1920 -1288 72 ) ( -1920 -1528 72 ) space/lite08 [ 0 1 0 14 ] [ 0 0 -1 0 ] 0 1 1 64 132 50
+( -1922 -1528 248 ) ( -1922 -1288 248 ) ( -1920 -1288 248 ) space/lite08 [ 0 1 0 13 ] [ 1 0 0 0 ] 0 1 1 64 132 0
+( -1922 -1288 72 ) ( -1922 -1528 72 ) ( -1920 -1528 72 ) space/lite08 [ 0 1 0 13 ] [ 1 0 0 0 ] 0 1 1 64 132 0
+( -1922 -1288 248 ) ( -1922 -1288 72 ) ( -1920 -1288 72 ) space/lite08 [ -0.9999999999999971 0 7.607174268287031e-08 0 ] [ -7.607174268287031e-08 -0 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971 64 132 0
+( -1920 -1528 248 ) ( -1920 -1528 72 ) ( -1922 -1528 72 ) space/lite08 [ -0.9999999999999971 0 7.607174268287031e-08 0 ] [ -7.607174268287031e-08 -0 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971 64 132 0
+( -1920 -1288 248 ) ( -1920 -1288 72 ) ( -1920 -1528 72 ) space/lite08 [ 0 1 0 14 ] [ 0 0 -1 0 ] 0 1 1 64 132 0
 ( -1922 -1528 248 ) ( -1922 -1528 72 ) ( -1922 -1288 72 ) space/lite08 [ 0 1 0 14 ] [ 0 0 -1 0 ] 0 1 1 64 133 50
 }
 // generated from brush #1646
@@ -19887,12 +19899,12 @@
 }
 // generated from brush #154
 {
-( -1722 -1088 248 ) ( -1722 -1086 248 ) ( -1482 -1086 248 ) space/lite08 [ 1 0 0 0 ] [ 0 -1 0 -2 ] 0 1 1 64 132 15000
-( -1722 -1086 72 ) ( -1722 -1088 72 ) ( -1482 -1088 72 ) space/lite08 [ 1 0 0 0 ] [ 0 -1 0 -2 ] 0 1 1 64 132 15000
+( -1722 -1088 248 ) ( -1722 -1086 248 ) ( -1482 -1086 248 ) space/lite08 [ 1 0 0 0 ] [ 0 -1 0 -2 ] 0 1 1 64 132 0
+( -1722 -1086 72 ) ( -1722 -1088 72 ) ( -1482 -1088 72 ) space/lite08 [ 1 0 0 0 ] [ 0 -1 0 -2 ] 0 1 1 64 132 0
 ( -1722 -1086 248 ) ( -1722 -1086 72 ) ( -1482 -1086 72 ) space/lite08 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 64 133 50
-( -1482 -1088 248 ) ( -1482 -1088 72 ) ( -1722 -1088 72 ) space/lite08 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 64 132 15000
-( -1482 -1086 248 ) ( -1482 -1086 72 ) ( -1482 -1088 72 ) space/lite08 [ 0 1 0 2 ] [ 0 0 -1 0 ] 0 1 1 64 132 15000
-( -1722 -1088 248 ) ( -1722 -1088 72 ) ( -1722 -1086 72 ) space/lite08 [ 0 1 0 2 ] [ 0 0 -1 0 ] 0 1 1 64 132 15000
+( -1482 -1088 248 ) ( -1482 -1088 72 ) ( -1722 -1088 72 ) space/lite08 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 64 132 0
+( -1482 -1086 248 ) ( -1482 -1086 72 ) ( -1482 -1088 72 ) space/lite08 [ 0 1 0 2 ] [ 0 0 -1 0 ] 0 1 1 64 132 0
+( -1722 -1088 248 ) ( -1722 -1088 72 ) ( -1722 -1086 72 ) space/lite08 [ 0 1 0 2 ] [ 0 0 -1 0 ] 0 1 1 64 132 0
 }
 // generated from brush #1091
 {
@@ -26383,7 +26395,7 @@
 }
 }
 {
-"message" "Containment Fields DEACTIVATED."
+"message" "Containment Fields\nDEACTIVATED."
 "target" "lever1"
 "classname" "trigger_once"
 // generated from brush #2800
@@ -26867,7 +26879,7 @@
 {
 "classname" "trigger_once"
 "target" "blueforce"
-"message" "Blue Forcefields DEACTIVATED."
+"message" "Blue Forcefields\nDEACTIVATED."
 // generated from brush #2823
 {
 ( -2876 -396 302 ) ( -2876 -374 302 ) ( -2874 -374 302 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -28938,7 +28950,7 @@
 {
 "origin" "-184 -40 24"
 "targetname" "doors"
-"message" "Obtain the security pass\nand disable the laser \nsecurity grid"
+"message" "Obtain the Security Pass\nand disable the laser\nSecurity Grid"
 "spawnflags" "0"
 "classname" "target_help"
 }
@@ -29207,4 +29219,174 @@
 "classname" "info_player_coop"
 "origin" "-352 0 26"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-560 0 48"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1248 544 -880"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "seckey1"
+"origin" "-966 -296 48"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "secgrid"
+"origin" "-2912 -328 288"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "blueforce"
+"origin" "-3328 -3368 -720"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "power"
+"origin" "960 600 40"
+"count" "5"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "redkey"
+"origin" "960 1280 -120"
+"count" "6"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "secgrid"
+"origin" "-1192 424 -800"
+}
+{
+"classname" "target_autosave"
+"targetname" "blueforce"
+"origin" "-2912 -328 288"
+}
+{
+"classname" "target_autosave"
+"targetname" "power"
+"origin" "-3080 -1200 -584"
+}
+{
+"classname" "target_autosave"
+"targetname" "redkey"
+"origin" "960 600 40"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "320 -640 176"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.90 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "960 1280 -152"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.894118 0.141176"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2288 -1432 64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.356383 0.356383"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1224 -1840 -64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.90 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1496 -816 64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.356383 0.356383"
+}
+{
+"classname" "dynamic_light"
+"origin" "920 816 168"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.356383 0.356383"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2488 -208 616"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.980676 1.000000 0.077295"
+}
+{
+"classname" "dynamic_light"
+"origin" "-320 -416 24"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.955224 0.144279"
+}
+{
+"classname" "dynamic_light"
+"origin" "-864 -440 24"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.955224 0.144279"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3160 -1216 -480"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.90 0.94 1.0"
 }

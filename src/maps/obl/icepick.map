@@ -1,7 +1,24 @@
 {
 "classname" "worldspawn"
-"message" "icepick"
+"sounds" "35"
+"message" "Icepick"
 "sky" "obm_"
+"_sun_light" "220"
+"_sun_angle" "120 -55"
+"_sun_color" "1 .96 .9"
+"_sunlight2" "110"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
+"fog_color" "0.42 0.56 0.68"
+"fog_density" "0.016"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00025"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.42 0.56 0.68"
+"heightfog_end_color" "0.22 0.34 0.46"
+"heightfog_start_dist" "64"
+"heightfog_end_dist" "-192"
 // generated from brush #318
 {
 ( -416 888 -64 ) ( -416 896 -64 ) ( -128 896 -64 ) water/metal3_16 [ 1 0 0 0 ] [ 0 -1 0 24 ] 0 1 1
@@ -8274,4 +8291,81 @@
 "classname" "info_player_coop"
 "origin" "-16 1200 26"
 "angle" "270"
+}
+
+{
+"classname" "info_player_deathmatch"
+"origin" "96 16 24"
+"angle" "106"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "-1040 1184 152"
+"angle" "329"
+}
+{
+"classname" "info_player_intermission"
+"origin" "-256 64 312"
+"angles" "23 71 0"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "256 320 64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "80 128 255"
+}
+{
+"classname" "dynamic_light"
+"origin" "-768 1024 16"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "80 128 255"
+}
+{
+"classname" "dynamic_light"
+"origin" "832 448 16"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "80 128 255"
+}
+{
+"classname" "dynamic_light"
+"origin" "-352 1472 224"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "960 -32 224"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-256 64 304"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.94 1.0"
 }

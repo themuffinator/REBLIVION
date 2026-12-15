@@ -1,7 +1,16 @@
 {
-"sounds" "3"
+"sounds" "33"
 "message" "Harvester Lower Decks"
 "classname" "worldspawn"
+"fog_color" "0.909804 0.611765 0.266667"
+"heightfog_falloff" ".035"
+"fog_density" "0.035"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0004"
+"heightfog_start_color" "0.909804 0.611765 0.266667"
+"heightfog_start_dist" "64"
+"heightfog_end_dist" "-576"
+"heightfog_end_color" "0.45098 0.266667 0.137255"
 // generated from brush #25
 {
 ( 960 1360 -367.9999015033245 ) ( 960 1263.999908075142 -464 ) ( 976 1263.99990807505 -464 ) space/metal2_26 [ -0.9999999999999971 7.607174268287031e-08 0 63 ] [ -7.607174268287031e-08 -0.9999999999999971 -0 0 ] 0 0.9999999999999971 0.9999999999999971
@@ -1665,7 +1674,7 @@
 "classname" "target_speaker"
 "targetname" "spawn"
 "attenuation" "-1"
-"noise" "monkeyd/scream1.wav"
+"noise" "obworld/scream1.wav"
 "origin" "360 464 -208"
 }
 {
@@ -1700,6 +1709,7 @@
 "spawnflags" "5"
 "angle" "0"
 "classname" "monster_badass"
+"targetname" "obl_harv3_boss1"
 }
 {
 "origin" "920 1320 -536"
@@ -2100,7 +2110,7 @@
 }
 {
 "origin" "416 448 -208"
-"noise" "monkeyd/scream2.wav"
+"noise" "obworld/scream2.wav"
 "attenuation" "-1"
 "targetname" "t5"
 "classname" "target_speaker"
@@ -2109,12 +2119,12 @@
 "classname" "target_speaker"
 "targetname" "t6"
 "attenuation" "-1"
-"noise" "monkeyd/scream3.wav"
+"noise" "obworld/scream3.wav"
 "origin" "416 432 -208"
 }
 {
 "origin" "416 416 -208"
-"noise" "monkeyd/scream4.wav"
+"noise" "obworld/scream1.wav"
 "attenuation" "-1"
 "targetname" "t7"
 "classname" "target_speaker"
@@ -2151,6 +2161,7 @@
 "spawnflags" "5"
 "deathtarget" "surgeondead2"
 "origin" "823 506 -328"
+"targetname" "obl_harv3_boss2"
 }
 {
 "origin" "480 488 -376"
@@ -2178,4 +2189,85 @@
 "classname" "info_player_coop"
 "origin" "527 497 1082"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "512 512 1080"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "535 506 -300"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bars"
+"origin" "928 1312 -536"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "bars"
+"origin" "535 506 -292"
+}
+{
+"classname" "target_healthbar"
+"targetname" "obl_hb_harv3"
+"target" "obl_harv3_boss1"
+"message" "Twin Sentinels"
+"spawnflags" "1"
+"delay" "3"
+"origin" "247 506 -264"
+}
+{
+"classname" "trigger_always"
+"origin" "512 512 1080"
+"target" "obl_hb_harv3"
+"delay" "0.25"
+}
+{
+"classname" "target_healthbar"
+"targetname" "obl_hb_harv3"
+"target" "obl_harv3_boss2"
+"message" "Twin Sentinels"
+"spawnflags" "1"
+"delay" "3"
+"origin" "823 506 -264"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "247 506 -216"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "823 506 -240"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "928 1312 -472"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
 }

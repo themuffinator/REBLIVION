@@ -1,11 +1,10 @@
 {
-"sounds" "8"
+"sounds" "38"
 "message" "Strogg City Hub"
 "sky" "obm_"
 "_sun_light" "300"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "175"
 "classname" "worldspawn"
 "angle" "90"
 "fog_color" "0.909804 0.611765 0.266667"
@@ -17,6 +16,10 @@
 "heightfog_start_dist" "-256"
 "heightfog_end_dist" "-768"
 "heightfog_end_color" "0.45098 0.266667 0.137255"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #649
 {
 ( -384 1472 256 ) ( -384 2112 256 ) ( -320 2112 256 ) Barracks/metal1_15 [ 0 1 0 0 ] [ 1 0 0 0 ] 0 1 1
@@ -3411,12 +3414,12 @@
 }
 // generated from brush #288
 {
-( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
-( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
+( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
+( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
 }
 // generated from brush #260
 {
@@ -9540,7 +9543,7 @@
 }
 {
 "origin" "-72 -104 400"
-"noise" "obworld/creak1.wav"
+"noise" "doors/dr1_strt.wav"
 "spawnflags" "4"
 "targetname" "playcreak"
 "classname" "target_speaker"
@@ -11607,7 +11610,7 @@
 }
 {
 "origin" "-688 1616 -360"
-"message" "Attempt to go through barracks\nto get t"
+"message" "Attempt to go through barracks\nto get to Research"
 "spawnflags" "0"
 "classname" "target_help"
 }
@@ -11665,7 +11668,7 @@
 }
 {
 "delay" "2"
-"message" "Blow out that electrics panel\Nbehind the crate..."
+"message" "Blow out that electrics panel\nbehind the crate..."
 "targetname" "k2"
 "classname" "trigger_once"
 // generated from brush #1164
@@ -12120,4 +12123,59 @@
 "origin" "224 -96 26"
 "angle" "180"
 "targetname" "fromb1"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-3696 1744 -272"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "584 0 48"
+"count" "1"
+"image" "friend"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-160 0 352"
+"shadowlightradius" "512"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.429841 0.105086 0.066176"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3696 1744 -232"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "584 0 96"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "256 0 88"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
 }

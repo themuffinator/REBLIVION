@@ -4,10 +4,9 @@
 "_sun_light" "300"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "175"
 "classname" "worldspawn"
 "message" "Strogg City Hub"
-"sounds" "6"
+"sounds" "36"
 "fog_color" "0.909804 0.611765 0.266667"
 "heightfog_falloff" ".035"
 "fog_density" "0.02"
@@ -17,6 +16,10 @@
 "heightfog_start_dist" "-256"
 "heightfog_end_dist" "-768"
 "heightfog_end_color" "0.45098 0.266667 0.137255"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #550
 {
 ( -1624 1591.9999614022672 208 ) ( -1624 1591.9999614022672 192 ) ( -1560 1655.9999614022672 192 ) Barracks/lite04 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
@@ -3415,12 +3418,12 @@
 }
 // generated from brush #271
 {
-( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 134217729 1 10000
-( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 134217729 1 5000
-( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
-( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 134217729 1 5000
+( -168 1920 96 ) ( -168 1984 96 ) ( -152 1984 96 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 32 ) ( -168 1920 32 ) ( -152 1920 32 ) Barracks/wlight3 [ 1 0 0 24 ] [ 0 -1 0 0 ] 0 1 1 1 1 10000
+( -168 1984 96 ) ( -168 1984 32 ) ( -152 1984 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1920 96 ) ( -152 1920 32 ) ( -168 1920 32 ) Barracks/light01 [ 0 0 1 31 ] [ 1 0 0 -8 ] 0 1 1 1 1 5000
+( -152 1984 96 ) ( -152 1984 32 ) ( -152 1920 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
+( -168 1920 96 ) ( -168 1920 32 ) ( -168 1984 32 ) Barracks/light01 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1 1 1 5000
 }
 // generated from brush #84
 {
@@ -9585,7 +9588,7 @@
 "classname" "target_speaker"
 "targetname" "playcreak"
 "spawnflags" "4"
-"noise" "obworld/creak1.wav"
+"noise" "doors/dr1_strt.wav"
 "origin" "-72 -104 400"
 }
 {
@@ -9987,7 +9990,7 @@
 "classname" "target_help"
 "targetname" "w2done"
 "spawnflags" "1"
-"message" "Obtain 2 Powercubes from Research"
+"message" "Obtain two Power Cubes from Research"
 "origin" "-3408 1752 -256"
 }
 {
@@ -10397,7 +10400,7 @@
 }
 }
 {
-"message" "Go through the Barracks\nto research to get\nthe 2 power cubes"
+"message" "Go through the Barracks\nto research to get\nthe two Power Cubes"
 "origin" "216 24 8"
 "spawnflags" "0"
 "classname" "target_help"
@@ -10420,7 +10423,7 @@
 }
 {
 "origin" "-752 1616 -296"
-"message" "Obtain two power cubes"
+"message" "Obtain two Power Cubes"
 "spawnflags" "1"
 "classname" "target_help"
 "targetname" "bok"
@@ -10960,7 +10963,7 @@
 }
 {
 "origin" "-1416 2664 -312"
-"message" "Donut of Death..mmm tasty"
+"message" "Donut of Death... mmm tasty!"
 "targetname" "s1"
 "classname" "target_secret"
 }
@@ -11146,7 +11149,7 @@
 {
 "classname" "trigger_multiple"
 "targetname" "powermes"
-"message" "Power is down\nin this sector..."
+"message" "Power is down\nin this sector"
 "wait" "2"
 // generated from brush #1112
 {
@@ -12329,7 +12332,7 @@
 {
 "classname" "target_help"
 "spawnflags" "0"
-"message" "Attempt to go through barracks\nto get t"
+"message" "Attempt to go through barracks\nto get to Research"
 "origin" "-688 1616 -360"
 }
 {
@@ -12337,7 +12340,7 @@
 "classname" "target_help"
 "spawnflags" "1"
 "origin" "200 -8 8"
-"message" "Weaken Barracks to enable\nyour safe passage..."
+"message" "Weaken Barracks to enable\nyour safe passage"
 }
 {
 "spawnflags" "4"
@@ -12432,7 +12435,7 @@
 {
 "classname" "trigger_once"
 "targetname" "k2"
-"message" "Blow out that electrics panel\Nbehind the crate..."
+"message" "Blow out that electrics panel\nbehind the crate"
 "delay" "2"
 // generated from brush #1181
 {
@@ -12649,7 +12652,7 @@
 "targetname" "cwhelp"
 }
 {
-"message" "This is not within mission parameters"
+"message" "This is not within Mission Parameters"
 "classname" "trigger_once"
 "spawnflags" "0"
 "targetname" "nwmp"
@@ -12713,7 +12716,7 @@
 }
 {
 "origin" "-3400 1752 -264"
-"message" "Make your way through\nthe barracks"
+"message" "Make your way through\nthe Barracks"
 "spawnflags" "0"
 "targetname" "w2done"
 "classname" "target_help"
@@ -13204,4 +13207,59 @@
 "origin" "224 -96 26"
 "angle" "180"
 "targetname" "fromb1"
+}
+
+{
+"classname" "trigger_always"
+"origin" "0 -424 40"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-3600 2240 48"
+"count" "1"
+"image" "friend"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "0 -424 104"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1680 2272 -192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3584 2240 88"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3696 1744 -232"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.86 0.68"
 }

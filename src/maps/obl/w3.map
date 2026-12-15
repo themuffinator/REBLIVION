@@ -1,12 +1,24 @@
 {
 "classname" "worldspawn"
-"sounds" "6"
+"sounds" "36"
 "message" "Water Showdown"
 "_sun_light" "350"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "250"
 "sky" "obm_"
+"fog_color" "0.30 0.44 0.50"
+"fog_density" "0.02"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00025"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.32 0.48 0.54"
+"heightfog_end_color" "0.16 0.28 0.34"
+"heightfog_start_dist" "160"
+"heightfog_end_dist" "-256"
+"_sunlight2" "160"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #67
 {
 ( 536 -968 -178.00001720059663 ) ( 536 -1000 -200.0000167666003 ) ( 552 -1000 -200.00001676753163 ) Water/metal4_20 [ -0.9999999999999971 7.607174268287031e-08 0 -24 ] [ -7.607174268287031e-08 -0.9999999999999971 -0 63 ] 0 0.9999999999999971 0.9999999999999971 134217729 0 0
@@ -612,11 +624,11 @@
 // generated from brush #574
 {
 ( 336 144 288 ) ( 336 336 288 ) ( 688 336 288 ) barracks/metal1_21 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
-( 336 336 264 ) ( 336 144 264 ) ( 688 144 264 ) e1u3\CON1_1 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
-( 336 336 288 ) ( 336 336 264 ) ( 688 336 264 ) e1u3\CON1_1 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( 336 336 264 ) ( 336 144 264 ) ( 688 144 264 ) e1u3/CON1_1 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
+( 336 336 288 ) ( 336 336 264 ) ( 688 336 264 ) e1u3/CON1_1 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1
 ( 688 144 288 ) ( 688 144 264 ) ( 336 144 264 ) Water/metal4_20 [ 1 0 0 -48 ] [ 0 0 -1 0 ] 0 1 1
-( 688 336 288 ) ( 688 336 264 ) ( 688 144 264 ) e1u3\CON1_1 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
-( 336 144 288 ) ( 336 144 264 ) ( 336 336 264 ) e1u3\CON1_1 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( 688 336 288 ) ( 688 336 264 ) ( 688 144 264 ) e1u3/CON1_1 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
+( 336 144 288 ) ( 336 144 264 ) ( 336 336 264 ) e1u3/CON1_1 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 // generated from brush #653
 {
@@ -6737,7 +6749,7 @@
 }
 {
 "delay" "5"
-"message" "Kill it, its in your way..."
+"message" "Kill it, it's in your way..."
 "targetname" "camonline"
 "classname" "trigger_once"
 // generated from brush #720
@@ -6787,7 +6799,7 @@
 }
 {
 "target" "beast"
-"message" "Kill it, its in your way..."
+"message" "Kill it, it's in your way..."
 "targetname" "camonline"
 "classname" "trigger_once"
 // generated from brush #721
@@ -6893,7 +6905,7 @@
 {
 "classname" "trigger_once"
 "target" "secroom"
-"message" "You found a secret area"
+"message" "You found a secret area!"
 // generated from brush #724
 {
 ( -416 756 176 ) ( -416 768 176 ) ( -288 768 176 ) e1u1/trigger [ 1 0 0 -8 ] [ 0 -1 0 24 ] 0 1 1
@@ -6960,7 +6972,7 @@
 "angle" "-2"
 "classname" "func_door"
 "targetname" "yeahgoodreal"
-"message" "Access Denied"
+"message" "Access DENIED"
 // generated from brush #728
 {
 ( -236 1236 192 ) ( -236 1244 192 ) ( -228 1244 192 ) barracks/metal1_19ad [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
@@ -7248,7 +7260,7 @@
 "classname" "light"
 }
 {
-"message" "No way in here... \n Try above"
+"message" "No way in here...\nTry above"
 "targetname" "t71"
 "mass" "75"
 "sounds" "3"
@@ -7760,4 +7772,120 @@
 "classname" "info_player_coop"
 "origin" "512 -712 -88"
 "angle" "90"
+}
+
+{
+"classname" "trigger_always"
+"origin" "512 -904 -64"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "516 200 360"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "uberbeastdeath1"
+"origin" "-1072 1440 364"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "uberbeastdeath1"
+"origin" "516 200 368"
+}
+{
+"classname" "target_healthbar"
+"targetname" "camonline"
+"target" "beast"
+"message" "Hornet"
+"spawnflags" "1"
+"delay" "3"
+"origin" "516 -220 680"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "516 -220 744"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "512 688 416"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "610 -976 -100"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-488 592 152"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-224 1096 152"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "96 -944 576"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "104 -316 5"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1072 1440 476"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 1.0"
 }

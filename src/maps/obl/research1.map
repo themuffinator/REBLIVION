@@ -1,12 +1,24 @@
 {
-"_sun_surface" "150"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "message" "Barracks Research"
-"sounds" "5"
+"sounds" "35"
 "classname" "worldspawn"
 "sky" "obm_"
+"fog_color" "0.486275 0.454902 0.305882"
+"heightfog_falloff" ".035"
+"fog_density" ".01"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0001"
+"heightfog_start_color" "0.694118 0.662745 0.305882"
+"heightfog_start_dist" "-3200"
+"heightfog_end_dist" "-4160"
+"heightfog_end_color" "0.329412 0.309804 0.227451"
+"_sunlight2" "100"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #1091
 {
 ( -704 2272 -2864 ) ( -704 2276 -2864 ) ( -672 2276 -2864 ) city/rust2_0 [ -0.9999999999999971 7.607174268287031e-08 0 31 ] [ 7.607174268287031e-08 0.9999999999999971 0 -65 ] 0 0.9999999999999971 0.9999999999999971 134217729 0 0
@@ -2756,12 +2768,12 @@
 }
 // generated from brush #1265
 {
-( -320 320 -1792 ) ( -320 384 -1792 ) ( -256 384 -1792 ) Barracks/metal1_42 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -320 384 -1920 ) ( -320 320 -1920 ) ( -256 320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -320 384 -1792 ) ( -320 384 -1920 ) ( -256 384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 320 -1792 ) ( -256 320 -1920 ) ( -320 320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 384 -1792 ) ( -256 384 -1920 ) ( -256 320 -1920 ) Space/comp2_4 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -320 320 -1792 ) ( -320 320 -1920 ) ( -320 384 -1920 ) Space/comp2_6 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -320 320 -1792 ) ( -320 384 -1792 ) ( -256 384 -1792 ) Barracks/metal1_42 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -320 384 -1920 ) ( -320 320 -1920 ) ( -256 320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -320 384 -1792 ) ( -320 384 -1920 ) ( -256 384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 320 -1792 ) ( -256 320 -1920 ) ( -320 320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 384 -1792 ) ( -256 384 -1920 ) ( -256 320 -1920 ) Space/comp2_4 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -320 320 -1792 ) ( -320 320 -1920 ) ( -320 384 -1920 ) Space/comp2_6 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #166
 {
@@ -7094,12 +7106,12 @@
 }
 // generated from brush #1288
 {
-( -256 -384 -1280 ) ( -256 -320 -1280 ) ( -192 -320 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -256 -320 -2496 ) ( -256 -384 -2496 ) ( -192 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -256 -320 -1280 ) ( -256 -320 -2496 ) ( -192 -320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -192 -384 -1280 ) ( -192 -384 -2496 ) ( -256 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -192 -320 -1280 ) ( -192 -320 -2496 ) ( -192 -384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 -384 -1280 ) ( -256 -384 -2496 ) ( -256 -320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -256 -384 -1280 ) ( -256 -320 -1280 ) ( -192 -320 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -256 -320 -2496 ) ( -256 -384 -2496 ) ( -192 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -256 -320 -1280 ) ( -256 -320 -2496 ) ( -192 -320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -192 -384 -1280 ) ( -192 -384 -2496 ) ( -256 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -192 -320 -1280 ) ( -192 -320 -2496 ) ( -192 -384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 -384 -1280 ) ( -256 -384 -2496 ) ( -256 -320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #695
 {
@@ -8732,12 +8744,12 @@
 }
 // generated from brush #1290
 {
-( -256 320 -1280 ) ( -256 384 -1280 ) ( -192 384 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -256 384 -2496 ) ( -256 320 -2496 ) ( -192 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -256 384 -1280 ) ( -256 384 -2496 ) ( -192 384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -192 320 -1280 ) ( -192 320 -2496 ) ( -256 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -192 384 -1280 ) ( -192 384 -2496 ) ( -192 320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 320 -1280 ) ( -256 320 -2496 ) ( -256 384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -256 320 -1280 ) ( -256 384 -1280 ) ( -192 384 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -256 384 -2496 ) ( -256 320 -2496 ) ( -192 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -256 384 -1280 ) ( -256 384 -2496 ) ( -192 384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -192 320 -1280 ) ( -192 320 -2496 ) ( -256 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -192 384 -1280 ) ( -192 384 -2496 ) ( -192 320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 320 -1280 ) ( -256 320 -2496 ) ( -256 384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #292
 {
@@ -9230,12 +9242,12 @@
 }
 // generated from brush #296
 {
-( -960 -384 -1472 ) ( -960 -320 -1472 ) ( -896 -320 -1472 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -960 -320 -2496 ) ( -960 -384 -2496 ) ( -896 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -960 -320 -1472 ) ( -960 -320 -2496 ) ( -896 -320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -896 -384 -1472 ) ( -896 -384 -2496 ) ( -960 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -896 -320 -1472 ) ( -896 -320 -2496 ) ( -896 -384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -960 -384 -1472 ) ( -960 -384 -2496 ) ( -960 -320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -960 -384 -1472 ) ( -960 -320 -1472 ) ( -896 -320 -1472 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -960 -320 -2496 ) ( -960 -384 -2496 ) ( -896 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -960 -320 -1472 ) ( -960 -320 -2496 ) ( -896 -320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -896 -384 -1472 ) ( -896 -384 -2496 ) ( -960 -384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -896 -320 -1472 ) ( -896 -320 -2496 ) ( -896 -384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -960 -384 -1472 ) ( -960 -384 -2496 ) ( -960 -320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #951
 {
@@ -9447,12 +9459,12 @@
 }
 // generated from brush #1289
 {
-( -960 320 -1280 ) ( -960 384 -1280 ) ( -896 384 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -960 384 -2496 ) ( -960 320 -2496 ) ( -896 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -960 384 -1280 ) ( -960 384 -2496 ) ( -896 384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -896 320 -1280 ) ( -896 320 -2496 ) ( -960 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -896 384 -1280 ) ( -896 384 -2496 ) ( -896 320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -960 320 -1280 ) ( -960 320 -2496 ) ( -960 384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -960 320 -1280 ) ( -960 384 -1280 ) ( -896 384 -1280 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -960 384 -2496 ) ( -960 320 -2496 ) ( -896 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -960 384 -1280 ) ( -960 384 -2496 ) ( -896 384 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -896 320 -1280 ) ( -896 320 -2496 ) ( -960 320 -2496 ) barracks/metal1_51 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -896 384 -1280 ) ( -896 384 -2496 ) ( -896 320 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -960 320 -1280 ) ( -960 320 -2496 ) ( -960 384 -2496 ) barracks/metal1_51 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #1261
 {
@@ -10642,12 +10654,12 @@
 }
 // generated from brush #359
 {
-( -320 -384 -1792 ) ( -320 -320 -1792 ) ( -256 -320 -1792 ) Barracks/metal1_42 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -320 -320 -1920 ) ( -320 -384 -1920 ) ( -256 -384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 134217729 0 0
-( -320 -320 -1792 ) ( -320 -320 -1920 ) ( -256 -320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 -384 -1792 ) ( -256 -384 -1920 ) ( -320 -384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -256 -320 -1792 ) ( -256 -320 -1920 ) ( -256 -384 -1920 ) Space/comp2_4 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
-( -320 -384 -1792 ) ( -320 -384 -1920 ) ( -320 -320 -1920 ) Space/comp2_6 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
+( -320 -384 -1792 ) ( -320 -320 -1792 ) ( -256 -320 -1792 ) Barracks/metal1_42 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -320 -320 -1920 ) ( -320 -384 -1920 ) ( -256 -384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 1 0 0
+( -320 -320 -1792 ) ( -320 -320 -1920 ) ( -256 -320 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 -384 -1792 ) ( -256 -384 -1920 ) ( -320 -384 -1920 ) Space/comp2_4 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -256 -320 -1792 ) ( -256 -320 -1920 ) ( -256 -384 -1920 ) Space/comp2_4 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( -320 -384 -1792 ) ( -320 -384 -1920 ) ( -320 -320 -1920 ) Space/comp2_6 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 }
 // generated from brush #295
 {
@@ -16025,7 +16037,7 @@
 }
 {
 "classname" "trigger_multiple"
-"message" "Security has Overrided\nthe access lift"
+"message" "Security has Overridden\nthe access lift"
 "wait" "2"
 "targetname" "tm1"
 // generated from brush #1678
@@ -16106,7 +16118,7 @@
 "classname" "target_speaker"
 "spawnflags" "4"
 "targetname" "kickit"
-"noise" "MonkeyD/boot.wav"
+"noise" "player/steps/boot1.wav"
 "origin" "-1872 0 -2472"
 }
 {
@@ -16183,7 +16195,7 @@
 }
 }
 {
-"noise" "barrel"
+"noise" "world/rumble.wav"
 "spawnflags" "6"
 "classname" "func_rotate_train"
 "target" "bar1"
@@ -20129,7 +20141,7 @@
 "classname" "target_help"
 }
 {
-"message" "Return to hub\nPowerup the hangar lift"
+"message" "Return to Hub\nPowerup the Hangar lift"
 "spawnflags" "0"
 "classname" "target_help"
 "targetname" "co2"
@@ -20140,7 +20152,7 @@
 "classname" "trigger_once"
 "delay" "2.7"
 "targetname" "co2"
-"message" "You return to\nthe hub..."
+"message" "You return to\nthe Hub..."
 // generated from brush #1754
 {
 ( -2400 3088 -3808 ) ( -2400 3120 -3808 ) ( -2384 3120 -3808 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -21373,4 +21385,133 @@
 "classname" "info_player_coop"
 "origin" "-336 0 -1894"
 "angle" "180"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-272 0 -1872"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1840 1296 -1816"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "shutdown"
+"origin" "-2240 2928 -3920"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "co2"
+"origin" "-2168 3080 -3816"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "shutdown"
+"origin" "-1416 3448 -3952"
+}
+{
+"classname" "target_autosave"
+"targetname" "co2"
+"origin" "-2272 3056 -3952"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-2248 1656 -1656"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.96 0.94 0.82"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1048 3208 -2888"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.212285 0.176936 0.079882"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3136 -576 -1888"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "255 0 0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2688 -1200 -2432"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.241422 0.104902 0.065104"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1752 1656 -1992"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.96 0.94 0.82"
+}
+{
+"classname" "dynamic_light"
+"origin" "-568 0 -2604"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "255 0 0"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3608 744 -2008"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.96 0.94 0.82"
+}
+{
+"classname" "dynamic_light"
+"origin" "-568 -152 -1544"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.111826 0.045619 0.021998"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2240 2784 -3840"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.96 0.94 0.82"
 }

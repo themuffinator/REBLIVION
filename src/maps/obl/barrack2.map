@@ -1,12 +1,24 @@
 {
 "classname" "worldspawn"
 "message" "Security Control"
-"_sun_surface" "175"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "sky" "obm_"
-"sounds" "7"
+"sounds" "37"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0002"
+"heightfog_start_color" "0.333333 0.666667 0.498039"
+"heightfog_start_dist" "-1664"
+"heightfog_end_dist" "-2080"
+"heightfog_end_color" "0.388235 0.521569 0.666667"
+"fog_sky_factor" ".1"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #197
 {
 ( -1920 224 -1856 ) ( -1920 288 -1856 ) ( -448 288 -1856 ) barracks/METAL1_10 [ 1 0 0 0 ] [ 0 -1 0 96 ] 0 1 1
@@ -7447,4 +7459,88 @@
 "origin" "-704 -1434 -1798"
 "angle" "90"
 "targetname" "fromb3"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-1536 1504 -1544"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-704 -1616 -1760"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "access"
+"origin" "-1536 -304 -1428"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "allowlift"
+"origin" "-1536 1576 -1540"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "allowlift"
+"origin" "-1152 -720 -1576"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-1360 -248 -1856"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.971429 1.000000 0.588571"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1536 1504 -1504"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-832 -960 -1680"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-704 -1536 -1736"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1784 -96 -1368"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
 }

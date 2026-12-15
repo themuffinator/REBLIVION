@@ -1,11 +1,24 @@
 {
 "classname" "worldspawn"
+"sounds" "34"
 "message" "The Centrifuge"
-"_sun_surface" "175"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
 "_sun_light" "300"
 "sky" "obm_"
+"fog_color" "0.34 0.44 0.56"
+"fog_density" "0.015"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0002"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.34 0.44 0.56"
+"heightfog_end_color" "0.18 0.24 0.34"
+"heightfog_start_dist" "256"
+"heightfog_end_dist" "-64"
+"_sunlight2" "115"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #472
 {
 ( 1088 1343.9999912376516 384 ) ( 1088 1343.9999912376516 320 ) ( 1152.0000087623484 1408 320 ) water/metal3_5a [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
@@ -11834,4 +11847,91 @@
 "classname" "info_player_coop"
 "origin" "480 1360 730"
 "angle" "0"
+}
+
+{
+"classname" "info_player_deathmatch"
+"origin" "2592 1072 504"
+"angle" "194"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "1872 288 472"
+"angle" "153"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "1664 1856 728"
+"angle" "243"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "1280 1024 600"
+"angle" "239"
+}
+{
+"classname" "info_player_intermission"
+"origin" "832 384 792"
+"angles" "35 51 0"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "1664 1728 608"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.000000 0.500000 1.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "96 96 296"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "2464 1184 584"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "832 384 536"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "1024 -128 552"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.94 1.0"
+}
+{
+"classname" "dynamic_light"
+"origin" "512 864 808"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.94 1.0"
 }

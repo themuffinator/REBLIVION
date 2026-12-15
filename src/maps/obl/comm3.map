@@ -1,6 +1,16 @@
 {
 "classname" "worldspawn"
+"sounds" "36"
 "message" "Security Station"
+"fog_color" "0.333333 0.666667 0.498039"
+"heightfog_falloff" ".035"
+"fog_density" ".03"
+"heightfog_density" ".0003"
+"heightfog_start_color" "0.662745 0.666667 0.317647"
+"heightfog_start_dist" "-64"
+"heightfog_end_dist" "-512"
+"heightfog_end_color" "0.4 0.54902 0.298039"
+"fog_sky_factor" ".1"
 // generated from brush #465
 {
 ( 496 -128 64 ) ( 496 -64 64 ) ( 560 -64 64 ) e1u1/box1_6 [ 1 0 0 -48 ] [ 0 -1 0 64 ] 0 1 1
@@ -9895,7 +9905,7 @@
 }
 {
 "origin" "-424 280 24"
-"message" "Find the red key, and\n locate the security door\n controls"
+"message" "Find the Red Key, and\n locate the security door\n controls"
 "classname" "target_help"
 "targetname" "help1"
 }
@@ -10091,7 +10101,7 @@
 }
 {
 "target" "kt1"
-"classname" "trigger_once"
+"classname" "trigger_multiple"
 // generated from brush #1115
 {
 ( -272 704 304 ) ( -272 824 304 ) ( -264 824 304 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -10295,7 +10305,7 @@
 }
 {
 "wait" "-1"
-"message" "Security door.  Acess DENIED."
+"message" "Security door. Access DENIED."
 "targetname" "door3"
 "classname" "func_door"
 "angle" "-2"
@@ -11198,7 +11208,7 @@
 "classname" "light"
 }
 {
-"message" "A door has been opened."
+"message" "A door has been opened..."
 "lip" "16"
 "target" "door3"
 "wait" "-1"
@@ -11357,4 +11367,113 @@
 "classname" "info_player_coop"
 "origin" "-412 324 26"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-320 288 48"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-240 776 200"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "door3"
+"origin" "1280 2396 -40"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "lasers1"
+"origin" "-480 288 40"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "door3"
+"origin" "-144 1744 312"
+}
+{
+"classname" "target_autosave"
+"targetname" "lasers1"
+"origin" "1192 2360 -40"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "1576 2208 64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.913725 0.725490"
+}
+{
+"classname" "dynamic_light"
+"origin" "-160 1760 304"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.913725 0.725490"
+}
+{
+"classname" "dynamic_light"
+"origin" "-656 880 280"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "952 1944 -24"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "512 -328 64"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-192 564 32"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "1056 2408 -352"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.88 0.96 0.94"
 }

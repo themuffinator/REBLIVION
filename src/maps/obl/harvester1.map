@@ -1,9 +1,20 @@
 {
-"sounds" "7"
+"sounds" "37"
 "sky" "space1"
 "classname" "worldspawn"
 "message" "The Harvester"
 "angle" "270"
+"fog_color" "0.909804 0.611765 0.266667"
+"heightfog_falloff" ".035"
+"fog_density" "0.035"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0004"
+"heightfog_start_color" "0.909804 0.611765 0.266667"
+"heightfog_start_dist" "320"
+"heightfog_end_dist" "-128"
+"heightfog_end_color" "0.45098 0.266667 0.137255"
+"skyrotate" "2"
+"skyaxis" "0 1 1"
 // generated from brush #84
 {
 ( 1008 1328 720 ) ( 1008 1344 720 ) ( 1024 1344 720 ) Space/metal2_2 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -26249,7 +26260,7 @@
 {
 "classname" "target_secret"
 "targetname" "secump"
-"message" "Donut of Death (TM)\nCopyright Lethargy Software ;-)"
+"message" "Donut of Death(tm)\nCopyright Lethargy Software ;-)"
 "origin" "2904 1752 264"
 }
 {
@@ -26646,7 +26657,7 @@
 {
 "classname" "target_secret"
 "targetname" "sec6"
-"message" "Yep, that's right, its a secret!"
+"message" "Yep, that's right, it's a secret!"
 "origin" "3476 2272 136"
 }
 {
@@ -29228,7 +29239,7 @@
 "classname" "ammo_shells"
 }
 {
-"noise" "monkeyd/ripitup.wav"
+"noise" "insane/insane1.wav"
 "attenuation" "-1"
 "origin" "-1048 -2088 72"
 "spawnflags" "4"
@@ -29252,7 +29263,7 @@
 {
 "origin" "-1056 -2016 104"
 "spawnflags" "4"
-"noise" "monkeyd/getusout.wav"
+"noise" "insane/insane5.wav"
 "targetname" "thankgod"
 "classname" "target_speaker"
 }
@@ -29673,7 +29684,7 @@
 "targetname" "changeob"
 "attenuation" "-1"
 "spawnflags" "4"
-"noise" "monkeyd/captives.wav"
+"noise" "monkeyd/radio.wav"
 "origin" "-1576 -1544 88"
 }
 {
@@ -29968,7 +29979,7 @@
 }
 {
 "targetname" "t1"
-"message" "Proceed to the upper decks\nAttempt to gain access\nto the Bridge"
+"message" "Proceed to the Upper Decks\nAttempt to gain access\nto the Bridge"
 "classname" "target_help"
 "origin" "-3184 48 216"
 }
@@ -30118,7 +30129,7 @@
 "origin" "-1520 -1584 104"
 "classname" "target_help"
 "targetname" "changeob"
-"message" "Rescue nearby\nCaptives if still alive.."
+"message" "Rescue nearby\ncaptives if still alive"
 }
 {
 "origin" "-712 -1864 80"
@@ -37122,4 +37133,125 @@
 "classname" "info_player_coop"
 "origin" "-3376 56 233"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "-3424 8 272"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-896 624 232"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bluein"
+"origin" "0 -388 768"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "redfc"
+"origin" "3520 1040 312"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "hps"
+"origin" "1056 384 672"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "bluein"
+"origin" "-896 624 232"
+}
+{
+"classname" "target_autosave"
+"targetname" "redfc"
+"origin" "0 -456 776"
+}
+{
+"classname" "target_autosave"
+"targetname" "hps"
+"origin" "3616 1040 392"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "-3 -976 756"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "1088 1088 744"
+"shadowlightradius" "512"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.629902 0.441422 0.138358"
+}
+{
+"classname" "dynamic_light"
+"origin" "2688 1280 32"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.003922 1.000000 1.000000"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3384 -120 384"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.149755 0.062653 0.056893"
+}
+{
+"classname" "dynamic_light"
+"origin" "-3456 704 96"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "-896 624 296"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
+}
+{
+"classname" "dynamic_light"
+"origin" "3520 1040 400"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.68"
 }

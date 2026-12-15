@@ -1,8 +1,19 @@
 {
 "sky" "space1"
-"sounds" "4"
+"sounds" "34"
 "message" "Harvester Lower Decks"
 "classname" "worldspawn"
+"fog_color" "0.909804 0.611765 0.266667"
+"heightfog_falloff" ".035"
+"fog_density" "0.035"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0004"
+"heightfog_start_color" "0.909804 0.611765 0.266667"
+"heightfog_start_dist" "-1280"
+"heightfog_end_dist" "-2048"
+"heightfog_end_color" "0.45098 0.266667 0.137255"
+"skyrotate" "2"
+"skyaxis" "0 1 1"
 // generated from brush #1695
 {
 ( 294.00003454163857 498 -528 ) ( 268 498 -479.99994095787406 ) ( 268 494 -479.99994095787406 ) Space/metal2_11a [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
@@ -16416,7 +16427,7 @@
 }
 {
 "classname" "trigger_once"
-"message" "Shoot out the fan's axle!"
+"message" "Shoot out the fan axle!"
 // generated from brush #1770
 {
 ( -2656 1600 -1584 ) ( -2656 1664 -1584 ) ( -2592 1664 -1584 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -16934,7 +16945,7 @@
 "classname" "func_timer"
 }
 {
-"message" "Monkeydonut says:\nStop cheating! ;)"
+"message" "MonkeyDonut says:\nStop cheating! ;)"
 "classname" "trigger_once"
 "target" "md"
 // generated from brush #1795
@@ -17134,7 +17145,7 @@
 "classname" "target_speaker"
 "targetname" "musher"
 "spawnflags" "4"
-"noise" "monkeyd/helpme1.wav"
+"noise" "insane/insane7.wav"
 "origin" "-112 344 -992"
 }
 {
@@ -17249,7 +17260,7 @@
 "spawnflags" "2"
 "target" "m1p1"
 "dmg" "1000"
-"noise" "monkeyd/drill.wav"
+"noise" "world/drill1.wav"
 // generated from brush #1837
 {
 ( -384 480 -1079.9999963240698 ) ( -384 494 -1074.9999960709022 ) ( -368 494 -1074.9999960712157 ) Space/metal2_11a [ 0 1 0 -1050 ] [ -1 -0 -0 -1032 ] 0 1 1
@@ -20023,4 +20034,83 @@
 "classname" "info_player_coop"
 "origin" "47 -47 26"
 "angle" "0"
+}
+
+{
+"classname" "trigger_always"
+"origin" "32 -32 16"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-3428 1856 -1352"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "cyldoor1"
+"origin" "-2912 900 -1264"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "tubedoor"
+"origin" "32 2080 -2328"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "cyldoor1"
+"origin" "-3428 1856 -1344"
+}
+{
+"classname" "target_autosave"
+"targetname" "tubedoor"
+"origin" "-2912 900 -1256"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "224 480 -368"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.000000 0.741379 0.073276"
+}
+{
+"classname" "dynamic_light"
+"origin" "32 -32 40"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "-56 1960 -1832"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
+}
+{
+"classname" "dynamic_light"
+"origin" "-2912 900 -1152"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.82 0.66"
 }

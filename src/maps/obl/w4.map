@@ -1,12 +1,24 @@
 {
 "message" "Primary Purifier"
-"_sun_surface" "300"
 "_sun_color" "1 .96 .9"
 "_sun_angle" "120 -55"
-"sounds" "7"
+"sounds" "37"
 "_sun_light" "400"
 "sky" "obm_"
 "classname" "worldspawn"
+"fog_color" "0.28 0.46 0.46"
+"fog_density" "0.022"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00025"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.30 0.50 0.48"
+"heightfog_end_color" "0.14 0.28 0.28"
+"heightfog_start_dist" "-320"
+"heightfog_end_dist" "-960"
+"_sunlight2" "190"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #799
 {
 ( 1467 2054 -820.0001509822905 ) ( 1467 2057.9998991927914 -826 ) ( 1449 2057.9998991927887 -826 ) barracks/base2_1 [ 1 0 0 -47 ] [ 0 0 -1 0 ] 0 1 1 134217729 0 0
@@ -25564,7 +25576,7 @@
 }
 }
 {
-"message" "Gain access to the control\n room by turning off the \n lasers and unlocking its door"
+"message" "Gain access to the control\nroom by turning off the\nlasers and unlocking its door"
 "targetname" "helpthedudes"
 "origin" "912 -272 280"
 "classname" "target_help"
@@ -25645,7 +25657,7 @@
 {
 "classname" "trigger_multiple"
 "wait" "3"
-"message" "Eli Karney - \n Lethargy concepts / Voice Actress"
+"message" "Eli Karney\nLethargy concepts / Voice Actress"
 // generated from brush #2824
 {
 ( -1152 1568 0 ) ( -1152 1696 0 ) ( -1104 1696 0 ) e1u1/trigger [ 1 0 0 -16 ] [ 0 -1 0 0 ] 0 1 1
@@ -26735,14 +26747,14 @@
 "origin" "-1048 -1464 16"
 "targetname" "sparkitgoodreal"
 "spawnflags" "1"
-"noise" "world\spark2.wav"
+"noise" "world/spark2.wav"
 "classname" "target_speaker"
 }
 {
 "targetname" "t2"
 "origin" "-1048 -1448 16"
 "spawnflags" "1"
-"noise" "world\spark1.wav"
+"noise" "world/spark1.wav"
 "classname" "target_speaker"
 }
 {
@@ -26991,14 +27003,14 @@
 "origin" "712 -2792 16"
 "targetname" "pulsecool"
 "spawnflags" "1"
-"noise" "world\spark2.wav"
+"noise" "world/spark2.wav"
 "classname" "target_speaker"
 }
 {
 "targetname" "t51"
 "origin" "728 -2792 16"
 "spawnflags" "1"
-"noise" "world\spark1.wav"
+"noise" "world/spark1.wav"
 "classname" "target_speaker"
 }
 {
@@ -27300,14 +27312,14 @@
 }
 {
 "classname" "target_speaker"
-"noise" "world\spark2.wav"
+"noise" "world/spark2.wav"
 "spawnflags" "1"
 "targetname" "ubersparkorama"
 "origin" "-2888 -2792 16"
 }
 {
 "classname" "target_speaker"
-"noise" "world\spark1.wav"
+"noise" "world/spark1.wav"
 "spawnflags" "1"
 "origin" "-2904 -2792 16"
 "targetname" "t6"
@@ -29863,7 +29875,7 @@
 "origin" "-264 1784 -56"
 }
 {
-"message" "Disable the purifer"
+"message" "Disable the purifier"
 "spawnflags" "1"
 "targetname" "helpthedudes"
 "classname" "target_help"
@@ -29888,4 +29900,133 @@
 "classname" "info_player_coop"
 "origin" "2376 -176 282"
 "angle" "180"
+}
+
+{
+"classname" "trigger_always"
+"origin" "2328 -224 304"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-800 -3364 40"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "moremessage"
+"origin" "1437 2080 -840"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "opfromdown"
+"origin" "-2117 -159 294"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "moremessage"
+"origin" "-800 -3364 48"
+}
+{
+"classname" "target_autosave"
+"targetname" "opfromdown"
+"origin" "1437 2080 -832"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "1326 2078 -704"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "512 2128 -144"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "1312 -224 352"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "2328 -224 400"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1136 -1584 136"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "704 -2864 168"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1088 1728 96"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-1944 -328 148"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
+}
+{
+"classname" "dynamic_light"
+"origin" "-800 -3364 152"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "0.84 0.96 0.94"
 }

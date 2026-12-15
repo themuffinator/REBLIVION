@@ -1,5 +1,6 @@
 {
 "classname" "worldspawn"
+"message" "Shield Unit"
 // generated from brush #0
 {
 ( -128 128 192 ) ( -128 320 192 ) ( -64 320 192 ) barracks/black [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1

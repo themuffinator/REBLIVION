@@ -1,12 +1,25 @@
 {
 "angle" "180"
 "classname" "worldspawn"
+"sounds" "38"
 "sky" "obm_"
 "_sun_light" "200"
 "_sun_angle" "120 -55"
 "_sun_color" "1 .96 .9"
-"_sun_surface" "125"
 "message" "Get Medieval"
+"fog_color" "0.46 0.40 0.34"
+"fog_density" "0.015"
+"fog_sky_factor" ".1"
+"heightfog_density" ".0002"
+"heightfog_falloff" ".035"
+"heightfog_start_color" "0.46 0.40 0.34"
+"heightfog_end_color" "0.24 0.20 0.18"
+"heightfog_start_dist" "320"
+"heightfog_end_dist" "-64"
+"_sunlight2" "85"
+"_sunlight2_color" "0.65 0.74 0.92"
+"_sunlight_penumbra" "2"
+"_sunlight2_dirt" "1"
 // generated from brush #137
 {
 ( 624 -608 840 ) ( 624 -544 840 ) ( 640 -544 840 ) e1u1/clip [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 671285248 128 0
@@ -4196,7 +4209,7 @@
 }
 // generated from brush #102
 {
-( 511.99998610513285 288 608 ) ( 511.99998610513285 288 544 ) ( 576 223.99998610513282 544 ) city/base7_4 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
+( 511.99998610513285 288 608 ) ( 511.99998610513285 288 544 ) ( 576 223.99998610513282 544 ) city/base7_3 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 1 0 0
 ( 448 223.9999995753169 608 ) ( 448 223.9999995753169 544 ) ( 512.0000004246831 288 544 ) water/con1_11 [ 0 0 1 32 ] [ 0 1 0 0 ] 0 1 1
 ( 448 -224 608 ) ( 448 223.99999190780494 608 ) ( 512.000008092195 288 608 ) water/con1_18 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
 ( 448 223.99999190780494 544 ) ( 448 -224 544 ) ( 576 -224 544 ) city/rust2_0 [ 1 0 0 0 ] [ 0 -1 0 32 ] 0 1 1
@@ -7310,4 +7323,76 @@
 "classname" "info_player_coop"
 "origin" "1040 656 442"
 "angle" "135"
+}
+
+{
+"classname" "info_player_deathmatch"
+"origin" "1760 1664 504"
+"angle" "238"
+}
+{
+"classname" "info_player_deathmatch"
+"origin" "864 -400 856"
+"angle" "86"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "512 224 672"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "1504 -576 552"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "896 1024 424"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "864 -576 400"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "864 -400 896"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "1440 -32 736"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.88 0.72"
 }

@@ -10,10 +10,24 @@ from typing import Callable, Iterable, Sequence
 
 DEFAULT_ROOTS = (Path("pack/textures"),)
 CON_PREFIX_RE = re.compile(r"^con\d")
+BASE_PREFIX_RE = re.compile(r"^base\d")
+NUM_PREFIX_RE = re.compile(r"^num\d+$")
+ORG_PREFIX_RE = re.compile(r"^org\d")
+
+TOOL_OR_SKY_STEMS: frozenset[str] = frozenset({
+    "clip",
+    "hint",
+    "origin",
+    "trigger",
+    "msky1",
+    "msky2",
+})
 
 # These stems line up with stable material assignments in the stock Quake II
 # rerelease pak, so they are safer than broad substring guesses.
 EXACT_STEM_MATERIALS: dict[str, str] = {
+    "al": "clank",
+    "black": "clank",
     "comp1_1": "glass",
     "comp1_2": "glass",
     "comp1_3": "glass",
@@ -25,10 +39,32 @@ EXACT_STEM_MATERIALS: dict[str, str] = {
     "comp2_5": "clank",
     "comp2_6": "clank",
     "comp2_7": "clank",
+    "cornside": "clank",
+    "corntop": "clank",
+    "danbadass": "clank",
+    "elitexturegood": "clank",
+    "green": "clank",
+    "mercury": "clank",
     "mettile": "clank",
     "mettile2": "clank",
+    "operating_t": "glass",
+    "operating_t_m": "glass",
+    "outer1a": "boot",
+    "outer1b": "boot",
+    "outer1c": "boot",
+    "red": "clank",
+    "redkey": "clank",
+    "rn1": "clank",
+    "rn2": "clank",
+    "rn3": "clank",
+    "rn4": "clank",
+    "rn5": "clank",
+    "s_barr": "clank",
+    "s_comms": "clank",
+    "s_hangar": "clank",
     "symbol1_3": "mech",
     "symbol1_5": "mech",
+    "tr_wall": "boot",
 }
 
 
@@ -41,11 +77,13 @@ RULES: tuple[tuple[str, str, Callable[[str], bool]], ...] = (
     (
         "glass",
         "lighting",
-        lambda stem: "glass" in stem or stem.startswith(("wlight", "light", "lite", "slight")),
+        lambda stem: "glass" in stem
+        or stem.startswith(("wlight", "light", "lite", "slight"))
+        or NUM_PREFIX_RE.match(stem) is not None,
     ),
     ("energy", "energy", lambda stem: contains_any(stem, ("force", "shield", "laser"))),
     ("meat", "gore", lambda stem: contains_any(stem, ("gore", "blood", "gib", "meat"))),
-    ("flesh", "flesh", lambda stem: contains_any(stem, ("flesh", "skin", "organ"))),
+    ("flesh", "flesh", lambda stem: contains_any(stem, ("flesh", "skin", "organ")) or ORG_PREFIX_RE.match(stem) is not None),
     ("wood", "wood", lambda stem: contains_any(stem, ("crate", "wood"))),
     (
         "mech",
@@ -61,7 +99,8 @@ RULES: tuple[tuple[str, str, Callable[[str], bool]], ...] = (
         lambda stem: contains_any(
             stem,
             ("metal", "rust", "door", "frame", "sign", "warn", "hazard", "symbol", "pipe", "plat", "trim"),
-        ),
+        )
+        or BASE_PREFIX_RE.match(stem) is not None,
     ),
     ("tile", "tile", lambda stem: "tile" in stem),
     ("grass", "foliage", lambda stem: stem.startswith(("grass", "bush", "field")) or "vine" in stem),
@@ -135,6 +174,9 @@ def iter_wal_files(repo_root: Path, roots: Sequence[Path]) -> Iterable[Path]:
 
 
 def guess_material(stem: str) -> tuple[str | None, str | None]:
+    if stem in TOOL_OR_SKY_STEMS:
+        return None, None
+
     exact = EXACT_STEM_MATERIALS.get(stem)
     if exact is not None:
         return exact, "exact"

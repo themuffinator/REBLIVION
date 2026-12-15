@@ -1,8 +1,19 @@
 {
-"sounds" "2"
+"sounds" "32"
 "sky" "space1"
 "classname" "worldspawn"
 "message" "Behemoth: Lower Decks"
+"fog_color" "0.486275 0.454902 0.305882"
+"heightfog_falloff" ".035"
+"fog_density" ".02"
+"fog_sky_factor" ".1"
+"heightfog_density" ".00015"
+"heightfog_start_color" "0.694118 0.662745 0.305882"
+"heightfog_start_dist" "-64"
+"heightfog_end_dist" "-768"
+"heightfog_end_color" "0.329412 0.309804 0.227451"
+"skyrotate" "2"
+"skyaxis" "0 1 1"
 // generated from brush #657
 {
 ( 304 -320 -320.0000208102494 ) ( 304 -354.00001287948487 -320.0000208102494 ) ( 176 -352.0000124183101 -192.00001204805451 ) space/org1_3 [ 1 0 0 16 ] [ 0 -1 0 -64 ] 0 1 1 1 0 30
@@ -3193,12 +3204,12 @@
 }
 // generated from brush #86
 {
-( -272 -1856 -512 ) ( -272 -256 -512 ) ( 368 -256 -512 ) space/gore [ 1 0 0 16 ] [ 0 -1 0 0 ] 0 1 1 32 -2147483640 100
-( -272 -256 -640 ) ( -272 -1856 -640 ) ( 368 -1856 -640 ) space/gore [ 1 0 0 16 ] [ 0 -1 0 0 ] 0 1 1 32 -2147483640 100
-( -272 -256 -512 ) ( -272 -256 -640 ) ( 368 -256 -640 ) space/gore [ 1 0 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 100
-( 368 -1856 -512 ) ( 368 -1856 -640 ) ( -272 -1856 -640 ) space/gore [ 1 0 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 100
-( 368 -256 -512 ) ( 368 -256 -640 ) ( 368 -1856 -640 ) space/gore [ 0 1 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 100
-( -272 -1856 -512 ) ( -272 -1856 -640 ) ( -272 -256 -640 ) space/gore [ 0 1 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 100
+( -272 -1856 -512 ) ( -272 -256 -512 ) ( 368 -256 -512 ) space/gore [ 1 0 0 16 ] [ 0 -1 0 0 ] 0 1 1 32 8 0
+( -272 -256 -640 ) ( -272 -1856 -640 ) ( 368 -1856 -640 ) space/gore [ 1 0 0 16 ] [ 0 -1 0 0 ] 0 1 1 32 8 0
+( -272 -256 -512 ) ( -272 -256 -640 ) ( 368 -256 -640 ) space/gore [ 1 0 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 0
+( 368 -1856 -512 ) ( 368 -1856 -640 ) ( -272 -1856 -640 ) space/gore [ 1 0 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 0
+( 368 -256 -512 ) ( 368 -256 -640 ) ( 368 -1856 -640 ) space/gore [ 0 1 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 0
+( -272 -1856 -512 ) ( -272 -1856 -640 ) ( -272 -256 -640 ) space/gore [ 0 1 0 16 ] [ 0 0 -1 0 ] 0 1 1 32 8 0
 }
 // generated from brush #178
 {
@@ -5678,12 +5689,12 @@
 "classname" "func_areaportal"
 // generated from brush #498
 {
-( -224 -864 16 ) ( -224 -464 16 ) ( 240 -464 16 ) space/org1_3 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 32768 -2147483648 53
-( -224 -464 -16 ) ( -224 -864 -16 ) ( 240 -864 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 32768 -2147483648 53
-( -224 -464 16 ) ( -224 -464 -16 ) ( 240 -464 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 -2147483648 53
-( 240 -864 16 ) ( 240 -864 -16 ) ( -224 -864 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 -2147483648 53
-( 240 -464 16 ) ( 240 -464 -16 ) ( 240 -864 -16 ) space/org1_3 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 -2147483648 53
-( -224 -864 16 ) ( -224 -864 -16 ) ( -224 -464 -16 ) space/org1_3 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 -2147483648 53
+( -224 -864 16 ) ( -224 -464 16 ) ( 240 -464 16 ) space/org1_3 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 32768 0 0
+( -224 -464 -16 ) ( -224 -864 -16 ) ( 240 -864 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1 32768 0 0
+( -224 -464 16 ) ( -224 -464 -16 ) ( 240 -464 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 0 0
+( 240 -864 16 ) ( 240 -864 -16 ) ( -224 -864 -16 ) space/org1_3 [ 1 0 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 0 0
+( 240 -464 16 ) ( 240 -464 -16 ) ( 240 -864 -16 ) space/org1_3 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 0 0
+( -224 -864 16 ) ( -224 -864 -16 ) ( -224 -464 -16 ) space/org1_3 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1 32768 0 0
 }
 }
 {
@@ -5721,12 +5732,12 @@
 "classname" "func_areaportal"
 // generated from brush #500
 {
-( -288 -872 296 ) ( -288 -472 296 ) ( 304 -472 296 ) space/org1_4 [ 1 0 0 16 ] [ 0 -1 0 -72 ] 0 1 1 32768 0 8
-( -288 -472 280 ) ( -288 -872 280 ) ( 304 -872 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 -1 0 -72 ] 0 1 1 32768 0 8
-( -288 -472 296 ) ( -288 -472 280 ) ( 304 -472 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 8
-( 304 -872 296 ) ( 304 -872 280 ) ( -288 -872 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 8
-( 304 -472 296 ) ( 304 -472 280 ) ( 304 -872 280 ) space/org1_4 [ 0 1 0 24 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 8
-( -288 -872 296 ) ( -288 -872 280 ) ( -288 -472 280 ) space/org1_4 [ 0 1 0 24 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 8
+( -288 -872 296 ) ( -288 -472 296 ) ( 304 -472 296 ) space/org1_4 [ 1 0 0 16 ] [ 0 -1 0 -72 ] 0 1 1 32768 0 0
+( -288 -472 280 ) ( -288 -872 280 ) ( 304 -872 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 -1 0 -72 ] 0 1 1 32768 0 0
+( -288 -472 296 ) ( -288 -472 280 ) ( 304 -472 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 0
+( 304 -872 296 ) ( 304 -872 280 ) ( -288 -872 280 ) space/org1_4 [ 1 0 0 16 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 0
+( 304 -472 296 ) ( 304 -472 280 ) ( 304 -872 280 ) space/org1_4 [ 0 1 0 24 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 0
+( -288 -872 296 ) ( -288 -872 280 ) ( -288 -472 280 ) space/org1_4 [ 0 1 0 24 ] [ 0 0 -1 -72 ] 0 1 1 32768 0 0
 }
 }
 {
@@ -5883,6 +5894,7 @@
 "classname" "monster_jorg"
 "deathtarget" "jorg"
 "angle" "90"
+"targetname" "obl_space2_jorg"
 }
 {
 "angle" "0"
@@ -6047,7 +6059,7 @@
 {
 "speed" "64"
 "target" "ls1"
-"noise" "obworld/lamb4.wav"
+"noise" "monkeyd/lamb4.wav"
 "targetname" "strutopen"
 "classname" "func_train"
 // generated from brush #710
@@ -6063,7 +6075,7 @@
 {
 "speed" "64"
 "target" "rs1"
-"noise" "obworld/lamb4.wav"
+"noise" "monkeyd/lamb4.wav"
 "targetname" "strutopen"
 "classname" "func_train"
 // generated from brush #711
@@ -6916,4 +6928,93 @@
 "classname" "info_player_coop"
 "origin" "-16 864 266"
 "angle" "270"
+}
+
+{
+"classname" "trigger_always"
+"origin" "32 816 288"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "24 -700 352"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "jorg"
+"origin" "34 -960 360"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bossdead"
+"origin" "64 -1248 -440"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_autosave"
+"targetname" "jorg"
+"origin" "24 -700 360"
+}
+{
+"classname" "target_healthbar"
+"targetname" "obl_hb_space2"
+"target" "obl_space2_jorg"
+"message" "Jorg"
+"spawnflags" "1"
+"delay" "3"
+"origin" "24 -936 416"
+}
+{
+"classname" "trigger_always"
+"origin" "32 816 288"
+"target" "obl_hb_space2"
+"delay" "0.25"
+}
+
+{
+"classname" "dynamic_light"
+"origin" "24 -936 464"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "352 160 192"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "32 816 376"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.72"
+}
+{
+"classname" "dynamic_light"
+"origin" "48 -512 -360"
+"shadowlightradius" "448"
+"shadowlightresolution" "512"
+"shadowlightintensity" "1.15"
+"shadowlightstartfadedistance" "768"
+"shadowlightendfadedistance" "1152"
+"_color" "1.0 0.84 0.72"
 }

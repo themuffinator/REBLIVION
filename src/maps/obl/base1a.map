@@ -1,5 +1,10 @@
 {
 "classname" "worldspawn"
+"sounds" "32"
+"message" "Oblivion Intro"
+"fog_color" "0.42 0.46 0.54"
+"fog_density" "0.015"
+"fog_sky_factor" ".1"
 // generated from brush #31
 {
 ( 874.666770355323 768 256 ) ( 874.666770355323 768 96 ) ( 832 896.0003150869161 96 ) smokyg/rock4a [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
