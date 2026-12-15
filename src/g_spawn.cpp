@@ -1151,15 +1151,120 @@ void G_PrecacheInventoryItems()
 	}
 }
 
-// [Paril-KEX]
-static void G_PrecacheStartItems()
+struct oblivion_map_start_items_t
 {
-	if (!*g_start_items->string)
+	const char *mapname;
+	const char *start_items;
+};
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT1_HUBA =
+	"weapon_shotgun;ammo_shells 10";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT1_COMM1 =
+	"item_armor_jacket 25;weapon_shotgun;ammo_shells 30;ammo_mines 2;ammo_detpack 2";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT1_COMM2 =
+	"item_armor_combat 50;weapon_shotgun;ammo_shells 35;weapon_machinegun;ammo_bullets 100;weapon_grenadelauncher;ammo_grenades 15;weapon_railgun;ammo_slugs 10;ammo_mines 3;ammo_detpack 2";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT1_COMM3 =
+	"item_armor_combat 50;weapon_shotgun;weapon_supershotgun;ammo_shells 40;weapon_machinegun;ammo_bullets 120;weapon_grenadelauncher;ammo_grenades 15;weapon_hyperblaster;ammo_cells 80;weapon_railgun;ammo_slugs 12;ammo_mines 3;ammo_detpack 2";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT2_HUBB =
+	"item_armor_combat 50;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 45;weapon_machinegun;ammo_bullets 125;weapon_grenadelauncher;ammo_grenades 20;weapon_hyperblaster;ammo_cells 100;weapon_railgun;ammo_slugs 15;ammo_mines 4;ammo_detpack 3";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT2_W1 =
+	"item_armor_combat 50;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 45;weapon_machinegun;ammo_bullets 125;weapon_grenadelauncher;ammo_grenades 20;weapon_hyperblaster;ammo_cells 100;weapon_plasma_rifle;ammo_rifleplasma 1;weapon_railgun;ammo_slugs 15;ammo_mines 4;ammo_detpack 3";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT2_W2 =
+	"item_bandolier;item_armor_combat 75;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 40;weapon_machinegun;weapon_chaingun;ammo_bullets 100;weapon_grenadelauncher;ammo_grenades 25;weapon_hyperblaster;weapon_deatomizer;ammo_cells 125;weapon_plasma_rifle;ammo_rifleplasma 1;weapon_railgun;ammo_slugs 20;ammo_mines 5;ammo_detpack 4;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT2_W3_W4 =
+	"item_bandolier;item_armor_combat 100;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 45;weapon_machinegun;weapon_chaingun;ammo_bullets 125;weapon_grenadelauncher;ammo_grenades 25;weapon_hyperblaster;weapon_deatomizer;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 2;weapon_railgun;ammo_slugs 25;ammo_mines 5;ammo_detpack 4;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT2_W5 =
+	"item_bandolier;item_armor_combat 100;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 45;weapon_machinegun;weapon_chaingun;ammo_bullets 125;weapon_grenadelauncher;ammo_grenades 25;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 20;weapon_hyperblaster;weapon_deatomizer;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 2;weapon_railgun;ammo_slugs 25;ammo_mines 5;ammo_detpack 4;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT3_HUBC =
+	"item_pack;item_armor_combat 100;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 45;weapon_machinegun;weapon_chaingun;ammo_bullets 125;weapon_grenadelauncher;ammo_grenades 25;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 20;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 125;weapon_plasma_rifle;ammo_rifleplasma 2;weapon_railgun;ammo_slugs 15;ammo_mines 6;ammo_detpack 4;ammo_dod 1;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT3_BARRACK1 =
+	"item_pack;item_armor_combat 100;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 50;weapon_machinegun;weapon_chaingun;ammo_bullets 150;weapon_grenadelauncher;ammo_grenades 25;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 25;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 2;weapon_railgun;ammo_slugs 20;ammo_mines 6;ammo_detpack 4;ammo_dod 1;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT3_RESEARCH1 =
+	"item_pack;item_armor_combat 100;item_power_screen;weapon_shotgun;weapon_supershotgun;ammo_shells 50;weapon_machinegun;weapon_chaingun;ammo_bullets 150;weapon_grenadelauncher;ammo_grenades 25;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 25;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 3;weapon_railgun;ammo_slugs 20;ammo_mines 6;ammo_detpack 4;ammo_dod 1;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT4_HUBD =
+	"item_pack;item_armor_body 100;item_power_shield;weapon_shotgun;weapon_supershotgun;ammo_shells 50;weapon_machinegun;weapon_chaingun;ammo_bullets 150;weapon_grenadelauncher;ammo_grenades 30;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 30;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 3;weapon_railgun;ammo_slugs 20;ammo_mines 8;ammo_detpack 5;ammo_dod 1;weapon_rtdu;key_power_cube 2";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT4_HARVESTER =
+	"item_pack;item_armor_body 100;item_power_shield;weapon_shotgun;weapon_supershotgun;ammo_shells 50;weapon_machinegun;weapon_chaingun;ammo_bullets 150;weapon_grenadelauncher;ammo_grenades 30;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 30;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 150;weapon_plasma_rifle;ammo_rifleplasma 3;weapon_railgun;ammo_slugs 20;ammo_mines 8;ammo_detpack 5;ammo_dod 1;weapon_rtdu";
+
+static constexpr const char *OBLIVION_START_ITEMS_UNIT4_SPACE =
+	"item_pack;item_armor_body 125;item_power_shield;weapon_shotgun;weapon_supershotgun;ammo_shells 55;weapon_machinegun;weapon_chaingun;ammo_bullets 175;weapon_grenadelauncher;ammo_grenades 35;weapon_rocketlauncher;weapon_hellfury;ammo_rockets 35;weapon_hyperblaster;weapon_deatomizer;weapon_bfg;ammo_cells 175;weapon_plasma_rifle;ammo_rifleplasma 4;weapon_railgun;ammo_slugs 25;ammo_mines 8;ammo_detpack 5;ammo_dod 2;weapon_rtdu";
+
+static constexpr oblivion_map_start_items_t kOblivionDefaultStartItems[] = {
+	// Unit 1: Comm Station
+	{ "obl/huba", OBLIVION_START_ITEMS_UNIT1_HUBA },
+	{ "obl/comm1", OBLIVION_START_ITEMS_UNIT1_COMM1 },
+	{ "obl/comm2", OBLIVION_START_ITEMS_UNIT1_COMM2 },
+	{ "obl/comm3", OBLIVION_START_ITEMS_UNIT1_COMM3 },
+	{ "obl/sheild1", OBLIVION_START_ITEMS_UNIT2_HUBB },
+	{ "obl/shield1", OBLIVION_START_ITEMS_UNIT2_HUBB },
+	// Unit 2: Water Facility
+	{ "obl/hubb", OBLIVION_START_ITEMS_UNIT2_HUBB },
+	{ "obl/w1", OBLIVION_START_ITEMS_UNIT2_W1 },
+	{ "obl/w2", OBLIVION_START_ITEMS_UNIT2_W2 },
+	{ "obl/w3", OBLIVION_START_ITEMS_UNIT2_W3_W4 },
+	{ "obl/w4", OBLIVION_START_ITEMS_UNIT2_W3_W4 },
+	{ "obl/w5", OBLIVION_START_ITEMS_UNIT2_W5 },
+	// Unit 3: Strogg Barracks
+	{ "obl/hubc", OBLIVION_START_ITEMS_UNIT3_HUBC },
+	{ "obl/barrack1df", OBLIVION_START_ITEMS_UNIT3_HUBC },
+	{ "obl/barrack1", OBLIVION_START_ITEMS_UNIT3_BARRACK1 },
+	{ "obl/barracko", OBLIVION_START_ITEMS_UNIT3_HUBC },
+	{ "obl/barrack2", OBLIVION_START_ITEMS_UNIT3_HUBC },
+	{ "obl/barrack3", OBLIVION_START_ITEMS_UNIT3_HUBC },
+	{ "obl/research1", OBLIVION_START_ITEMS_UNIT3_RESEARCH1 },
+	// Unit 4: The Harvester & Behemoth
+	{ "obl/hubd", OBLIVION_START_ITEMS_UNIT4_HUBD },
+	{ "obl/harvester1", OBLIVION_START_ITEMS_UNIT4_HARVESTER },
+	{ "obl/harvester2", OBLIVION_START_ITEMS_UNIT4_HARVESTER },
+	{ "obl/harvester3", OBLIVION_START_ITEMS_UNIT4_HARVESTER },
+	{ "obl/space1", OBLIVION_START_ITEMS_UNIT4_SPACE },
+	{ "obl/space2", OBLIVION_START_ITEMS_UNIT4_SPACE },
+	{ "obl/obboss", OBLIVION_START_ITEMS_UNIT4_SPACE },
+};
+
+static const char *G_DefaultStartItemsForMap(const char *mapname)
+{
+	if (!mapname || !*mapname)
+		return nullptr;
+
+	char normalized[MAX_QPATH];
+	size_t i = 0;
+	for (; mapname[i] && i + 1 < sizeof(normalized); i++)
+		normalized[i] = (mapname[i] == '\\') ? '/' : mapname[i];
+	normalized[i] = '\0';
+
+	if (Q_strncasecmp(normalized, "obl/", 4) != 0)
+		return nullptr;
+
+	for (const auto &entry : kOblivionDefaultStartItems)
+	{
+		if (Q_strcasecmp(normalized, entry.mapname) == 0)
+			return entry.start_items;
+	}
+
+	return nullptr;
+}
+
+static void G_PrecacheStartItemsList(const char *ptr)
+{
+	if (!ptr || !*ptr)
 		return;
 
 	char token_copy[MAX_TOKEN_CHARS];
 	const char *token;
-	const char *ptr = g_start_items->string;
 
 	while (*(token = COM_ParseEx(&ptr, ";")))
 	{
@@ -1167,6 +1272,9 @@ static void G_PrecacheStartItems()
 		const char *ptr_copy = token_copy;
 
 		const char *item_name = COM_Parse(&ptr_copy);
+		if (!*item_name)
+			continue;
+
 		gitem_t *item = FindItemByClassname(item_name);
 
 		if (!item || !item->pickup)
@@ -1177,6 +1285,13 @@ static void G_PrecacheStartItems()
 
 		PrecacheItem(item);
 	}
+}
+
+// [Paril-KEX]
+static void G_PrecacheStartItems()
+{
+	G_PrecacheStartItemsList(g_start_items->string);
+	G_PrecacheStartItemsList(level.start_items);
 }
 
 /*
@@ -1555,6 +1670,8 @@ void SP_worldspawn(edict_t *ent)
 
 	if (st.start_items)
 		level.start_items = st.start_items;
+	else if (!deathmatch->integer)
+		level.start_items = G_DefaultStartItemsForMap(level.mapname);
 
 	if (st.no_grapple)
 		level.no_grapple = st.no_grapple;
@@ -1600,6 +1717,7 @@ void SP_worldspawn(edict_t *ent)
 	
 	PrecacheItem(GetItemByIndex(IT_ITEM_COMPASS));
 	PrecacheItem(GetItemByIndex(IT_WEAPON_BLASTER));
+	PrecacheItem(GetItemByIndex(IT_WEAPON_ETF_RIFLE));
 
 	if (g_dm_random_items->integer)
 		for (item_id_t i = static_cast<item_id_t>(IT_NULL + 1); i < IT_TOTAL; i = static_cast<item_id_t>(i + 1))

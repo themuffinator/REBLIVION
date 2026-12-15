@@ -872,15 +872,26 @@ static void Player_GiveStartItems(edict_t *ent, const char *ptr)
 		const char *ptr_copy = token_copy;
 
 		const char *item_name = COM_Parse(&ptr_copy);
+		if (!*item_name)
+			continue;
+
 		gitem_t *item = FindItemByClassname(item_name);
 
 		if (!item || !item->pickup)
 			gi.Com_ErrorFmt("Invalid g_start_item entry: {}\n", item_name);
 
+		bool has_count = false;
 		int32_t count = 1;
 
 		if (*ptr_copy)
-			count = atoi(COM_Parse(&ptr_copy));
+		{
+			const char *count_token = COM_Parse(&ptr_copy);
+			if (*count_token)
+			{
+				count = atoi(count_token);
+				has_count = true;
+			}
+		}
 
 		if (count == 0)
 		{
@@ -888,12 +899,25 @@ static void Player_GiveStartItems(edict_t *ent, const char *ptr)
 			continue;
 		}
 
-		edict_t *dummy = G_Spawn();
-		dummy->item = item;
-		dummy->count = count;
-		dummy->spawnflags |= SPAWNFLAG_ITEM_DROPPED;
-		item->pickup(dummy, ent);
-		G_FreeEdict(dummy);
+		if (count < 0)
+			continue;
+
+		int32_t repeat_count = 1;
+		if ((item->flags & IF_KEY) || item->id == IT_AMMO_MAGSLUG)
+		{
+			repeat_count = count;
+			count = 1;
+		}
+
+		for (int32_t i = 0; i < repeat_count; i++)
+		{
+			edict_t *dummy = G_Spawn();
+			dummy->item = item;
+			dummy->count = ((item->flags & IF_ARMOR) && item->armor_info && !has_count) ? 0 : count;
+			dummy->spawnflags |= SPAWNFLAG_ITEM_DROPPED;
+			item->pickup(dummy, ent);
+			G_FreeEdict(dummy);
+		}
 	}
 }
 
@@ -917,6 +941,8 @@ static gitem_t *Player_FindPreferredStartWeapon(edict_t *ent, const char *ptr)
 	const char *token;
 	gitem_t *best = nullptr;
 	int32_t best_priority = INT32_MAX;
+	gitem_t *best_ammo_weapon = nullptr;
+	int32_t best_ammo_priority = INT32_MAX;
 
 	while (*(token = COM_ParseEx(&ptr, ";")))
 	{
@@ -924,6 +950,9 @@ static gitem_t *Player_FindPreferredStartWeapon(edict_t *ent, const char *ptr)
 		const char *ptr_copy = token_copy;
 
 		const char *item_name = COM_Parse(&ptr_copy);
+		if (!*item_name)
+			continue;
+
 		gitem_t *item = FindItemByClassname(item_name);
 
 		if (!item || !item->pickup)
@@ -933,6 +962,16 @@ static gitem_t *Player_FindPreferredStartWeapon(edict_t *ent, const char *ptr)
 			continue;
 
 		int32_t priority = G_WeaponPriority(item);
+		if (item->flags & IF_AMMO)
+		{
+			if (priority < best_ammo_priority)
+			{
+				best_ammo_weapon = item;
+				best_ammo_priority = priority;
+			}
+			continue;
+		}
+
 		if (priority >= best_priority)
 			continue;
 
@@ -940,7 +979,7 @@ static gitem_t *Player_FindPreferredStartWeapon(edict_t *ent, const char *ptr)
 		best_priority = priority;
 	}
 
-	return best;
+	return best ? best : best_ammo_weapon;
 }
 
 /*
@@ -1032,14 +1071,16 @@ void InitClientPersistant(edict_t *ent, gclient_t *client)
 			// [Kex]
 			// start items!
 			if (*g_start_items->string)
+			{
 				Player_GiveStartItems(ent, g_start_items->string);
+				preferred_start_weapon = Player_FindPreferredStartWeapon(ent, g_start_items->string);
+			}
 			else if (deathmatch->integer && g_instagib->integer)
 			{
 				client->pers.inventory[IT_WEAPON_RAILGUN] = 1;
 				client->pers.inventory[IT_AMMO_SLUGS] = 99;
 			}
-
-			if (level.start_items && *level.start_items)
+			else if (level.start_items && *level.start_items)
 			{
 				Player_GiveStartItems(ent, level.start_items);
 				preferred_start_weapon = Player_FindPreferredStartWeapon(ent, level.start_items);
