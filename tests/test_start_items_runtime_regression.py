@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 G_ITEMS_SOURCE = REPO_ROOT / "src" / "g_items.cpp"
 G_SPAWN_SOURCE = REPO_ROOT / "src" / "g_spawn.cpp"
 P_CLIENT_SOURCE = REPO_ROOT / "src" / "p_client.cpp"

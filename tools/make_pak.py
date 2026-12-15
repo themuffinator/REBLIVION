@@ -11,6 +11,34 @@ PAK_ENTRY = struct.Struct("<56sii")
 PAK_MAGIC = b"PACK"
 MAX_PAK_PATH = 56
 
+DEFAULT_EXCLUDED_DIR_NAMES = frozenset(
+    {
+        "__pycache__",
+    }
+)
+
+DEFAULT_EXCLUDED_FILE_NAMES = frozenset(
+    {
+        ".ds_store",
+        "thumbs.db",
+        "desktop.ini",
+    }
+)
+
+DEFAULT_EXCLUDED_SUFFIXES = (
+    ".log",
+    ".prt",
+    ".pts",
+    ".texinfo.json",
+    ".bak",
+    ".tmp",
+    ".swp",
+    ".orig",
+    ".pyc",
+    ".pyo",
+    ".zip",
+)
+
 
 def normalize_excludes(exclude_prefixes: list[str] | tuple[str, ...]) -> tuple[str, ...]:
     normalized: list[str] = []
@@ -29,7 +57,22 @@ def is_excluded(rel_path: str, exclude_prefixes: tuple[str, ...]) -> bool:
     return False
 
 
-def iter_files(root: Path, exclude_prefixes: list[str] | tuple[str, ...] = ()) -> list[tuple[Path, str]]:
+def is_non_runtime_artifact(rel_path: str) -> bool:
+    parts = rel_path.lower().split("/")
+    if any(part in DEFAULT_EXCLUDED_DIR_NAMES for part in parts[:-1]):
+        return True
+    filename = parts[-1]
+    if filename in DEFAULT_EXCLUDED_FILE_NAMES:
+        return True
+    return filename.endswith(DEFAULT_EXCLUDED_SUFFIXES)
+
+
+def iter_files(
+    root: Path,
+    exclude_prefixes: list[str] | tuple[str, ...] = (),
+    *,
+    include_non_runtime: bool = False,
+) -> list[tuple[Path, str]]:
     files: list[tuple[Path, str]] = []
     normalized_excludes = normalize_excludes(exclude_prefixes)
 
@@ -37,6 +80,9 @@ def iter_files(root: Path, exclude_prefixes: list[str] | tuple[str, ...] = ()) -
         rel = path.relative_to(root).as_posix()
 
         if is_excluded(rel, normalized_excludes):
+            continue
+
+        if not include_non_runtime and is_non_runtime_artifact(rel):
             continue
 
         if len(rel.encode("ascii")) >= MAX_PAK_PATH:
@@ -47,7 +93,13 @@ def iter_files(root: Path, exclude_prefixes: list[str] | tuple[str, ...] = ()) -
     return files
 
 
-def build_pak(source_dir: Path, output_path: Path, exclude_prefixes: list[str] | tuple[str, ...] = ()) -> None:
+def build_pak(
+    source_dir: Path,
+    output_path: Path,
+    exclude_prefixes: list[str] | tuple[str, ...] = (),
+    *,
+    include_non_runtime: bool = False,
+) -> None:
     entries: list[tuple[str, int, int]] = []
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -55,7 +107,11 @@ def build_pak(source_dir: Path, output_path: Path, exclude_prefixes: list[str] |
     with output_path.open("wb") as pak_file:
         pak_file.write(PAK_HEADER.pack(PAK_MAGIC, 0, 0))
 
-        for file_path, rel_path in iter_files(source_dir, exclude_prefixes=exclude_prefixes):
+        for file_path, rel_path in iter_files(
+            source_dir,
+            exclude_prefixes=exclude_prefixes,
+            include_non_runtime=include_non_runtime,
+        ):
             file_offset = pak_file.tell()
             file_size = file_path.stat().st_size
 
@@ -87,6 +143,11 @@ def parse_args() -> argparse.Namespace:
         default=[],
         help="Relative file or directory prefix under source_dir to omit from the pak (repeatable)",
     )
+    parser.add_argument(
+        "--include-non-runtime",
+        action="store_true",
+        help="Include map compiler logs/portals, backup/archive files, and OS metadata instead of filtering them",
+    )
     return parser.parse_args()
 
 
@@ -98,7 +159,12 @@ def main() -> int:
     if not source_dir.is_dir():
         raise SystemExit(f"Source directory not found: {source_dir}")
 
-    build_pak(source_dir, output_path, exclude_prefixes=args.exclude)
+    build_pak(
+        source_dir,
+        output_path,
+        exclude_prefixes=args.exclude,
+        include_non_runtime=args.include_non_runtime,
+    )
     return 0
 
 

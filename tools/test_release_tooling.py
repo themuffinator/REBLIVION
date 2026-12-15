@@ -212,6 +212,48 @@ class MakePakTests(unittest.TestCase):
 
             self.assertEqual(names, ["mapdb.json", "sound/music_cue.wav"])
 
+    def test_skips_non_runtime_compiler_and_os_artifacts_by_default(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pack"
+            (root / "maps" / "obl").mkdir(parents=True)
+            (root / "sound" / "obworld").mkdir(parents=True)
+            (root / "__pycache__").mkdir(parents=True)
+
+            (root / "mapdb.json").write_text("{}", encoding="utf-8")
+            (root / "maps" / "obl" / "huba.bsp").write_bytes(b"IBSP")
+            (root / "maps" / "obl" / "huba.log").write_text("qbsp log", encoding="utf-8")
+            (root / "maps" / "obl" / "huba.prt").write_text("PRT1", encoding="utf-8")
+            (root / "maps" / "obl" / "huba.leak.prt").write_text("PRT1", encoding="utf-8")
+            (root / "maps" / "obl" / "huba.pts").write_text("0 0 0", encoding="utf-8")
+            (root / "maps" / "obl" / "huba.texinfo.json").write_text("{}", encoding="utf-8")
+            (root / "sound" / "obworld" / "Voiceover.wav").write_bytes(b"RIFF")
+            (root / "sound" / "obworld" / "voiceover.zip").write_bytes(b"PK\x03\x04")
+            (root / "sound" / "obworld" / "Thumbs.db").write_bytes(b"\x00")
+            (root / ".DS_Store").write_bytes(b"\x00")
+            (root / "__pycache__" / "temp.pyc").write_bytes(b"\x00")
+
+            pak_path = Path(tmp) / "pak0.pak"
+            make_pak.build_pak(root, pak_path)
+
+            with pak_path.open("rb") as pak_file:
+                _, dir_offset, dir_size = make_pak.PAK_HEADER.unpack(pak_file.read(make_pak.PAK_HEADER.size))
+                pak_file.seek(dir_offset)
+                names = [
+                    make_pak.PAK_ENTRY.unpack(pak_file.read(make_pak.PAK_ENTRY.size))[0]
+                    .split(b"\0", 1)[0]
+                    .decode("ascii")
+                    for _ in range(dir_size // make_pak.PAK_ENTRY.size)
+                ]
+
+            self.assertEqual(
+                names,
+                [
+                    "mapdb.json",
+                    "maps/obl/huba.bsp",
+                    "sound/obworld/Voiceover.wav",
+                ],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

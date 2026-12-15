@@ -137,11 +137,12 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Run release tooling tests
+      - name: Run regression and release tooling tests
         shell: bash
         run: |
           set -euo pipefail
-          python -m unittest discover -s tools -p 'test_release_tooling.py' -v
+          python -m unittest discover -s tests -p 'test_*.py' -v
+          python -m unittest discover -s tools -p 'test_*.py' -v
 
       - name: Resolve release version
         id: version

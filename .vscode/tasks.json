@@ -53,6 +53,23 @@
         "kind": "build",
         "isDefault": true
       }
+    },
+    {
+      "label": "test: regression and tooling",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "python -m unittest discover -s tests -p 'test_*.py' -v; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; python -m unittest discover -s tools -p 'test_*.py' -v"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
     }
   ]
 }

@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 CAMERA_SOURCE = REPO_ROOT / "src" / "g_camera.cpp"
 
 

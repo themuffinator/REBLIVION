@@ -229,6 +229,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
   copies the soundtrack and intro media, and updates or links the default Steam rerelease install when that path exists on the local machine.
 </p>
 
+<h3>Run Regression Tests</h3>
+
+<pre><code>python -m unittest discover -s tests -p "test_*.py" -v
+python -m unittest discover -s tools -p "test_*.py" -v
+</code></pre>
+
 <h2>Manual Releases</h2>
 
 <p>
@@ -290,6 +296,10 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
     <tr>
       <td><code>docs/</code></td>
       <td>User-facing documentation, including the standalone HTML release readme and its banner asset.</td>
+    </tr>
+    <tr>
+      <td><code>tests/</code></td>
+      <td>Python regression suites covering runtime parity, co-op maps, soundtrack routing, and direct level starts.</td>
     </tr>
     <tr>
       <td><code>references/Oblivion-reverse/</code></td>

@@ -1,5 +1,7 @@
 # Oblivion Feature Port Plan
 
+> **Historical note:** This document captured the initial bring-up roadmap before the port reached a playable state. The core phases (spawn coverage, custom weapons, Laser Mine, Oblivion enemies, mission/actor scripting, co-op support, and soundtrack routing) are now implemented in `src/` and covered by regression suites under `tests/`.
+
 Purpose: identify the unique Oblivion gameplay and content features that need to be carried onto the Quake II Rerelease codebase, and establish an initial implementation order.
 
 ## Scope and assumptions

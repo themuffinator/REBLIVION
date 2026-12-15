@@ -64,9 +64,18 @@
 
 # Python tooling
 /.venv/
+/.pytest_cache/
 __pycache__/
 *.pyc
 *.pyo
 
 # Agentic work files
 .agents/temp/
+
+# Map compiler artifacts
+*.pts
+*.texinfo.json
+
+# OS metadata
+.DS_Store
+Thumbs.db

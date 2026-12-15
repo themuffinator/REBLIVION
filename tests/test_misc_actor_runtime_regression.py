@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 ACTOR_SOURCE = REPO_ROOT / "src" / "m_actor.cpp"
 AI_SOURCE = REPO_ROOT / "src" / "g_ai.cpp"
 LOCAL_HEADER = REPO_ROOT / "src" / "g_local.h"

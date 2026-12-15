@@ -10,7 +10,7 @@ import re
 import struct
 import unittest
 
-REPO_ROOT = pathlib.Path(__file__).resolve().parent
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAP_DIR = REPO_ROOT / "src" / "maps" / "obl"
 BSP_DIR = pathlib.Path(os.environ.get("COOP_TEST_BSP_DIR", str(REPO_ROOT / "pack" / "maps" / "obl")))
 MAPDB_PATH = REPO_ROOT / "pack" / "mapdb.json"
