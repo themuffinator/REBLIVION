@@ -24975,3 +24975,23 @@
 "angle" "0"
 "classname" "monster_spider"
 }
+{
+"classname" "info_player_coop"
+"origin" "688 360 290"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "752 424 290"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "752 296 290"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "704 408 290"
+"angle" "0"
+}

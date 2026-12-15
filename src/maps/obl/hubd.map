@@ -11623,3 +11623,75 @@
 ( -64 -448 128 ) ( -64 -448 -0 ) ( -64 -416 -0 ) e1u1/trigger [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromb1"
+}

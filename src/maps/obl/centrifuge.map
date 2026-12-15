@@ -11815,3 +11815,23 @@
 "noise" "obworld/windyman.wav"
 "origin" "672 424 488"
 }
+{
+"classname" "info_player_coop"
+"origin" "432 1344 730"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "480 1408 730"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "480 1456 730"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "480 1360 730"
+"angle" "0"
+}

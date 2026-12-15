@@ -20411,3 +20411,71 @@
 "spawnflags" "0"
 "origin" "928 -688 -1632"
 }
+{
+"classname" "info_player_coop"
+"origin" "-1824 1040 -1638"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1824 992 -1638"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1776 1056 -1638"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1872 1056 -1638"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-288 -64 -982"
+"angle" "180"
+"targetname" "fromres1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-288 64 -982"
+"angle" "180"
+"targetname" "fromres1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-240 48 -982"
+"angle" "180"
+"targetname" "fromres1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-240 -48 -982"
+"angle" "180"
+"targetname" "fromres1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-56 -544 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-104 -544 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-152 -528 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-200 -528 -1510"
+"angle" "180"
+}

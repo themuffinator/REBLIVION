@@ -14686,3 +14686,47 @@
 "classname" "item_pack"
 "origin" "288 1760 -48"
 }
+{
+"classname" "info_player_coop"
+"origin" "-1432 -1592 -230"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1368 -1656 -230"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1352 -1528 -230"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1304 -1592 -230"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "b1"
+}

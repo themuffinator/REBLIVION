@@ -18193,3 +18193,47 @@
 "origin" "312 -288 80"
 "classname" "ammo_shells"
 }
+{
+"classname" "info_player_coop"
+"origin" "3072 1760 346"
+"angle" "0"
+"targetname" "comm3"
+}
+{
+"classname" "info_player_coop"
+"origin" "3024 1760 346"
+"angle" "0"
+"targetname" "comm3"
+}
+{
+"classname" "info_player_coop"
+"origin" "2976 1760 346"
+"angle" "0"
+"targetname" "comm3"
+}
+{
+"classname" "info_player_coop"
+"origin" "2928 1760 346"
+"angle" "0"
+"targetname" "comm3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-464 -36 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-464 36 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-512 -36 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-512 36 26"
+"angle" "0"
+}

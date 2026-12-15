@@ -8207,3 +8207,23 @@
 ( -640 -872 -1440 ) ( -640 -872 -1520 ) ( -640 -816 -1520 ) e1u1/trigger [ 0 1 0 32 ] [ 0 0 -1 -16 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "48 -544 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-32 -544 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-72 -544 -1510"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "-112 -544 -1510"
+"angle" "180"
+}

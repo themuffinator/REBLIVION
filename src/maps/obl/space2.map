@@ -6897,3 +6897,23 @@
 "origin" "32 256 320"
 "classname" "misc_deadsoldier"
 }
+{
+"classname" "info_player_coop"
+"origin" "96 816 266"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "-32 816 266"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "80 864 266"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "-16 864 266"
+"angle" "270"
+}

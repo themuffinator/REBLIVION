@@ -37079,3 +37079,47 @@
 ( 3392 1584 200 ) ( 3392 1584 144 ) ( 3392 1672 144 ) e1u1/trigger [ 0 1 0 0 ] [ 0 0 -1 -40 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "1041 785 842"
+"angle" "90"
+"targetname" "fromh2"
+}
+{
+"classname" "info_player_coop"
+"origin" "1071 815 842"
+"angle" "90"
+"targetname" "fromh2"
+}
+{
+"classname" "info_player_coop"
+"origin" "1041 815 902"
+"angle" "90"
+"targetname" "fromh2"
+}
+{
+"classname" "info_player_coop"
+"origin" "1071 785 902"
+"angle" "90"
+"targetname" "fromh2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3488 8 234"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3456 56 234"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3456 -56 234"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3376 56 233"
+"angle" "0"
+}

@@ -523,6 +523,8 @@ static void Camera_Activate(edict_t *self)
 		player = &g_edicts[i];
 		if (!player->inuse || !player->client)
 			continue;
+		if (player->deadflag || player->health <= 0 || player->client->resp.spectator || player->client->awaiting_respawn)
+			continue;
 		Camera_AttachClient(player, self);
 	}
 
@@ -647,19 +649,12 @@ void Camera_ClientPostFrame(edict_t *ent)
 static void TriggerCamera_Fire(edict_t *self)
 {
 	edict_t *camera = nullptr;
-	int32_t sound_index;
 
 	if (self->nextthink != 0_ms)
 		return;
 
-	if (self->message && self->activator && !(self->activator->svflags & SVF_MONSTER))
-	{
-		gi.LocCenter_Print(self->activator, "{}", self->message);
-		sound_index = self->noise_index;
-		if (!sound_index)
-			sound_index = gi.soundindex("misc/talk1.wav");
-		gi.sound(self->activator, CHAN_AUTO, sound_index, 1.0f, ATTN_NORM, 0);
-	}
+	if (self->message && self->activator)
+		G_PrintActivationMessage(self, self->activator, true);
 
 	if (self->target)
 	{

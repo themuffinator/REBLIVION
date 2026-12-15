@@ -12819,3 +12819,23 @@
 "_color" "0.058824 0.788235 1.000000"
 "origin" "2976 -48 -192"
 }
+{
+"classname" "info_player_coop"
+"origin" "0 -256 10"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "64 -320 10"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "128 -256 10"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "112 -304 10"
+"angle" "90"
+}

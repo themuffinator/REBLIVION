@@ -131,6 +131,7 @@ void pierce_trace(const vec3_t &start, const vec3_t &end, edict_t *ignore, pierc
 struct fire_lead_pierce_t : pierce_args_t
 {
 	edict_t		*self;
+	edict_t		*attacker;
 	vec3_t		 start;
 	vec3_t		 aimdir;
 	int			 damage;
@@ -144,9 +145,10 @@ struct fire_lead_pierce_t : pierce_args_t
 	vec3_t	     water_start = {};
 	edict_t	    *chain = nullptr;
 
-	inline fire_lead_pierce_t(edict_t *self, vec3_t start, vec3_t aimdir, int damage, int kick, int hspread, int vspread, mod_t mod, int te_impact, contents_t mask) :
+	inline fire_lead_pierce_t(edict_t *self, edict_t *attacker, vec3_t start, vec3_t aimdir, int damage, int kick, int hspread, int vspread, mod_t mod, int te_impact, contents_t mask) :
 		pierce_args_t(),
 		self(self),
+		attacker(attacker),
 		start(start),
 		aimdir(aimdir),
 		damage(damage),
@@ -220,7 +222,7 @@ struct fire_lead_pierce_t : pierce_args_t
 		// did we hit an hurtable entity?
 		if (tr.ent->takedamage)
 		{
-			T_Damage(tr.ent, self, self, aimdir, tr.endpos, tr.plane.normal, damage, kick, mod.id == MOD_TESLA ? DAMAGE_ENERGY : DAMAGE_BULLET, mod);
+			T_Damage(tr.ent, self, attacker, aimdir, tr.endpos, tr.plane.normal, damage, kick, mod.id == MOD_TESLA ? DAMAGE_ENERGY : DAMAGE_BULLET, mod);
 
 			// only deadmonster is pierceable, or actual dead monsters
 			// that haven't been made non-solid yet
@@ -245,8 +247,8 @@ struct fire_lead_pierce_t : pierce_args_t
 				gi.WriteDir(tr.plane.normal);
 				gi.multicast(tr.endpos, MULTICAST_PVS, false);
 
-				if (self->client)
-					PlayerNoise(self, tr.endpos, PNOISE_IMPACT);
+				if (attacker->client)
+					PlayerNoise(attacker, tr.endpos, PNOISE_IMPACT);
 			}
 		}
 
@@ -265,8 +267,11 @@ This is an internal support routine used for bullet/pellet based weapons.
 */
 static void fire_lead(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, int kick, int te_impact, int hspread, int vspread, mod_t mod)
 {
+	edict_t *attacker = (self->owner && self->owner->client) ? self->owner : self;
+
 	fire_lead_pierce_t args = {
 		self,
+		attacker,
 		start,
 		aimdir,
 		damage,
@@ -279,7 +284,7 @@ static void fire_lead(edict_t *self, const vec3_t &start, const vec3_t &aimdir, 
 	};
 
 	// [Paril-KEX]
-	if (self->client && !G_ShouldPlayersCollide(true))
+	if (attacker->client && !G_ShouldPlayersCollide(true))
 		args.mask &= ~CONTENTS_PLAYER;
 
 	// special case: we started in water.
@@ -1578,7 +1583,7 @@ THINK(dod_pulse_think) (edict_t *self) -> void
 	self->think = G_FreeEdict;
 	self->nextthink = level.time + 100_ms;
 
-	if (self->owner && self->owner->client)
+	if (self->owner && self->owner->client && self->owner->client->remote_view_cmd_hook == dod_client_reset)
 		self->owner->client->remote_view_cmd_hook = nullptr;
 }
 
@@ -1785,6 +1790,9 @@ THINK(proximity_mine_think) (edict_t *self) -> void
 		if (!ent->takedamage || (!(ent->svflags & SVF_MONSTER) && !ent->client))
 			continue;
 
+		if (self->owner && OnSameTeam(ent, self->owner))
+			continue;
+
 		self->think = proximity_mine_laser_start;
 		return;
 	}
@@ -1805,7 +1813,7 @@ TOUCH(proximity_mine_touch) (edict_t *self, edict_t *other, const trace_t &tr, b
 	gi.sound(self, CHAN_VOICE, gi.soundindex("weapons/hgrenb1a.wav"), 1, ATTN_NORM, 0);
 	self->nextthink = level.time + 100_ms;
 
-	if (other->takedamage && ((other->svflags & SVF_MONSTER) || other->client))
+	if (other->takedamage && ((other->svflags & SVF_MONSTER) || (other->client && (!self->owner || !OnSameTeam(other, self->owner)))))
 	{
 		self->think = proximity_mine_explode;
 		self->velocity = vec3_origin;

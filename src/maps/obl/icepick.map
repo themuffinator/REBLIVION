@@ -8255,3 +8255,23 @@
 "origin" "672 672 80"
 "classname" "weapon_supershotgun"
 }
+{
+"classname" "info_player_coop"
+"origin" "0 1248 26"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "-128 1248 26"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "-64 1184 26"
+"angle" "270"
+}
+{
+"classname" "info_player_coop"
+"origin" "-16 1200 26"
+"angle" "270"
+}

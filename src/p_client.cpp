@@ -641,6 +641,9 @@ DIE(player_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 {
 	PlayerTrail_Destroy(self);
 
+	if (self->client && (self->client->remote_view_active || self->client->remote_view_entity || self->client->remote_view_body))
+		RemoteView_End(self);
+
 	self->avelocity = {};
 
 	self->takedamage = true;
@@ -1508,15 +1511,16 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 	// ROGUE
 
 	// try the main spawn point first
-	spot = SelectSingleSpawnPoint(ent);
+	edict_t *primary_spot = SelectSingleSpawnPoint(ent);
 
-	if (spot && !G_UnsafeSpawnPosition(spot->s.origin, check_players))
-		return spot;
+	if (primary_spot && !G_UnsafeSpawnPosition(primary_spot->s.origin, check_players))
+		return primary_spot;
 
 	spot = nullptr;
 
 	// assume there are four coop spots at each spawnpoint
 	int32_t num_valid_spots = 0;
+	const char *effective_target = game.spawnpoint;
 
 	while (1)
 	{
@@ -1527,7 +1531,7 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 		target = spot->targetname;
 		if (!target)
 			target = "";
-		if (Q_strcasecmp(game.spawnpoint, target) == 0)
+		if (Q_strcasecmp(effective_target, target) == 0)
 		{ // this is a coop spawn point for one of the clients here
 			num_valid_spots++;
 
@@ -1537,6 +1541,29 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 	}
 
 	bool use_targetname = true;
+
+	// If no spots matched game.spawnpoint (e.g. direct map load on a hub/named-only map
+	// where SelectSingleSpawnPoint fell back to a named info_player_start), match that start's targetname.
+	if (!num_valid_spots && primary_spot && primary_spot->targetname && primary_spot->targetname[0])
+	{
+		effective_target = primary_spot->targetname;
+
+		while (1)
+		{
+			spot = G_FindByString<&edict_t::classname>(spot, "info_player_coop");
+			if (!spot)
+				break;
+
+			target = spot->targetname;
+			if (target && Q_strcasecmp(effective_target, target) == 0)
+			{
+				num_valid_spots++;
+
+				if (!G_UnsafeSpawnPosition(spot->s.origin, check_players))
+					return spot;
+			}
+		}
+	}
 
 	// if we didn't find any spots, map is probably set up wrong.
 	// use empty targetname ones.
@@ -1563,7 +1590,7 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 	}
 
 	// if player collision is disabled, just pick a random spot
-	if (!g_coop_player_collision->integer)
+	if (!g_coop_player_collision->integer && num_valid_spots > 0)
 	{
 		spot = nullptr;
 
@@ -1579,10 +1606,8 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 			target = spot->targetname;
 			if (use_targetname && !target)
 				target = "";
-			if (use_targetname ? (Q_strcasecmp(game.spawnpoint, target) == 0) : !target)
+			if (use_targetname ? (Q_strcasecmp(effective_target, target) == 0) : !target)
 			{ // this is a coop spawn point for one of the clients here
-				num_valid_spots++;
-
 				if (!num_valid_spots)
 					return spot;
 
@@ -1595,7 +1620,7 @@ edict_t *SelectCoopSpawnPoint(edict_t *ent, bool force_spawn, bool check_players
 
 	// no safe spots..?
 	if (force_spawn || !g_coop_player_collision->integer)
-		return SelectSingleSpawnPoint(spot);
+		return SelectSingleSpawnPoint(ent);
 	
 	return nullptr;
 }
@@ -2235,6 +2260,9 @@ void PutClientInServer(edict_t *ent)
 
 	index = ent - g_edicts - 1;
 	client = ent->client;
+
+	if (client->remote_view_active || client->remote_view_entity || client->remote_view_body)
+		RemoteView_End(ent);
 
 	// clear velocity now, since landmark may change it
 	ent->velocity = {};
@@ -3186,6 +3214,9 @@ void ClientDisconnect(edict_t *ent)
 	// ZOID
 
 	PlayerTrail_Destroy(ent);
+
+	if (ent->client->remote_view_active || ent->client->remote_view_entity || ent->client->remote_view_body)
+		RemoteView_End(ent);
 
 	//============
 	// ROGUE

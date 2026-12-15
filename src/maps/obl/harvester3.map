@@ -2159,3 +2159,23 @@
 "targetname" "surgeondead2"
 "classname" "trigger_relay"
 }
+{
+"classname" "info_player_coop"
+"origin" "497 497 1050"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "527 527 1050"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "497 527 1082"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "527 497 1082"
+"angle" "0"
+}

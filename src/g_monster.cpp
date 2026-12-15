@@ -177,6 +177,8 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 	deatom->svflags |= SVF_PROJECTILE;
 	deatom->movetype = MOVETYPE_FLYMISSILE;
 	deatom->clipmask = MASK_PROJECTILE;
+	if (self->client && !G_ShouldPlayersCollide(true))
+		deatom->clipmask &= ~CONTENTS_PLAYER;
 	deatom->solid = SOLID_BBOX;
 	deatom->mins = vec3_origin;
 	deatom->maxs = vec3_origin;
@@ -200,6 +202,9 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 	{
 		if (ent == self || ent == deatom || !ent->inuse || !ent->takedamage || ent->health <= 0 ||
 			(!(ent->svflags & SVF_MONSTER) && !ent->client))
+			continue;
+
+		if (OnSameTeam(ent, self))
 			continue;
 
 		if (!visible(deatom, ent))

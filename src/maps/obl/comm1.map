@@ -14519,3 +14519,23 @@
 ( -512 -496 0 ) ( -512 -496 -128 ) ( -512 -488 -128 ) e1u1/trigger [ 0 1 0 -28 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "-2232 -2928 24"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "-2136 -2928 24"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "-2232 -2880 24"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "-2136 -2880 24"
+"angle" "90"
+}

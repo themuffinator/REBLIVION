@@ -10287,3 +10287,51 @@
 "classname" "monster_soldier"
 "origin" "1136 2640 -1944"
 }
+{
+"classname" "info_player_coop"
+"origin" "288 704 -1638"
+"angle" "90"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "288 656 -1638"
+"angle" "90"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "336 704 -1638"
+"angle" "90"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "240 704 -1638"
+"angle" "90"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1600 0 -1766"
+"angle" "90"
+"targetname" "fromb2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1600 -48 -1766"
+"angle" "90"
+"targetname" "fromb2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1552 0 -1766"
+"angle" "90"
+"targetname" "fromb2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1648 0 -1766"
+"angle" "90"
+"targetname" "fromb2"
+}

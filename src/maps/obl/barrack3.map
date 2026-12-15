@@ -12771,3 +12771,23 @@
 ( 304 256 439.9999989337597 ) ( 304 256 384 ) ( 304 320 384 ) barracks/door3 [ 0 -0.9999999999999971 7.607174268287031e-08 0 ] [ -0 -7.607174268287031e-08 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "0 -176 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "0 -288 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "0 -128 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "0 -80 26"
+"angle" "90"
+}

@@ -11338,3 +11338,23 @@
 "origin" "168 440 56"
 "classname" "item_health"
 }
+{
+"classname" "info_player_coop"
+"origin" "-364 252 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-364 324 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-412 252 26"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-412 324 26"
+"angle" "0"
+}

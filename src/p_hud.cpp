@@ -15,6 +15,9 @@ void DeathmatchScoreboard(edict_t *ent);
 
 void MoveClientToIntermission(edict_t *ent)
 {
+	if (ent->client && (ent->client->remote_view_active || ent->client->remote_view_entity || ent->client->remote_view_body))
+		RemoteView_End(ent);
+
 	// [Paril-KEX]
 	if (ent->client->ps.pmove.pm_type != PM_FREEZE)
 		ent->s.event = EV_OTHER_TELEPORT;

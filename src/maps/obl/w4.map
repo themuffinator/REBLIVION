@@ -29869,3 +29869,23 @@
 "classname" "target_help"
 "origin" "912 -208 280"
 }
+{
+"classname" "info_player_coop"
+"origin" "2392 -224 282"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "2328 -160 282"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "2328 -288 282"
+"angle" "180"
+}
+{
+"classname" "info_player_coop"
+"origin" "2376 -176 282"
+"angle" "180"
+}

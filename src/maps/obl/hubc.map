@@ -12025,3 +12025,99 @@
 ( -64 1504 128 ) ( -64 1504 0 ) ( -64 1632 0 ) e1u1/trigger [ 0 -0.9999999999999971 7.607174268287031e-08 0 ] [ -0 -7.607174268287031e-08 -0.9999999999999971 0 ] 0 0.9999999999999971 0.9999999999999971
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "-3720 1780 -304"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3676 1780 -304"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3720 1784 -248"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3676 1784 -248"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromb1"
+}

@@ -79,3 +79,23 @@
 "classname" "info_player_start"
 "origin" "-32 224 88"
 }
+{
+"classname" "info_player_coop"
+"origin" "-47 209 89"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-17 209 89"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-47 239 89"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-17 239 89"
+"angle" "0"
+}

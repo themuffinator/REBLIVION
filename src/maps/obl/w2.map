@@ -29706,3 +29706,23 @@
 "spawnflags" "67"
 "origin" "-416 -1096 344"
 }
+{
+"classname" "info_player_coop"
+"origin" "-784 176 296"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-752 208 356"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-784 208 416"
+"angle" "0"
+}
+{
+"classname" "info_player_coop"
+"origin" "-752 176 476"
+"angle" "0"
+}

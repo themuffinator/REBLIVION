@@ -7291,3 +7291,23 @@
 "origin" "656 1232 304"
 "classname" "ammo_grenades"
 }
+{
+"classname" "info_player_coop"
+"origin" "992 544 442"
+"angle" "135"
+}
+{
+"classname" "info_player_coop"
+"origin" "1088 640 442"
+"angle" "135"
+}
+{
+"classname" "info_player_coop"
+"origin" "976 592 442"
+"angle" "135"
+}
+{
+"classname" "info_player_coop"
+"origin" "1040 656 442"
+"angle" "135"
+}

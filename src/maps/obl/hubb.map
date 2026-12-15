@@ -13043,7 +13043,7 @@
 {
 "wait" "1"
 "target" "sdoor1"
-"classname" "trigger_once"
+"classname" "trigger_multiple"
 // generated from brush #1208
 {
 ( -1568 2496 -192 ) ( -1568 2800 -192 ) ( -1328 2800 -192 ) e1u1/trigger [ 1 0 0 0 ] [ 0 -1 0 0 ] 0 1 1
@@ -13060,4 +13060,148 @@
 "targetname" "s2done"
 "message" "Weaken Barracks to allow\nsafe passage"
 "spawnflags" "1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-64 -352 26"
+"angle" "90"
+"targetname" "froms2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-20 -352 26"
+"angle" "90"
+"targetname" "froms2"
+}
+{
+"classname" "info_player_coop"
+"origin" "20 -352 26"
+"angle" "90"
+"targetname" "froms2"
+}
+{
+"classname" "info_player_coop"
+"origin" "64 -352 26"
+"angle" "90"
+"targetname" "froms2"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3604 2208 25"
+"angle" "0"
+"targetname" "fromw1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3604 2272 25"
+"angle" "0"
+"targetname" "fromw1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3524 2216 25"
+"angle" "0"
+"targetname" "fromw1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3524 2264 25"
+"angle" "0"
+"targetname" "fromw1"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3720 1780 -304"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3676 1780 -304"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3720 1784 -248"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-3676 1784 -248"
+"angle" "0"
+"targetname" "fromw3"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromres2"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "b1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 -48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 48 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "208 0 26"
+"angle" "180"
+"targetname" "fromb1"
+}
+{
+"classname" "info_player_coop"
+"origin" "224 -96 26"
+"angle" "180"
+"targetname" "fromb1"
 }

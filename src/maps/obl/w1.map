@@ -27804,3 +27804,23 @@
 "classname" "target_speaker"
 "targetname" "intruder2"
 }
+{
+"classname" "info_player_coop"
+"origin" "168 1816 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "184 1704 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "216 1832 26"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "168 1864 26"
+"angle" "90"
+}

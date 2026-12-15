@@ -7400,3 +7400,51 @@
 ( -1600 96 -1344 ) ( -1600 96 -1472 ) ( -1600 112 -1472 ) Barracks/metal1_16 [ 0 1 0 0 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "-1536 1440 -1574"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1536 1392 -1574"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1488 1456 -1574"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-1584 1456 -1574"
+"angle" "270"
+"targetname" "frombo"
+}
+{
+"classname" "info_player_coop"
+"origin" "-704 -1570 -1798"
+"angle" "90"
+"targetname" "fromb3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-704 -1502 -1798"
+"angle" "90"
+"targetname" "fromb3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-704 -1468 -1798"
+"angle" "90"
+"targetname" "fromb3"
+}
+{
+"classname" "info_player_coop"
+"origin" "-704 -1434 -1798"
+"angle" "90"
+"targetname" "fromb3"
+}

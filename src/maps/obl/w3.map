@@ -7741,3 +7741,23 @@
 ( -544 704 128 ) ( -544 704 64 ) ( -544 768 64 ) barracks/crate21 [ 0 1 0 -32 ] [ 0 0 -1 0 ] 0 1 1
 }
 }
+{
+"classname" "info_player_coop"
+"origin" "512 -856 -88"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "512 -808 -88"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "512 -760 -88"
+"angle" "90"
+}
+{
+"classname" "info_player_coop"
+"origin" "512 -712 -88"
+"angle" "90"
+}
