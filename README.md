@@ -103,7 +103,7 @@
 <ul>
   <li>The rerelease game-module source in <code>src/</code>, including the Windows x64 DLL target and gameplay code.</li>
   <li>Editable map sources under <code>src/maps/</code> and packaged runtime assets under <code>pack/</code>.</li>
-  <li>Packaging tools that build <code>pak0.pak</code>, stage local installs, and publish nightly archives.</li>
+  <li>Packaging tools that build <code>pak0.pak</code>, stage local installs, and package manual release archives.</li>
   <li>Editor support assets under <code>editor/</code>, including committed NetRadiant-Custom and TrenchBroom packs for the <code>reblivion</code> mod.</li>
   <li>A standalone release document in <code>docs/release-readme.html</code> that is copied into release archives as <code>README.html</code>.</li>
   <li>Preserved reconstruction and reverse-engineering reference material under <code>references/Oblivion-reverse/</code>.</li>
@@ -113,7 +113,7 @@
 
 <p>
   This repository is currently scoped to the <strong>Windows x64</strong> Quake II rerelease target.
-  The produced module is <code>game_x64.dll</code>, and the nightly packaging flow wraps it into a ready-to-extract
+  The produced module is <code>game_x64.dll</code>, and the release packaging flow wraps it into a ready-to-extract
   <code>reblivion/</code> directory.
 </p>
 
@@ -129,7 +129,7 @@
     <tr>
       <td>Windows x64 Quake II rerelease</td>
       <td><code>game_x64.dll</code></td>
-      <td>The current solution, build scripts, and GitHub nightly workflow all target the rerelease DLL and package it with <code>pak0.pak</code>, loose intro media, and a standalone HTML readme.</td>
+      <td>The current solution, build scripts, and GitHub manual release workflow all target the rerelease DLL and package it with <code>pak0.pak</code>, loose intro media, and a standalone HTML readme.</td>
     </tr>
   </tbody>
 </table>
@@ -219,12 +219,14 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
   copies the intro media, and updates or links the default Steam rerelease install when that path exists on the local machine.
 </p>
 
-<h2>Nightly Releases</h2>
+<h2>Manual Releases</h2>
 
 <p>
-  GitHub Actions publishes a Windows x64 nightly archive from the semantic base version stored in <code>VERSION</code>.
-  Release tags append a nightly timestamp and commit suffix in the form
-  <code>v&lt;base-version&gt;-nightly.YYYYMMDD.HHMMSS.g&lt;commit&gt;</code>.
+  Releases are triggered manually from the GitHub <strong>Actions</strong> tab via the <strong>Manual Release</strong> workflow
+  (<code>.github/workflows/manual-release.yml</code>). Versions are resolved from <code>VERSION</code> and published as semantic
+  <code>v&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt;</code> tags alongside <code>SHA256SUMS.txt</code>, with options for bump mode
+  (<code>auto</code>, <code>patch</code>, <code>minor</code>, <code>major</code>), an explicit <code>version_override</code>,
+  <code>draft</code>, <code>prerelease</code>, and <code>dry_run</code> verification.
 </p>
 
 <p>
@@ -233,7 +235,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
 </p>
 
 <p>
-  Nightly releases also publish a separate <strong>level-design archive</strong>. That archive contains nested
+  Manual releases also publish a separate <strong>level-design archive</strong>. That archive contains nested
   <strong>NetRadiant-Custom</strong> and <strong>TrenchBroom</strong> zips, each arranged to extract directly into the
   corresponding editor root while targeting the <code>reblivion</code> mod on top of <code>baseq2</code>.
 </p>
@@ -273,7 +275,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
     </tr>
     <tr>
       <td><code>tools/</code></td>
-      <td>Build, install, pack-generation, and nightly release automation scripts.</td>
+      <td>Build, install, pack-generation, and manual release automation scripts.</td>
     </tr>
     <tr>
       <td><code>docs/</code></td>
@@ -285,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_game.ps1
     </tr>
     <tr>
       <td><code>.github/workflows/</code></td>
-      <td>Nightly Windows x64 packaging and release publication workflow.</td>
+      <td>Manual Windows x64 packaging and release publication workflow.</td>
     </tr>
     <tr>
       <td><code>.install/</code> and <code>dist/</code></td>

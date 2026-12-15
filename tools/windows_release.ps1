@@ -8,11 +8,14 @@ param(
     [string]$VersionFileRelativePath = "VERSION",
     [string]$ReadmeRelativePath = "docs\release-readme.html",
     [string]$DistRelativePath = "dist",
-    [string]$NightlyStamp = "",
+    [string]$ReleaseVersion = "",
     [string]$ReleaseTag = "",
+    [string]$NotesFile = "",
     [string]$Repository = "",
     [switch]$SkipBuild,
-    [switch]$Publish
+    [switch]$Publish,
+    [switch]$Draft,
+    [switch]$Prerelease
 )
 
 $ErrorActionPreference = "Stop"
@@ -98,12 +101,41 @@ function New-ZipArchive {
     }
 }
 
+function Assert-ZipContainsEntries {
+    param(
+        [string]$ArchivePath,
+        [string[]]$RequiredEntries
+    )
+
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ArchivePath)
+    try {
+        $entryMap = @{}
+        foreach ($entry in $zip.Entries) {
+            $normalized = $entry.FullName.Replace('\', '/')
+            $entryMap[$normalized] = $entry.Length
+        }
+
+        foreach ($required in $RequiredEntries) {
+            if (-not $entryMap.ContainsKey($required)) {
+                throw "Archive $ArchivePath is missing required entry: $required"
+            }
+            if ($entryMap[$required] -le 0) {
+                throw "Archive $ArchivePath has empty required entry: $required"
+            }
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+}
+
 $workspacePath = (Resolve-Path $WorkspaceRoot).Path
 $versionFilePath = Join-Path $workspacePath $VersionFileRelativePath
 $readmePath = Join-Path $workspacePath $ReadmeRelativePath
 $releaseBannerPath = Join-Path $workspacePath "docs\assets\reblivion-banner.png"
 $nrcSupportRoot = Join-Path $workspacePath "editor\netradiant-custom"
 $tbSupportRoot = Join-Path $workspacePath "editor\trenchbroom"
+$vibeSupportRoot = Join-Path $workspacePath "editor\viberadiant"
 $levelDesignReadmePath = Join-Path $workspacePath "editor\README-REBLIVION-LEVELDESIGN.txt"
 $editorDefsGeneratorPath = Join-Path $workspacePath "tools\generate_reblivion_entity_defs.py"
 $buildScriptPath = Join-Path $workspacePath "tools\build_game.ps1"
@@ -112,16 +144,18 @@ $packSourcePath = Join-Path $workspacePath "pack"
 $packVideoPath = Join-Path $packSourcePath "video"
 $binaryPath = Join-Path $workspacePath $BinaryName
 $distRoot = Join-Path $workspacePath $DistRelativePath
+$publishDir = Join-Path $distRoot "release"
 $stageRoot = Join-Path $distRoot "windows-x64"
 $stageDir = Join-Path $stageRoot $StageFolderName
 $nrcStageRoot = Join-Path $distRoot "netradiant-custom"
 $tbStageRoot = Join-Path $distRoot "trenchbroom"
+$vibeStageRoot = Join-Path $distRoot "viberadiant"
 $levelDesignStageRoot = Join-Path $distRoot "leveldesign"
 $stageAssetsPath = Join-Path $stageDir "assets"
 $stageVideoPath = Join-Path $stageDir "video"
 $pakPath = Join-Path $stageDir "pak0.pak"
 $versionInfoPath = Join-Path $stageDir "VERSION.txt"
-$notesPath = Join-Path $stageRoot "release-notes.txt"
+$notesPath = if ($NotesFile) { $NotesFile } else { Join-Path $stageRoot "release-notes.md" }
 $introVideoNames = @(
     "obintro.cin",
     "obintro.ogv",
@@ -136,39 +170,30 @@ $introVideoNames = @(
 if (-not (Test-Path $versionFilePath)) {
     throw "Missing VERSION file: $versionFilePath"
 }
-
 if (-not (Test-Path $readmePath)) {
     throw "Missing release readme: $readmePath"
 }
-
 if (-not (Test-Path $releaseBannerPath)) {
     throw "Missing release banner: $releaseBannerPath"
 }
-
 if (-not (Test-Path $nrcSupportRoot)) {
     throw "Missing NRC support directory: $nrcSupportRoot"
 }
-
 if (-not (Test-Path $tbSupportRoot)) {
     throw "Missing TrenchBroom support directory: $tbSupportRoot"
 }
-
 if (-not (Test-Path $levelDesignReadmePath)) {
     throw "Missing level-design readme: $levelDesignReadmePath"
 }
-
 if (-not (Test-Path $editorDefsGeneratorPath)) {
     throw "Missing editor definition generator: $editorDefsGeneratorPath"
 }
-
 if (-not (Test-Path $buildScriptPath)) {
     throw "Missing build script: $buildScriptPath"
 }
-
 if (-not (Test-Path $pakScriptPath)) {
     throw "Missing pak build script: $pakScriptPath"
 }
-
 if (-not (Test-Path $packSourcePath)) {
     throw "Missing pack source directory: $packSourcePath"
 }
@@ -180,13 +205,32 @@ foreach ($introVideoName in $introVideoNames) {
     }
 }
 
+$hasVibeSupport = (Test-Path $vibeSupportRoot) -and (@(Get-ChildItem -Path $vibeSupportRoot -Recurse -File -ErrorAction SilentlyContinue).Count -gt 0)
+
 $baseVersion = (Get-Content $versionFilePath -Raw).Trim()
-if ($baseVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+if ($baseVersion -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
     throw "VERSION must contain semantic version text like 0.1.0"
 }
 
-if (-not $NightlyStamp) {
-    $NightlyStamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd.HHmmss")
+if (-not $ReleaseVersion) {
+    if ($ReleaseTag -match '^v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$') {
+        $ReleaseVersion = $Matches[1]
+    }
+    else {
+        $ReleaseVersion = $baseVersion
+    }
+}
+
+if ($ReleaseVersion -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+    throw "ReleaseVersion must be MAJOR.MINOR.PATCH (for example 0.1.0), got: $ReleaseVersion"
+}
+
+if (-not $ReleaseTag) {
+    $ReleaseTag = "v$ReleaseVersion"
+}
+
+if ($ReleaseTag -notmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+    throw "ReleaseTag must be vMAJOR.MINOR.PATCH (for example v0.1.0), got: $ReleaseTag"
 }
 
 $commitShort = Get-GitValue -WorkspacePath $workspacePath -Arguments @("rev-parse", "--short=8", "HEAD") -Fallback "nogit"
@@ -194,32 +238,16 @@ $commitFull = Get-GitValue -WorkspacePath $workspacePath -Arguments @("rev-parse
 $isDirty = Test-GitDirty -WorkspacePath $workspacePath
 $buildTimestampUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 
-if (-not $ReleaseTag) {
-    $ReleaseTag = "v{0}-nightly.{1}.g{2}" -f $baseVersion, $NightlyStamp, $commitShort
-}
-
 $archiveName = "reblivion-windows-x64-{0}.zip" -f $ReleaseTag
 $archivePath = Join-Path $distRoot $archiveName
 $nrcArchiveName = "reblivion-netradiant-custom-{0}.zip" -f $ReleaseTag
 $nrcArchivePath = Join-Path $distRoot $nrcArchiveName
 $tbArchiveName = "reblivion-trenchbroom-{0}.zip" -f $ReleaseTag
 $tbArchivePath = Join-Path $distRoot $tbArchiveName
+$vibeArchiveName = "reblivion-viberadiant-{0}.zip" -f $ReleaseTag
+$vibeArchivePath = Join-Path $distRoot $vibeArchiveName
 $levelDesignArchiveName = "reblivion-leveldesign-{0}.zip" -f $ReleaseTag
 $levelDesignArchivePath = Join-Path $distRoot $levelDesignArchiveName
-
-$releaseNotes = @(
-    "REBLIVION Windows x64 nightly build",
-    "",
-    "Base version: $baseVersion",
-    "Release tag: $ReleaseTag",
-    "Built at (UTC): $buildTimestampUtc",
-    "Commit: $commitFull",
-    "Working tree dirty: $isDirty",
-    "Archive: $archiveName",
-    "Level Design Archive: $levelDesignArchiveName",
-    "Contained NRC Archive: $nrcArchiveName",
-    "Contained TrenchBroom Archive: $tbArchiveName"
-) -join [Environment]::NewLine
 
 if (-not $SkipBuild) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $buildScriptPath `
@@ -252,8 +280,8 @@ foreach ($introVideoName in $introVideoNames) {
 }
 
 $versionInfo = @(
-    "REBLIVION Windows x64 Nightly Build",
-    "Base Version: $baseVersion",
+    "REBLIVION Windows x64 Release",
+    "Version: $ReleaseVersion",
     "Release Tag: $ReleaseTag",
     "Built At (UTC): $buildTimestampUtc",
     "Commit: $commitFull",
@@ -264,12 +292,10 @@ $versionInfo = @(
     "Archive: $archiveName"
 ) -join [Environment]::NewLine
 Set-Content -Path $versionInfoPath -Value $versionInfo -Encoding ASCII
-Set-Content -Path $notesPath -Value $releaseNotes -Encoding ASCII
 
 $defsExitCode = Invoke-PythonScript -WorkspacePath $workspacePath -ScriptArguments @(
     $editorDefsGeneratorPath
 )
-
 if ($defsExitCode -ne 0) {
     exit $defsExitCode
 }
@@ -279,40 +305,105 @@ $pakExitCode = Invoke-PythonScript -WorkspacePath $workspacePath -ScriptArgument
     $packSourcePath,
     $pakPath
 )
-
 if ($pakExitCode -ne 0) {
     exit $pakExitCode
 }
 
 New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 
-if (Test-Path $nrcStageRoot) {
-    Remove-Item -Recurse -Force $nrcStageRoot
+foreach ($dir in @($nrcStageRoot, $tbStageRoot, $vibeStageRoot, $levelDesignStageRoot, $publishDir)) {
+    if (Test-Path $dir) {
+        Remove-Item -Recurse -Force $dir
+    }
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
 }
 
-if (Test-Path $tbStageRoot) {
-    Remove-Item -Recurse -Force $tbStageRoot
-}
-
-if (Test-Path $levelDesignStageRoot) {
-    Remove-Item -Recurse -Force $levelDesignStageRoot
-}
-
-New-Item -ItemType Directory -Force -Path $nrcStageRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $tbStageRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $levelDesignStageRoot | Out-Null
 Copy-Item -Recurse -Force (Join-Path $nrcSupportRoot "*") $nrcStageRoot
 Copy-Item -Recurse -Force (Join-Path $tbSupportRoot "*") $tbStageRoot
+if ($hasVibeSupport) {
+    Copy-Item -Recurse -Force (Join-Path $vibeSupportRoot "*") $vibeStageRoot
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-ZipArchive -SourceDirectory $stageDir -ArchivePath $archivePath -IncludeBaseDirectory $true
 New-ZipArchive -SourceDirectory $nrcStageRoot -ArchivePath $nrcArchivePath -IncludeBaseDirectory $false
 New-ZipArchive -SourceDirectory $tbStageRoot -ArchivePath $tbArchivePath -IncludeBaseDirectory $false
+if ($hasVibeSupport) {
+    New-ZipArchive -SourceDirectory $vibeStageRoot -ArchivePath $vibeArchivePath -IncludeBaseDirectory $false
+}
 
 Copy-Item -Force $levelDesignReadmePath (Join-Path $levelDesignStageRoot "README-REBLIVION-LEVELDESIGN.txt")
 Copy-Item -Force $nrcArchivePath (Join-Path $levelDesignStageRoot $nrcArchiveName)
 Copy-Item -Force $tbArchivePath (Join-Path $levelDesignStageRoot $tbArchiveName)
+if ($hasVibeSupport) {
+    Copy-Item -Force $vibeArchivePath (Join-Path $levelDesignStageRoot $vibeArchiveName)
+}
 New-ZipArchive -SourceDirectory $levelDesignStageRoot -ArchivePath $levelDesignArchivePath -IncludeBaseDirectory $false
+
+$requiredMainEntries = @(
+    "$StageFolderName/$BinaryName",
+    "$StageFolderName/pak0.pak",
+    "$StageFolderName/README.html",
+    "$StageFolderName/VERSION.txt",
+    "$StageFolderName/assets/reblivion-banner.png"
+)
+foreach ($introVideoName in $introVideoNames) {
+    $requiredMainEntries += "$StageFolderName/video/$introVideoName"
+}
+Assert-ZipContainsEntries -ArchivePath $archivePath -RequiredEntries $requiredMainEntries
+
+$requiredLevelDesignEntries = @(
+    "README-REBLIVION-LEVELDESIGN.txt",
+    $nrcArchiveName,
+    $tbArchiveName
+)
+if ($hasVibeSupport) {
+    $requiredLevelDesignEntries += $vibeArchiveName
+}
+Assert-ZipContainsEntries -ArchivePath $levelDesignArchivePath -RequiredEntries $requiredLevelDesignEntries
+
+$publishedArchivePath = Join-Path $publishDir $archiveName
+$publishedLevelDesignPath = Join-Path $publishDir $levelDesignArchiveName
+Copy-Item -Force $archivePath $publishedArchivePath
+Copy-Item -Force $levelDesignArchivePath $publishedLevelDesignPath
+
+$archiveHash = (Get-FileHash -Algorithm SHA256 $publishedArchivePath).Hash.ToLowerInvariant()
+$levelDesignArchiveHash = (Get-FileHash -Algorithm SHA256 $publishedLevelDesignPath).Hash.ToLowerInvariant()
+$nrcArchiveHash = (Get-FileHash -Algorithm SHA256 $nrcArchivePath).Hash.ToLowerInvariant()
+$tbArchiveHash = (Get-FileHash -Algorithm SHA256 $tbArchivePath).Hash.ToLowerInvariant()
+$vibeArchiveHash = if ($hasVibeSupport) { (Get-FileHash -Algorithm SHA256 $vibeArchivePath).Hash.ToLowerInvariant() } else { "" }
+
+$checksumEntries = @(
+    @{ Name = $levelDesignArchiveName; Hash = $levelDesignArchiveHash },
+    @{ Name = $archiveName; Hash = $archiveHash }
+) | Sort-Object -Property Name
+
+$checksumLines = foreach ($entry in $checksumEntries) {
+    "{0}  {1}" -f $entry.Hash, $entry.Name
+}
+$checksumsPath = Join-Path $publishDir "SHA256SUMS.txt"
+[System.IO.File]::WriteAllText(
+    $checksumsPath,
+    (($checksumLines -join "`n") + "`n"),
+    [System.Text.UTF8Encoding]::new($false)
+)
+
+if (-not $NotesFile) {
+    $fallbackNotes = @(
+        "## REBLIVION $ReleaseTag",
+        "",
+        "- **Version**: ``$ReleaseVersion`` (``$ReleaseTag``)",
+        "- **Commit**: ``$commitFull``",
+        "- **Built at (UTC)**: ``$buildTimestampUtc``",
+        "",
+        "### SHA-256 Checksums",
+        "",
+        '```text',
+        ($checksumLines -join "`n"),
+        '```'
+    ) -join "`n"
+    [System.IO.File]::WriteAllText($notesPath, $fallbackNotes + "`n", [System.Text.UTF8Encoding]::new($false))
+}
 
 if ($Publish) {
     $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
@@ -325,44 +416,30 @@ if ($Publish) {
         $ghRepoArgs += @("--repo", $Repository)
     }
 
-    $releaseApiBase = if ($Repository) {
-        "repos/$Repository/releases"
-    }
-    else {
-        "repos/{owner}/{repo}/releases"
-    }
-
     Push-Location $workspacePath
     try {
         & $ghCommand.Source @ghRepoArgs release view $ReleaseTag *> $null
         $releaseExists = $LASTEXITCODE -eq 0
 
         if ($releaseExists) {
-            & $ghCommand.Source @ghRepoArgs release edit $ReleaseTag --title $ReleaseTag --notes-file $notesPath
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
+            & $ghCommand.Source @ghRepoArgs release edit $ReleaseTag --title "REBLIVION $ReleaseTag" --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-            $releaseId = (& $ghCommand.Source @ghRepoArgs release view $ReleaseTag --json databaseId --jq ".databaseId").Trim()
-            if (-not $releaseId) {
-                throw "Failed to resolve release id for $ReleaseTag"
-            }
-
-            & $ghCommand.Source api --method PATCH "$releaseApiBase/$releaseId" -F prerelease=false *> $null
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
-
-            & $ghCommand.Source @ghRepoArgs release upload $ReleaseTag $archivePath $levelDesignArchivePath --clobber
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
+            & $ghCommand.Source @ghRepoArgs release upload $ReleaseTag $publishedArchivePath $publishedLevelDesignPath $checksumsPath --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
         else {
-            & $ghCommand.Source @ghRepoArgs release create $ReleaseTag $archivePath $levelDesignArchivePath --title $ReleaseTag --notes-file $notesPath
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
+            $createArgs = @(
+                "release", "create", $ReleaseTag,
+                $publishedArchivePath, $publishedLevelDesignPath, $checksumsPath,
+                "--title", "REBLIVION $ReleaseTag",
+                "--notes-file", $notesPath
+            )
+            if ($Draft) { $createArgs += "--draft" }
+            if ($Prerelease) { $createArgs += "--prerelease" }
+
+            & $ghCommand.Source @ghRepoArgs @createArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
     }
     finally {
@@ -370,36 +447,27 @@ if ($Publish) {
     }
 }
 
-$archiveHash = (Get-FileHash -Algorithm SHA256 $archivePath).Hash.ToLowerInvariant()
-$nrcArchiveHash = (Get-FileHash -Algorithm SHA256 $nrcArchivePath).Hash.ToLowerInvariant()
-$tbArchiveHash = (Get-FileHash -Algorithm SHA256 $tbArchivePath).Hash.ToLowerInvariant()
-$levelDesignArchiveHash = (Get-FileHash -Algorithm SHA256 $levelDesignArchivePath).Hash.ToLowerInvariant()
-
 if ($env:GITHUB_OUTPUT) {
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "archive_path=$archivePath"
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "archive_path=$publishedArchivePath"
     Add-Content -Path $env:GITHUB_OUTPUT -Value "archive_name=$archiveName"
     Add-Content -Path $env:GITHUB_OUTPUT -Value "archive_sha256=$archiveHash"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "nrc_archive_path=$nrcArchivePath"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "nrc_archive_name=$nrcArchiveName"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "nrc_archive_sha256=$nrcArchiveHash"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "tb_archive_path=$tbArchivePath"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "tb_archive_name=$tbArchiveName"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "tb_archive_sha256=$tbArchiveHash"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "leveldesign_archive_path=$levelDesignArchivePath"
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "leveldesign_archive_path=$publishedLevelDesignPath"
     Add-Content -Path $env:GITHUB_OUTPUT -Value "leveldesign_archive_name=$levelDesignArchiveName"
     Add-Content -Path $env:GITHUB_OUTPUT -Value "leveldesign_archive_sha256=$levelDesignArchiveHash"
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "checksums_path=$checksumsPath"
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "publish_dir=$publishDir"
     Add-Content -Path $env:GITHUB_OUTPUT -Value "release_tag=$ReleaseTag"
-    Add-Content -Path $env:GITHUB_OUTPUT -Value "base_version=$baseVersion"
+    Add-Content -Path $env:GITHUB_OUTPUT -Value "release_version=$ReleaseVersion"
 }
 
-Write-Host "Created $archivePath"
+Write-Host "Created $publishedArchivePath"
 Write-Host "SHA256 $archiveHash"
-Write-Host "Created $nrcArchivePath"
-Write-Host "SHA256 $nrcArchiveHash"
-Write-Host "Created $tbArchivePath"
-Write-Host "SHA256 $tbArchiveHash"
-Write-Host "Created $levelDesignArchivePath"
+Write-Host "Created $publishedLevelDesignPath"
 Write-Host "SHA256 $levelDesignArchiveHash"
+Write-Host "Created $checksumsPath"
+if ($hasVibeSupport) {
+    Write-Host "Included VibeRadiant pack ($vibeArchiveName, SHA256 $vibeArchiveHash)"
+}
 if ($Publish) {
     Write-Host "Published $ReleaseTag"
 }

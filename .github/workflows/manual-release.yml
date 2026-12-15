@@ -1,0 +1,474 @@
+name: Manual Release
+
+# Builds, verifies, packages, and publishes a REBLIVION Windows x64 release.
+#
+# Dispatched manually from the Actions tab (no scheduled nightly runs):
+#   1. metadata  Resolve and validate the semantic version, commit, and notes.
+#   2. build     Build game_x64.dll, pack pak0.pak, package & verify archives.
+#   3. publish   Verify checksums, render final notes, and publish (unless dry_run).
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump_mode:
+        description: Release bump policy
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - major (x..)
+          - minor (.x.)
+          - patch (..x)
+      version_override:
+        description: Optional explicit release version (for example 0.2.0)
+        required: false
+        default: ""
+        type: string
+      summary:
+        description: Optional one-line summary above the generated release notes
+        required: false
+        default: ""
+        type: string
+      draft:
+        description: Leave the GitHub release as an unpublished draft
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: Publish as a prerelease without replacing the latest release
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: Build, package, and verify everything without creating a tag or release
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: reblivion-manual-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    name: Release Metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      current_version: ${{ steps.version.outputs.current_version }}
+      latest_release_tag: ${{ steps.version.outputs.latest_release_tag }}
+      previous_tag: ${{ steps.version.outputs.previous_tag }}
+      version: ${{ steps.version.outputs.version }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      release_name: ${{ steps.version.outputs.release_name }}
+      bump_mode: ${{ steps.version.outputs.bump_mode }}
+      release_reason: ${{ steps.version.outputs.release_reason }}
+      source_sha: ${{ steps.source.outputs.source_sha }}
+      built_at_utc: ${{ steps.source.outputs.built_at_utc }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+
+      - name: Fetch tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+
+      - name: Resolve immutable source revision
+        id: source
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ "${INPUT_DRY_RUN}" != "true" ] && [ "${INPUT_DRY_RUN}" != "false" ]; then
+            echo "Invalid dry_run selector: ${INPUT_DRY_RUN}"
+            exit 1
+          fi
+
+          if [ "${INPUT_DRY_RUN}" = "false" ]; then
+            case "${GITHUB_REF}" in
+              refs/heads/main) source_branch="main" ;;
+              refs/heads/release/*) source_branch="${GITHUB_REF#refs/heads/}" ;;
+              *)
+                echo "Publishing releases must be dispatched from main or release/<version>; got ${GITHUB_REF}."
+                exit 1
+                ;;
+            esac
+          else
+            if [[ "${GITHUB_REF}" != refs/heads/* ]]; then
+              echo "Dry-run releases must be dispatched from a branch; got ${GITHUB_REF}."
+              exit 1
+            fi
+            source_branch="${GITHUB_REF#refs/heads/}"
+          fi
+
+          source_sha="$(git rev-parse --verify "${GITHUB_SHA}^{commit}")"
+          checkout_sha="$(git rev-parse --verify 'HEAD^{commit}')"
+          if [[ ! "${source_sha}" =~ ^[0-9a-f]{40}$ ]] || [ "${checkout_sha}" != "${source_sha}" ]; then
+            echo "Checked-out commit ${checkout_sha} does not match triggering GITHUB_SHA=${GITHUB_SHA}."
+            exit 1
+          fi
+
+          git fetch --force origin "refs/heads/${source_branch}:refs/remotes/origin/${source_branch}"
+          if ! git merge-base --is-ancestor "${source_sha}" "refs/remotes/origin/${source_branch}"; then
+            echo "Triggering commit ${source_sha} is not reachable from origin/${source_branch}."
+            exit 1
+          fi
+
+          built_at_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          {
+            echo "source_sha=${source_sha}"
+            echo "built_at_utc=${built_at_utc}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run release tooling tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tools -p 'test_release_tooling.py' -v
+
+      - name: Resolve release version
+        id: version
+        env:
+          INPUT_BUMP_MODE: ${{ inputs.bump_mode }}
+          INPUT_VERSION_OVERRIDE: ${{ inputs.version_override }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          args=(
+            --source-root .
+            --bump-mode "${INPUT_BUMP_MODE}"
+            --source-sha "${SOURCE_SHA}"
+          )
+          if [ -n "${INPUT_VERSION_OVERRIDE}" ]; then
+            args+=(--version-override "${INPUT_VERSION_OVERRIDE}")
+          fi
+
+          python tools/release_version.py "${args[@]}" --github-output "${GITHUB_OUTPUT}"
+          python tools/release_version.py "${args[@]}"
+
+      - name: Validate release branch alignment
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${INPUT_DRY_RUN}" = "false" ] && [[ "${GITHUB_REF}" == refs/heads/release/* ]]; then
+            branch_version="${GITHUB_REF#refs/heads/release/}"
+            if [ "${branch_version}" != "${RELEASE_VERSION}" ]; then
+              echo "Branch ${GITHUB_REF#refs/heads/} cannot publish version ${RELEASE_VERSION}; pass version_override=${branch_version} or dispatch from main."
+              exit 1
+            fi
+          fi
+
+      - name: Preview release notes
+        env:
+          INPUT_SUMMARY: ${{ inputs.summary }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/release_notes.py \
+            --source-root . \
+            --version "${{ steps.version.outputs.version }}" \
+            --release-tag "${{ steps.version.outputs.release_tag }}" \
+            --commit "${{ steps.source.outputs.source_sha }}" \
+            --previous-tag "${{ steps.version.outputs.previous_tag }}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --summary "${INPUT_SUMMARY}" \
+            --built-at-utc "${{ steps.source.outputs.built_at_utc }}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --output "${RUNNER_TEMP}/release-notes-preview.md"
+
+          {
+            echo "## REBLIVION Manual Release: \`${{ steps.version.outputs.release_tag }}\`"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Version | \`${{ steps.version.outputs.version }}\` |"
+            echo "| Tag | \`${{ steps.version.outputs.release_tag }}\` |"
+            echo "| Previous tag | \`${{ steps.version.outputs.previous_tag || 'none' }}\` |"
+            echo "| Commit | \`${{ steps.source.outputs.source_sha }}\` |"
+            echo "| Reason | ${{ steps.version.outputs.release_reason }} |"
+            echo "| Draft | ${{ inputs.draft }} |"
+            echo "| Prerelease | ${{ inputs.prerelease }} |"
+            echo "| Dry run | ${{ inputs.dry_run }} |"
+            echo
+            echo "<details><summary>Release notes preview</summary>"
+            echo
+            cat "${RUNNER_TEMP}/release-notes-preview.md"
+            echo
+            echo "</details>"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  build:
+    name: Build Windows x64
+    needs: metadata
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.metadata.outputs.source_sha }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Bootstrap vcpkg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkgRoot = Join-Path $env:RUNNER_TEMP 'vcpkg'
+          $manifestPath = Join-Path $env:GITHUB_WORKSPACE 'vcpkg.json'
+
+          if (Test-Path $vcpkgRoot) {
+            Remove-Item -Recurse -Force $vcpkgRoot
+          }
+
+          git clone https://github.com/microsoft/vcpkg.git $vcpkgRoot
+
+          $baseline = (Get-Content $manifestPath -Raw | ConvertFrom-Json).'builtin-baseline'
+          if (-not $baseline) {
+            throw 'builtin-baseline is missing from vcpkg.json'
+          }
+
+          git -C $vcpkgRoot checkout $baseline
+          & (Join-Path $vcpkgRoot 'bootstrap-vcpkg.bat')
+
+          Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_ROOT=$vcpkgRoot"
+          Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_DEFAULT_TRIPLET=x64-windows-static"
+
+      - name: Restore vcpkg Dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location $env:GITHUB_WORKSPACE
+          try {
+            & (Join-Path $env:VCPKG_ROOT 'vcpkg.exe') install --triplet x64-windows-static
+          }
+          finally {
+            Pop-Location
+          }
+
+      - name: Build and Package Release
+        id: package
+        shell: pwsh
+        run: |
+          .\tools\windows_release.ps1 `
+            -WorkspaceRoot . `
+            -ReleaseVersion "${{ needs.metadata.outputs.version }}" `
+            -ReleaseTag "${{ needs.metadata.outputs.release_tag }}"
+
+      - name: Upload Release Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: reblivion-release-${{ needs.metadata.outputs.release_tag }}
+          path: ${{ steps.package.outputs.publish_dir }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish Release
+    needs: [metadata, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.metadata.outputs.source_sha }}
+
+      - name: Fetch tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --tags origin
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: reblivion-release-${{ needs.metadata.outputs.release_tag }}
+          path: dist/release
+
+      - name: Verify release assets and checksums
+        env:
+          RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          expected=(
+            "reblivion-windows-x64-${RELEASE_TAG}.zip"
+            "reblivion-leveldesign-${RELEASE_TAG}.zip"
+            "SHA256SUMS.txt"
+          )
+
+          for file in "${expected[@]}"; do
+            if [ ! -s "dist/release/${file}" ]; then
+              echo "Expected release asset missing or empty: dist/release/${file}"
+              exit 1
+            fi
+          done
+
+          actual_count="$(find dist/release -maxdepth 1 -type f | wc -l | tr -d ' ')"
+          if [ "${actual_count}" -ne "${#expected[@]}" ]; then
+            echo "Unexpected file count in dist/release (expected ${#expected[@]}, got ${actual_count}):"
+            ls -la dist/release
+            exit 1
+          fi
+
+          (
+            cd dist/release
+            sha256sum --check --strict SHA256SUMS.txt
+          )
+
+      - name: Render final release notes
+        env:
+          INPUT_SUMMARY: ${{ inputs.summary }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/release_notes.py \
+            --source-root . \
+            --version "${{ needs.metadata.outputs.version }}" \
+            --release-tag "${{ needs.metadata.outputs.release_tag }}" \
+            --commit "${{ needs.metadata.outputs.source_sha }}" \
+            --previous-tag "${{ needs.metadata.outputs.previous_tag }}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --summary "${INPUT_SUMMARY}" \
+            --checksums dist/release/SHA256SUMS.txt \
+            --archive-dir dist/release \
+            --built-at-utc "${{ needs.metadata.outputs.built_at_utc }}" \
+            --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --output "${RUNNER_TEMP}/release-notes.md"
+
+          {
+            echo "## ${{ needs.metadata.outputs.release_name }}"
+            echo
+            echo "### Packaged Assets"
+            echo '```text'
+            ls -lh dist/release
+            echo '```'
+            echo
+            cat "${RUNNER_TEMP}/release-notes.md"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Dry run notice
+        if: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          echo "::notice::Dry run complete. ${{ needs.metadata.outputs.release_tag }} was built and verified, but no tag or GitHub release was created."
+
+      - name: Create or update GitHub release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ needs.metadata.outputs.source_sha }}
+          RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+          RELEASE_NAME: ${{ needs.metadata.outputs.release_name }}
+          RELEASE_DRAFT: ${{ inputs.draft }}
+          RELEASE_PRERELEASE: ${{ inputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git show-ref --verify --quiet "refs/tags/${RELEASE_TAG}"; then
+            existing_tag_sha="$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")"
+            if [ "${existing_tag_sha}" != "${SOURCE_SHA}" ]; then
+              echo "Refusing to update release ${RELEASE_TAG}: tag targets ${existing_tag_sha}, expected ${SOURCE_SHA}."
+              exit 1
+            fi
+          fi
+
+          assets=(
+            "dist/release/reblivion-windows-x64-${RELEASE_TAG}.zip"
+            "dist/release/reblivion-leveldesign-${RELEASE_TAG}.zip"
+            "dist/release/SHA256SUMS.txt"
+          )
+
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${SOURCE_SHA}" \
+              --title "${RELEASE_NAME}" \
+              --notes-file "${RUNNER_TEMP}/release-notes.md"
+            gh release upload "${RELEASE_TAG}" "${assets[@]}" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            # Upload to an unpublished draft first, then promote once verified.
+            gh release create "${RELEASE_TAG}" "${assets[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${SOURCE_SHA}" \
+              --title "${RELEASE_NAME}" \
+              --notes-file "${RUNNER_TEMP}/release-notes.md" \
+              --draft \
+              --prerelease="${RELEASE_PRERELEASE}"
+          fi
+
+          release_id="$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json databaseId --jq .databaseId)"
+          if [ -z "${release_id}" ]; then
+            echo "Failed to resolve GitHub release id for ${RELEASE_TAG}."
+            exit 1
+          fi
+
+          if [ "${RELEASE_DRAFT}" = "true" ]; then
+            gh release edit "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --draft \
+              --prerelease="${RELEASE_PRERELEASE}"
+            echo "Draft release staged for ${RELEASE_TAG} (no git tag created until published)." >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          latest_policy="legacy"
+          if [ "${RELEASE_PRERELEASE}" = "true" ]; then
+            latest_policy="false"
+          fi
+
+          gh api \
+            --method PATCH \
+            "repos/${GITHUB_REPOSITORY}/releases/${release_id}" \
+            -F prerelease="${RELEASE_PRERELEASE}" \
+            -f make_latest="${latest_policy}" \
+            -F draft=false >/dev/null
+
+          git fetch --force origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          published_tag_sha="$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")"
+          if [ "${published_tag_sha}" != "${SOURCE_SHA}" ]; then
+            echo "Published tag ${RELEASE_TAG} targets ${published_tag_sha}, expected ${SOURCE_SHA}."
+            exit 1
+          fi
+
+          release_url="$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json url --jq .url)"
+          echo "Published release: ${release_url}" >> "${GITHUB_STEP_SUMMARY}"

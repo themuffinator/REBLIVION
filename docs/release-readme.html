@@ -272,7 +272,7 @@
 
     <section class="section">
       <h2>Project Status</h2>
-      <p><strong>REBLIVION is already in a solid playable state</strong> with a working rerelease DLL, packaged data, and active nightly release automation.</p>
+      <p><strong>REBLIVION is already in a solid playable state</strong> with a working rerelease DLL, packaged data, and manual GitHub release packaging.</p>
       <p>It still requires broader map-by-map playtesting, edge-case verification, and continued refinement. Treat this as a serious build, not a final one.</p>
       <p>This package already includes the repository's Oblivion data inside <code>pak0.pak</code>, so end users install it directly into the rerelease root instead of assembling a separate retail-era Oblivion directory.</p>
     </section>
@@ -320,10 +320,10 @@
 
     <section class="section">
       <h2>Versioning</h2>
-      <p>Nightly builds use the semantic base version stored in the repository <code>VERSION</code> file and append a nightly stamp and commit suffix to the release tag and archive name.</p>
-      <pre><code>v&lt;base-version&gt;-nightly.YYYYMMDD.HHMMSS.g&lt;commit&gt;</code></pre>
+      <p>Manual releases use semantic versions derived from the repository <code>VERSION</code> file and publish clean release tags and archive names alongside <code>SHA256SUMS.txt</code>.</p>
+      <pre><code>v&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt;</code></pre>
       <p>Example:</p>
-      <pre><code>v0.1.0-nightly.20260317.231500.g1a2b3c4</code></pre>
+      <pre><code>v0.1.0</code></pre>
     </section>
 
     <section class="section">
