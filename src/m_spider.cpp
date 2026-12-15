@@ -39,7 +39,7 @@ namespace
 	constexpr int SPIDER_ROCKET_SPEED = 500;
 	constexpr int SPIDER_MELEE_KICK = 300;
 	constexpr int SPIDER_CHARGE_DAMAGE_BASE = 40;
-	constexpr int SPIDER_CHARGE_DAMAGE_MAX = 49;
+	constexpr int SPIDER_CHARGE_DAMAGE_MAX = 50;
 	constexpr float SPIDER_CHARGE_IMPACT_SPEED = 400.0f;
 	constexpr float SPIDER_CHARGE_SPEED = 500.0f;
 	constexpr float SPIDER_CHARGE_Z_SPEED = 250.0f;
@@ -268,15 +268,15 @@ MONSTERINFO_RUN(spider_run) (edict_t *self) -> void
 
 void spider_melee_hit(edict_t *self)
 {
-	int damage = irandom(20, 24);
+	int damage = irandom(20, 25);
 
 	if (fire_hit(self, { MELEE_DISTANCE, self->mins[0], -4.0f }, damage, SPIDER_MELEE_KICK))
 	{
-		gi.sound(self, CHAN_WEAPON, sound_melee2, 1.0f, ATTN_NORM, 0.0f);
+		gi.sound(self, CHAN_AUTO, sound_melee2, 1.0f, ATTN_NORM, 0.0f);
 		return;
 	}
 
-	gi.sound(self, CHAN_WEAPON, sound_melee3, 1.0f, ATTN_NORM, 0.0f);
+	gi.sound(self, CHAN_AUTO, sound_melee3, 1.0f, ATTN_NORM, 0.0f);
 }
 
 MONSTERINFO_MELEE(spider_melee) (edict_t *self) -> void
@@ -299,7 +299,7 @@ void spider_rocket_left(edict_t *self)
 	vec3_t dir = self->pos1 - start;
 	dir.normalize();
 
-	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, SPIDER_MZ_LEFT);
+	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, MZ2_CHICK_ROCKET_1);
 }
 
 void spider_rocket_right(edict_t *self)
@@ -311,7 +311,7 @@ void spider_rocket_right(edict_t *self)
 	vec3_t dir = self->pos1 - start;
 	dir.normalize();
 
-	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, SPIDER_MZ_RIGHT);
+	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, MZ2_CHICK_ROCKET_1);
 }
 
 MONSTERINFO_ATTACK(spider_attack) (edict_t *self) -> void
@@ -394,12 +394,6 @@ DIE(spider_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) inflictor;
 	(void) attacker;
 	(void) point;
-
-	if (mod.id == MOD_DISINTEGRATOR)
-	{
-		BecomeExplosion1(self);
-		return;
-	}
 
 	if (M_CheckGib(self, mod))
 	{
@@ -508,7 +502,7 @@ void SP_monster_spider(edict_t *self)
 
 	self->health = 400 * st.health_multiplier;
 	self->gib_health = -175;
-	self->mass = 300;
+	self->mass = 400;
 
 	if (self->spawnflags.has(SPAWNFLAG_SPIDER_CORPSE))
 	{

@@ -664,9 +664,9 @@ void SP_target_rocket(edict_t *self)
 	self->noise_index = gi.soundindex("weapons/rocklf1a.wav");
 
 	if (!self->dmg)
-		self->dmg = 100;
+		self->dmg = 100 + irandom(20);
 	if (!self->speed)
-		self->speed = 500;
+		self->speed = 650;
 	if (!self->dmg_radius)
 		self->dmg_radius = 120;
 	if (!self->count)
@@ -797,13 +797,15 @@ THINK(target_laser_think) (edict_t *self) -> void
 
 	vec3_t start = self->s.origin;
 	vec3_t end = start + (self->movedir * 2048);
-	
+
+	self->owner = world;
+
 	laser_pierce_t args {
 		self,
 		count
 	};
 
-	contents_t mask = self->spawnflags.has(SPAWNFLAG_LASER_STOPWINDOW) ? MASK_SHOT : (CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER);
+	contents_t mask = (level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_STOPWINDOW)) ? MASK_SHOT : (CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER);
 
 	pierce_trace(start, end, self, args, mask);
 
@@ -875,6 +877,8 @@ THINK(target_laser_start) (edict_t *self) -> void
 	// [Paril-KEX] lab has this set prob before lightning was implemented
 	if (!level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_FAT))
 		self->s.frame = 16;
+	else if (!level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_STOPWINDOW))
+		self->s.frame = 2;
 	else
 		self->s.frame = 4;
 

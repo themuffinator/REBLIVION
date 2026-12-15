@@ -380,7 +380,7 @@ static void Camera_MoveStep(edict_t *self)
 			speed = 1.0f;
 
 		move_time = distance / speed;
-		full_frames = static_cast<int32_t>(move_time * 10.0f);
+		full_frames = static_cast<int32_t>(move_time / FRAME_TIME_S.seconds());
 		main_time = full_frames * FRAME_TIME_S.seconds();
 		remaining_time = move_time - main_time;
 		self->camera_path_state = 2;
@@ -503,7 +503,7 @@ static void Camera_Activate(edict_t *self)
 	edict_t *player;
 	edict_t *path_start;
 
-	Camera_ResetPathState(self, true);
+	Camera_ResetPathState(self, self->target != nullptr);
 
 	if (self->target)
 	{
@@ -547,7 +547,6 @@ USE(Camera_Use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 
 THINK(Camera_Think) (edict_t *self) -> void
 {
-	vec3_t current_forward;
 	vec3_t target;
 	vec3_t target_dir;
 
@@ -576,18 +575,15 @@ THINK(Camera_Think) (edict_t *self) -> void
 		self->enemy = nullptr;
 	else if (self->enemy)
 	{
-		target = (self->enemy->absmin + self->enemy->absmax) * 0.5f;
-		target[2] += self->enemy->viewheight;
+		target = self->enemy->absmin + (self->enemy->size * 0.5f);
 		target_dir = target - self->s.origin;
+		target_dir += self->enemy->velocity * 0.1f;
+		target_dir[2] += self->enemy->viewheight;
 
 		if (target_dir != vec3_origin)
 		{
 			target_dir.normalize();
-			AngleVectors(self->s.angles, current_forward, nullptr, nullptr);
-			current_forward *= 0.9f;
-			current_forward += target_dir * 0.1f;
-			current_forward.normalize();
-			self->s.angles = vectoangles(current_forward);
+			self->s.angles = vectoangles(target_dir);
 			gi.linkentity(self);
 		}
 	}

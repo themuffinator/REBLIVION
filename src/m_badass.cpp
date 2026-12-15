@@ -257,7 +257,7 @@ static void badass_rocket(edict_t *self, monster_muzzleflash_id_t flash)
 	vec3_t dir = target - start;
 	dir.normalize();
 
-	monster_fire_rocket(self, start, dir, BADASS_ROCKET_DAMAGE, BADASS_ROCKET_SPEED, flash);
+	monster_fire_rocket(self, start, dir, BADASS_ROCKET_DAMAGE, BADASS_ROCKET_SPEED, MZ2_TANK_ROCKET_1);
 }
 
 static void badass_rocket_right(edict_t *self)
@@ -272,14 +272,14 @@ static void badass_rocket_left(edict_t *self)
 
 THINK(badass_gib_think) (edict_t *self) -> void
 {
-	if (self->count == BADASS_GIB_THINK_FRAMES)
+	if (self->s.frame == BADASS_GIB_THINK_FRAMES)
 	{
 		self->think = nullptr;
 		self->nextthink = 0_ms;
 		return;
 	}
 
-	self->count++;
+	self->s.frame++;
 	self->nextthink = level.time + 10_hz;
 }
 
@@ -295,12 +295,9 @@ THINK(badass_die_gibs) (edict_t *self) -> void
 		gib->s.origin = self->s.origin;
 		gib->s.old_origin = self->s.origin;
 		gib->s.angles = self->s.angles;
-		gib->avelocity = self->s.angles * 200.0f;
-		gib->avelocity[ROLL] = 0.0f;
-		gib->avelocity[YAW] = crandom() * 200.0f;
-		gib->mass = 0;
+		gib->avelocity = { 0.0f, crandom() * 200.0f, 0.0f };
 		gib->owner = self;
-		gib->movetype = MOVETYPE_BOUNCE;
+		gib->movetype = MOVETYPE_TOSS;
 		gib->solid = SOLID_BBOX;
 		gib->deadflag = true;
 		gib->svflags |= SVF_DEADMONSTER;

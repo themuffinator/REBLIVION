@@ -435,8 +435,6 @@ bool Pickup_Bandolier(edict_t *ent, edict_t *other)
 	G_AdjustAmmoCap(other, AMMO_SHELLS, 150);
 	G_AdjustAmmoCap(other, AMMO_CELLS, 250);
 	G_AdjustAmmoCap(other, AMMO_SLUGS, 75);
-	G_AdjustAmmoCap(other, AMMO_MAGSLUG, 75);
-	G_AdjustAmmoCap(other, AMMO_FLECHETTES, 250);
 	G_AdjustAmmoCap(other, AMMO_DISRUPTOR, 21);
 
 	G_AddAmmoAndCapQuantity(other, AMMO_BULLETS);
@@ -456,8 +454,6 @@ bool Pickup_Pack(edict_t *ent, edict_t *other)
 	G_AdjustAmmoCap(other, AMMO_GRENADES, 100);
 	G_AdjustAmmoCap(other, AMMO_CELLS, 300);
 	G_AdjustAmmoCap(other, AMMO_SLUGS, 100);
-	G_AdjustAmmoCap(other, AMMO_MAGSLUG, 100);
-	G_AdjustAmmoCap(other, AMMO_FLECHETTES, 300);
 	G_AdjustAmmoCap(other, AMMO_DISRUPTOR, 30);
 	G_AdjustAmmoCap(other, AMMO_DOD, 2);
 
@@ -468,12 +464,7 @@ bool Pickup_Pack(edict_t *ent, edict_t *other)
 	G_AddAmmoAndCapQuantity(other, AMMO_ROCKETS);
 	G_AddAmmoAndCapQuantity(other, AMMO_SLUGS);
 
-	// RAFAEL
-	G_AddAmmoAndCapQuantity(other, AMMO_MAGSLUG);
-	// RAFAEL
-
 	// ROGUE
-	G_AddAmmoAndCapQuantity(other, AMMO_FLECHETTES);
 	G_AddAmmoAndCapQuantity(other, AMMO_DISRUPTOR);
 	// ROGUE
 
@@ -2059,9 +2050,9 @@ model="models/weapons/g_shotg/tris.md2"
 	{
 		/* id */ IT_WEAPON_ETF_RIFLE,
 		/* classname */ "weapon_plasma_pistol",
-		/* pickup */ Pickup_Weapon,
+		/* pickup */ nullptr,
 		/* use */ Use_Weapon,
-		/* drop */ Drop_Weapon,
+		/* drop */ nullptr,
 		/* weaponthink */ Weapon_PlasmaPistol,
 		/* pickup_sound */ "misc/w_pkup.wav",
 		/* world_model */ nullptr,
@@ -2192,7 +2183,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* pickup_name_definite */ "the Remote Detonator",
 		/* quantity */ 0,
 		/* ammo */ IT_NULL,
-		/* chain */ IT_AMMO_TRAP,
+		/* chain */ IT_NULL,
 		/* flags */ IF_WEAPON | IF_STAY_COOP,
 		/* vwep_model */ nullptr,
 		/* armor_info */ nullptr,
@@ -2279,7 +2270,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* pickup_name_definite */ "$item_rocket_launcher_def",
 		/* quantity */ 1,
 		/* ammo */ IT_AMMO_ROCKETS,
-		/* chain */ IT_NULL,
+		/* chain */ IT_WEAPON_RLAUNCHER,
 		/* flags */ IF_WEAPON|IF_STAY_COOP,
 		/* vwep_model */ "#w_rlauncher.md2",
 		/* armor_info */ nullptr,
@@ -4017,7 +4008,7 @@ model="models/items/mega_h/tris.md2"
 		/* vwep_model */ "#w_bfg.md2",
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_DOD,
-		/* precaches */ "sound/dod/DoD_hum.wav sound/dod/DoD.wav",
+		/* precaches */ "dod/DoD_hum.wav dod/DoD.wav",
 		/* sort_id */ 0,
 		/* quantity_warn */ 1
 	},

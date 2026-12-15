@@ -762,6 +762,27 @@ void SP_monster_brain(edict_t *self)
 	self->gib_health = -150;
 	self->mass = 400;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		float r = frandom();
+
+		if (r < 0.33f)
+			self->s.frame = 128;
+		else if (r < 0.66f)
+			self->s.frame = 140;
+		else
+			self->s.frame = 145;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = brain_pain;
 	self->die = brain_die;
 

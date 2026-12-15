@@ -218,6 +218,14 @@ void Cmd_Give_f(edict_t *ent)
 			return;
 	}
 
+	if (give_all || Q_strcasecmp(name, "Rifle Plasma") == 0 || Q_strcasecmp(name, "ammo_rifleplasma") == 0)
+	{
+		SpawnAndGiveItem(ent, IT_AMMO_MAGSLUG);
+
+		if (!give_all)
+			return;
+	}
+
 	if (give_all)
 	{
 		for (i = 0; i < IT_TOTAL; i++)
@@ -689,6 +697,104 @@ void Cmd_Use_f(edict_t *ent)
 	it->use(ent, it);
 
 	ValidateSelectedItem(ent);
+}
+
+static void Cmd_UseToggle_AppendToken(char *buffer, size_t buffer_size, const char *token, size_t token_length)
+{
+	size_t buffer_length = strlen(buffer);
+	if (buffer_length + 1 >= buffer_size)
+		return;
+	if (token_length > (buffer_size - 1) - buffer_length)
+		token_length = (buffer_size - 1) - buffer_length;
+	memcpy(buffer + buffer_length, token, token_length);
+	buffer[buffer_length + token_length] = '\0';
+}
+
+static void Cmd_UseToggle_ParseName(char *buffer, size_t buffer_size, int *arg_index, int argc)
+{
+	const char *arg = gi.argv(*arg_index);
+	buffer[0] = '\0';
+	if (!arg || !arg[0])
+		return;
+	if (arg[0] != '\'')
+	{
+		Q_strlcpy(buffer, arg, buffer_size);
+		return;
+	}
+	arg++;
+	for (;;)
+	{
+		size_t length = strlen(arg);
+		if (length && arg[length - 1] == '\'')
+		{
+			Cmd_UseToggle_AppendToken(buffer, buffer_size, arg, length - 1);
+			return;
+		}
+		Cmd_UseToggle_AppendToken(buffer, buffer_size, arg, length);
+		Cmd_UseToggle_AppendToken(buffer, buffer_size, " ", 1);
+		(*arg_index)++;
+		if (*arg_index >= argc)
+			return;
+		arg = gi.argv(*arg_index);
+		if (!arg)
+			return;
+	}
+}
+
+void Cmd_UseToggle_f(edict_t *ent)
+{
+	if (ent->health <= 0 || ent->deadflag)
+		return;
+
+	int argc = gi.argc();
+	if (argc <= 1)
+		return;
+
+	int current_index = 0;
+	int arg_index = 1;
+	char item_name[64];
+
+	do
+	{
+		Cmd_UseToggle_ParseName(item_name, sizeof(item_name), &arg_index, argc);
+		gitem_t *it = FindItem(item_name);
+		if (it && it->use && ent->client->pers.weapon == it)
+		{
+			current_index = arg_index;
+			break;
+		}
+		arg_index++;
+	} while (arg_index < argc);
+
+	int search_index = 1;
+	arg_index = current_index;
+	do
+	{
+		arg_index++;
+		if (arg_index == argc)
+		{
+			if (!current_index)
+				return;
+			arg_index = 1;
+		}
+
+		Cmd_UseToggle_ParseName(item_name, sizeof(item_name), &arg_index, argc);
+		gitem_t *it = FindItem(item_name);
+		if (it && it->use)
+		{
+			if (!(it->flags & IF_WEAPON) && !ent->client->pers.inventory[it->id])
+				gi.LocClient_Print(ent, PRINT_HIGH, "$g_out_of_item", it->pickup_name);
+			else
+			{
+				ent->client->no_weapon_chains = true;
+				it->use(ent, it);
+				ValidateSelectedItem(ent);
+			}
+			if (ent->client->newweapon == it)
+				return;
+		}
+		search_index++;
+	} while (search_index < argc && arg_index != current_index);
 }
 
 /*
@@ -1683,6 +1789,8 @@ void ClientCommand(edict_t *ent)
 	else if ( Q_strcasecmp( cmd, "use" ) == 0 || Q_strcasecmp( cmd, "use_only" ) == 0 ||
 		Q_strcasecmp( cmd, "use_index" ) == 0 || Q_strcasecmp( cmd, "use_index_only" ) == 0 )
 		Cmd_Use_f( ent );
+	else if ( Q_strcasecmp( cmd, "usetoggle" ) == 0 )
+		Cmd_UseToggle_f( ent );
 	else if ( Q_strcasecmp( cmd, "drop" ) == 0 ||
 		Q_strcasecmp( cmd, "drop_index" ) == 0 )
 		Cmd_Drop_f( ent );

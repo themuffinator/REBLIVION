@@ -92,9 +92,9 @@ REMOTE_VIEW_CMD(RTDU_RemoteViewCmd) (edict_t *ent, usercmd_t *ucmd) -> void
 	// are already float view angles, so applying delta_angles again over-rotates
 	// and effectively locks turret aim. Use the incoming command angles directly.
 	if (ucmd->angles[PITCH] > 180.0f)
-		turret->s.angles[PITCH] = (-360.0f + ucmd->angles[PITCH]) / 3.0f;
+		turret->s.angles[PITCH] = (-360.0f + ucmd->angles[PITCH]) * 0.25f;
 	else
-		turret->s.angles[PITCH] = ucmd->angles[PITCH] / 3.0f;
+		turret->s.angles[PITCH] = ucmd->angles[PITCH] * 0.25f;
 
 	turret->s.angles[YAW] = anglemod(ucmd->angles[YAW]);
 	turret->s.angles[ROLL] = 0.0f;
@@ -102,7 +102,11 @@ REMOTE_VIEW_CMD(RTDU_RemoteViewCmd) (edict_t *ent, usercmd_t *ucmd) -> void
 
 	if (ucmd->buttons & BUTTON_ATTACK)
 	{
-		RTDU_TurretAttack(turret);
+		if (level.time >= turret->pain_debounce_time)
+		{
+			turret->pain_debounce_time = level.time + 100_ms;
+			RTDU_TurretAttack(turret);
+		}
 		ucmd->buttons &= ~BUTTON_ATTACK;
 	}
 }
@@ -194,13 +198,13 @@ THINK(RTDU_TurretThink) (edict_t *self) -> void
 		return;
 	}
 
-	if (self->timestamp > level.time)
+	if (self->timestamp > 0_ms)
 		self->timestamp = level.time;
 
 	if (self->target_ent)
 	{
 		self->target_ent->s.origin = self->s.origin;
-		self->target_ent->s.angles = self->s.angles;
+		self->target_ent->velocity = self->velocity;
 		gi.linkentity(self->target_ent);
 	}
 
@@ -256,7 +260,7 @@ static void RTDU_InitTurret(edict_t *self)
 	self->mins = { -12.0f, -12.0f, -14.0f };
 	self->maxs = { 12.0f, 12.0f, 13.0f };
 	self->solid = SOLID_BBOX;
-	self->clipmask = MASK_SHOT;
+	self->clipmask = MASK_PLAYERSOLID;
 	self->movetype = MOVETYPE_TOSS;
 	self->classname = "RTDU";
 	self->s.modelindex = gi.modelindex("models/objects/rtdu/rtdu.md2");
@@ -265,6 +269,7 @@ static void RTDU_InitTurret(edict_t *self)
 	self->health = RTDU_HEALTH;
 	self->count = RTDU_AMMO;
 	self->timestamp = 0_ms;
+	self->pain_debounce_time = 0_ms;
 	self->takedamage = true;
 	self->think = RTDU_TurretThink;
 	self->die = RTDU_RemoveTurret;

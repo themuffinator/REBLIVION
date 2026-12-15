@@ -886,6 +886,20 @@ void SP_monster_gunner(edict_t *self)
 	self->gib_health = -70;
 	self->mass = 200;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		self->s.frame = 200;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = gunner_pain;
 	self->die = gunner_die;
 

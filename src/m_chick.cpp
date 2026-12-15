@@ -828,6 +828,23 @@ void SP_monster_chick(edict_t *self)
 	self->gib_health = -70;
 	self->mass = 200;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		if (frandom() < 0.5f)
+			self->s.frame = 59;
+		else
+			self->s.frame = 82;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, 0 };
+		self->maxs = { 16, 16, 16 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = chick_pain;
 	self->die = chick_die;
 

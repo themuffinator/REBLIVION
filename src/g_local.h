@@ -2239,6 +2239,7 @@ void M_ProcessPain(edict_t *e);
 void G_DeatomizerTeleportEffect(const vec3_t &origin);
 void G_DeatomizeEntity(edict_t *self, entity_event_t event);
 void G_ScreenFade_Reset();
+void G_ScreenFade_RebuildActive();
 void G_ScreenFade_AddBlend(edict_t *ent);
 bool M_ShouldReactToPain(edict_t *self, const mod_t &mod);
 void M_SetAnimation(edict_t *self, const save_mmove_t &move, bool instant = true);

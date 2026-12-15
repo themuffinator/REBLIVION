@@ -455,6 +455,20 @@ void SP_monster_gladiator(edict_t *self)
 	self->mins = { -32, -32, -24 };
 	self->maxs = { 32, 32, 42 };
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		self->s.frame = 82;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = gladiator_pain;
 	self->die = gladiator_die;
 

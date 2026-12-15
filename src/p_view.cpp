@@ -1373,8 +1373,11 @@ void ClientEndServerFrame(edict_t *ent)
 	// If it wasn't updated here, the view position would lag a frame
 	// behind the body position when pushed -- "sinking into plats"
 	//
-	current_client->ps.pmove.origin = ent->s.origin;
-	current_client->ps.pmove.velocity = ent->velocity;
+	if (!current_client->remote_view_active)
+	{
+		current_client->ps.pmove.origin = ent->s.origin;
+		current_client->ps.pmove.velocity = ent->velocity;
+	}
 
 	//
 	// If the end of unit layout is displayed, don't give

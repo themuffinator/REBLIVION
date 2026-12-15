@@ -803,6 +803,29 @@ void SP_monster_berserk(edict_t *self)
 	self->gib_health = -60;
 	self->mass = 250;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		float r = frandom();
+
+		if (r < 0.25f)
+			self->s.frame = 185;
+		else if (r < 0.5f)
+			self->s.frame = 211;
+		else if (r < 0.75f)
+			self->s.frame = 235;
+		else
+			self->s.frame = 243;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = berserk_pain;
 	self->die = berserk_die;
 

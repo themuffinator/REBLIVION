@@ -46,10 +46,10 @@ namespace
 	constexpr int CYBORG_DEATOM_DAMAGE = 50;
 	constexpr int CYBORG_DEATOM_SPEED = 600;
 	constexpr int CYBORG_MELEE_DAMAGE_MIN = 10;
-	constexpr int CYBORG_MELEE_DAMAGE_MAX = 14;
+	constexpr int CYBORG_MELEE_DAMAGE_MAX = 15;
 	constexpr int CYBORG_MELEE_KICK = 100;
 	constexpr int CYBORG_COLLISION_DAMAGE_MIN = 40;
-	constexpr int CYBORG_COLLISION_DAMAGE_MAX = 49;
+	constexpr int CYBORG_COLLISION_DAMAGE_MAX = 50;
 	constexpr float CYBORG_COLLISION_SPEED = 400.0f;
 	constexpr float CYBORG_RANGE_MIN = 100.0f;
 	constexpr float CYBORG_RANGE_SKIP_CHANCE = 0.2f;
@@ -274,7 +274,7 @@ MMOVE_T(cyborg_move_death3) = { CYBORG_FRAME_DEATH3_FIRST, CYBORG_FRAME_DEATH3_L
 
 static void cyborg_footstep(edict_t *self)
 {
-	switch (irandom(0, 2))
+	switch (irandom(0, 3))
 	{
 	case 0:
 		gi.sound(self, CHAN_VOICE, sound_step1, 1.0f, ATTN_NORM, 0.0f);
@@ -383,7 +383,7 @@ static void cyborg_attack_start(edict_t *self)
 	self->velocity = forward * -100.0f;
 	self->velocity[2] = 250.0f;
 	self->groundentity = nullptr;
-	self->monsterinfo.aiflags |= AI_MANUAL_STEERING;
+	self->monsterinfo.aiflags |= AI_DUCKED;
 	self->touch = cyborg_touch;
 	self->monsterinfo.attack_finished = level.time + CYBORG_BACKFLIP_TIMEOUT;
 }
@@ -395,7 +395,7 @@ static void cyborg_attack_end(edict_t *self)
 
 	gi.sound(self, CHAN_WEAPON, sound_thud, 1.0f, ATTN_NORM, 0.0f);
 	self->monsterinfo.attack_finished = 0_ms;
-	self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+	self->monsterinfo.aiflags &= ~AI_DUCKED;
 }
 
 TOUCH(cyborg_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
@@ -467,7 +467,7 @@ MONSTERINFO_MELEE(cyborg_melee) (edict_t *self) -> void
 {
 	float r = frandom();
 
-	if (r < 0.6f)
+	if (r < 0.3f)
 		M_SetAnimation(self, &cyborg_move_melee1);
 	else if (frandom() < 0.7f)
 		M_SetAnimation(self, &cyborg_move_melee2);
@@ -538,7 +538,7 @@ PAIN(cyborg_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	if (skill->integer == 3)
 		return;
 
-	if (frandom() < 0.5f)
+	if (frandom() < 0.33f)
 	{
 		gi.sound(self, CHAN_VOICE, sound_pain1, 1.0f, ATTN_NORM, 0.0f);
 		M_SetAnimation(self, &cyborg_move_pain1);
@@ -555,12 +555,6 @@ DIE(cyborg_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) inflictor;
 	(void) attacker;
 	(void) point;
-
-	if (mod.id == MOD_DISINTEGRATOR)
-	{
-		BecomeExplosion1(self);
-		return;
-	}
 
 	if (M_CheckGib(self, mod))
 	{

@@ -141,21 +141,22 @@ MMOVE_T(actor_move_run) = { ACTOR_FRAME_RUN_FIRST, ACTOR_FRAME_RUN_LAST, actor_f
 
 MONSTERINFO_RUN(actor_run) (edict_t *self) -> void
 {
-	if ((level.time < self->pain_debounce_time) || self->enemy)
+	if ((level.time < self->pain_debounce_time) && !self->enemy)
 	{
-		if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
-		{
-			M_SetAnimation(self, &actor_move_run);
-			return;
-		}
-	}
-	else if (self->movetarget)
-	{
-		actor_walk(self);
+		if (self->movetarget)
+			actor_walk(self);
+		else
+			actor_stand(self);
 		return;
 	}
 
-	actor_stand(self);
+	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+	{
+		actor_stand(self);
+		return;
+	}
+
+	M_SetAnimation(self, &actor_move_run);
 }
 
 mframe_t actor_frames_pain1[] = {
@@ -381,12 +382,6 @@ MMOVE_T(actor_move_death3) = { ACTOR_FRAME_DEATH3_FIRST, ACTOR_FRAME_DEATH3_LAST
 
 DIE(actor_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod) -> void
 {
-	if (mod.id == MOD_DISINTEGRATOR)
-	{
-		BecomeExplosion1(self);
-		return;
-	}
-
 	// check for gib
 	if (self->health <= -80)
 	{

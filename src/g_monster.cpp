@@ -94,7 +94,7 @@ THINK(deatom_think) (edict_t *self) -> void
 	self->s.frame = (self->s.frame + 2) % 15;
 
 	edict_t *target = self->enemy;
-	if (!target || !target->inuse || !target->client)
+	if (!target || !target->inuse)
 	{
 		self->enemy = nullptr;
 		self->think = G_FreeEdict;
@@ -119,8 +119,10 @@ THINK(deatom_think) (edict_t *self) -> void
 	vec3_t new_dir = self->movedir + (perp * scale);
 	new_dir.normalize();
 
+	float saved_roll = self->s.angles[ROLL];
 	self->movedir = new_dir;
 	self->s.angles = vectoangles(new_dir);
+	self->s.angles[ROLL] = saved_roll;
 	self->velocity = new_dir * self->speed;
 	self->nextthink = level.time + 10_hz;
 }
@@ -149,7 +151,7 @@ TOUCH(deatom_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool othe
 	else if (other == world)
 	{
 		gi.WriteByte(svc_temp_entity);
-		gi.WriteByte(TE_BLUEHYPERBLASTER);
+		gi.WriteByte(TE_FLECHETTE);
 		gi.WritePosition(self->s.origin);
 		gi.WriteDir(tr.plane.normal ? tr.plane.normal : vec3_origin);
 		gi.multicast(self->s.origin, MULTICAST_PVS, false);
@@ -196,7 +198,8 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 
 	for (edict_t *ent = nullptr; (ent = findradius(ent, deatom->s.origin, 1024.f)) != nullptr;)
 	{
-		if (ent == self || ent == deatom || !ent->inuse || !ent->takedamage || ent->health <= 0)
+		if (ent == self || ent == deatom || !ent->inuse || !ent->takedamage || ent->health <= 0 ||
+			(!(ent->svflags & SVF_MONSTER) && !ent->client))
 			continue;
 
 		if (!visible(deatom, ent))
@@ -240,8 +243,8 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 void monster_fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed,
 						 monster_muzzleflash_id_t flashtype)
 {
+	(void) flashtype;
 	fire_deatom(self, start, dir, damage, speed);
-	monster_muzzleflash(self, start, flashtype);
 }
 
 // [Paril-KEX]
@@ -832,9 +835,27 @@ void G_MonsterKilled(edict_t *self)
 	}
 }
 
+void badass_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void boss2_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void jorg_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void makron_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void supertank_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+
+static bool M_CanDisintegrate(const edict_t *e)
+{
+	if (!e || !e->die)
+		return true;
+
+	return e->die != badass_die &&
+		e->die != boss2_die &&
+		e->die != jorg_die &&
+		e->die != makron_die &&
+		e->die != supertank_die;
+}
+
 static void M_DeatomizeMonster(edict_t *self)
 {
-	G_DeatomizeEntity(self, EV_OTHER_TELEPORT);
+	G_DeatomizeEntity(self, EV_PLAYER_TELEPORT);
 
 	if (self->beam)
 	{
@@ -850,8 +871,8 @@ static void M_DeatomizeMonster(edict_t *self)
 
 	self->deadflag = true;
 	self->svflags |= SVF_DEADMONSTER;
-	self->think = nullptr;
-	self->nextthink = 0_ms;
+	self->think = G_FreeEdict;
+	self->nextthink = level.time + 100_ms;
 	self->touch = nullptr;
 	self->use = nullptr;
 	self->pain = nullptr;
@@ -918,7 +939,7 @@ void M_ProcessPain(edict_t *e)
 			monster_death_use(e);
 		}
 
-		if (e->monsterinfo.damage_mod.id == MOD_DISINTEGRATOR)
+		if (e->monsterinfo.damage_mod.id == MOD_DISINTEGRATOR && M_CanDisintegrate(e))
 		{
 			// Deatomizer kills must not fall through to per-monster corpse/gib logic.
 			if (e->monsterinfo.aiflags & AI_SPAWNED_MEDIC_C)
@@ -1465,53 +1486,6 @@ void G_Monster_CheckCoopHealthScaling()
 //============================================================================
 constexpr spawnflags_t SPAWNFLAG_MONSTER_FUBAR = 4_spawnflag;
 
-static bool Monster_SpawnCorpse(edict_t *self)
-{
-	if (!self)
-		return false;
-
-	if (!self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
-		return false;
-
-	self->think = nullptr;
-	self->nextthink = 0_ms;
-	self->svflags |= SVF_DEADMONSTER;
-	self->takedamage = true;
-	self->max_health = self->health;
-	self->velocity = vec3_origin;
-
-	if (self->item)
-	{
-		Drop_Item(self, self->item);
-		self->item = nullptr;
-	}
-
-	if (self->die)
-	{
-		self->health = 0;
-		self->die(self, self, self, 0, vec3_origin, MOD_UNKNOWN);
-
-		if (!self->inuse)
-			return true;
-
-		if (const mmove_t *move = M_ResolveActiveMove(self))
-		{
-			self->s.frame = move->lastframe;
-
-			if (move->endfunc)
-				move->endfunc(self);
-		}
-	}
-
-	if (self->inuse)
-	{
-		self->deadflag = true;
-		gi.linkentity(self);
-	}
-
-	return true;
-}
-
 bool monster_start(edict_t *self)
 {
 	if ( !M_AllowSpawn( self ) ) {
@@ -1532,14 +1506,12 @@ bool monster_start(edict_t *self)
 		self->spawnflags |= SPAWNFLAG_MONSTER_AMBUSH;
 	}
 
-	const bool corpse_spawn = self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE);
-
 	// [Paril-KEX] simplify other checks
 	if (self->monsterinfo.aiflags & AI_GOOD_GUY)
 		self->monsterinfo.aiflags |= AI_DO_NOT_COUNT;
 
 	// ROGUE
-	if (!(self->monsterinfo.aiflags & AI_DO_NOT_COUNT) && !self->spawnflags.has(SPAWNFLAG_MONSTER_DEAD) && !corpse_spawn)
+	if (!(self->monsterinfo.aiflags & AI_DO_NOT_COUNT) && !self->spawnflags.has(SPAWNFLAG_MONSTER_DEAD))
 	{
 		if (g_debug_monster_kills->integer)
 			level.monsters_registered[level.total_monsters] = self;
@@ -1591,12 +1563,6 @@ bool monster_start(edict_t *self)
 		self->item = FindItemByClassname(st.item);
 		if (!self->item)
 			gi.Com_PrintFmt("{}: bad item: {}\n", *self, st.item);
-	}
-
-	if (corpse_spawn)
-	{
-		Monster_SpawnCorpse(self);
-		return false;
 	}
 
 	// randomize what frame they start on

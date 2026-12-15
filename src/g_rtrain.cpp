@@ -270,7 +270,8 @@ THINK(rotate_train_find) (edict_t *self) -> void
 	else
 		self->rotate_speed = {};
 
-	self->moveinfo.speed = ent->speed;
+	if (ent->speed > 0.0f)
+		self->moveinfo.speed = ent->speed;
 
 	self->s.origin = ent->s.origin;
 	self->s.old_origin = self->s.origin;

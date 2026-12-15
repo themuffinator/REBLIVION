@@ -788,7 +788,7 @@ constexpr spawnflags_t SPAWNFLAG_ROTATING_ANIMATED = 64_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_ROTATING_ANIMATED_FAST = 128_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_ROTATING_ACCEL = 0x00010000_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_ROTATING_OBLIVION_TOUCH_PAIN = 2_spawnflag;
-constexpr spawnflags_t SPAWNFLAG_ROTATING_OBLIVION_LOOP = 4_spawnflag;
+constexpr spawnflags_t SPAWNFLAG_ROTATING_OBLIVION_LOOP = 32_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_ROTATING_OBLIVION_ANIMATED = 8_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_ROTATING_OBLIVION_ANIMATED_FAST = 16_spawnflag;
 
@@ -829,6 +829,17 @@ static bool rotating_has_accel(const edict_t *self)
 
 	if (rotating_is_oblivion_mode(self))
 		return self->accel > 0.f;
+
+	return self->spawnflags.has(SPAWNFLAG_ROTATING_ACCEL);
+}
+
+static bool rotating_has_decel(const edict_t *self)
+{
+	if (!self)
+		return false;
+
+	if (rotating_is_oblivion_mode(self))
+		return self->decel > 0.f;
 
 	return self->spawnflags.has(SPAWNFLAG_ROTATING_ACCEL);
 }
@@ -936,6 +947,10 @@ THINK(rotating_done) (edict_t *self) -> void
 		self->think = rotating_loop_wait;
 		self->nextthink = level.time + gtime_t::from_sec(self->wait);
 	}
+	else
+	{
+		self->touch = nullptr;
+	}
 }
 
 MOVEINFO_BLOCKED(rotating_blocked) (edict_t *self, edict_t *other) -> void
@@ -966,11 +981,15 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 		if (self->moveinfo.state == STATE_BOTTOM)
 		{
 			self->moveinfo.state = STATE_UP;
+			if (rotating_touch_pain_enabled(self))
+				self->touch = rotating_touch;
 			AngleMove_Calc(self, rotating_done);
 		}
 		else if (self->moveinfo.state == STATE_TOP)
 		{
 			self->moveinfo.state = STATE_DOWN;
+			if (rotating_touch_pain_enabled(self))
+				self->touch = rotating_touch;
 			AngleMove_Calc(self, rotating_done);
 		}
 
@@ -981,7 +1000,7 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 	{
 		self->s.sound = 0;
 
-		if (rotating_has_accel(self))
+		if (rotating_has_decel(self))
 			rotating_decel(self);
 		else
 		{
@@ -1092,6 +1111,11 @@ void SP_func_rotating(edict_t *ent)
 
 		if (ent->accel > 0.f && ent->decel <= 0.f)
 			ent->decel = ent->accel;
+		if (ent->style != 1)
+		{
+			ent->accel *= FRAME_TIME_S.seconds();
+			ent->decel *= FRAME_TIME_S.seconds();
+		}
 	}
 	else
 	{
@@ -2583,7 +2607,7 @@ void SP_func_train(edict_t *self)
 	else
 	{
 		if (!self->dmg)
-			self->dmg = 100;
+			self->dmg = 20;
 	}
 	self->solid = SOLID_BSP;
 	gi.setmodel(self, self->model);

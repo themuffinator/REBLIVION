@@ -359,7 +359,9 @@ void ChangeWeapon(edict_t *ent)
 
 	ent->client->weaponstate = WEAPON_ACTIVATING;
 	ent->client->ps.gunframe = 0;
-	ent->client->ps.gunindex = gi.modelindex(ent->client->pers.weapon->view_model);
+	int32_t gunindex = gi.modelindex(ent->client->pers.weapon->view_model);
+	ent->client->remote_view_saved_gunindex = gunindex;
+	ent->client->ps.gunindex = ent->client->remote_view_active ? 0 : gunindex;
 	ent->client->ps.gunskin = 0;
 	ent->client->weapon_sound = 0;
 
@@ -2154,7 +2156,6 @@ static void weapon_deatomizer_fire(edict_t *ent)
 	gi.sound(ent, CHAN_VOICE, gi.soundindex("deatom/dfire.wav"), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
 	PlayerNoise(ent, start, PNOISE_WEAPON);
 	G_RemoveAmmo(ent, ammo_required);
-	ent->client->ps.gunframe++;
 }
 
 void Weapon_Deatomizer(edict_t *ent)
@@ -2169,7 +2170,6 @@ static void weapon_dod_fire(edict_t *ent)
 {
 	vec3_t forward;
 
-	ent->client->ps.gunframe++;
 	AngleVectors(ent->s.angles, forward, nullptr, nullptr);
 	fire_dod(ent, ent->s.origin, forward);
 
@@ -2204,7 +2204,6 @@ static void Weapon_Plasma_Fire(edict_t *ent, int damage, int ammo_usage, int pla
 	gi.sound(ent, CHAN_VOICE, gi.soundindex(sound), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
 	PlayerNoise(ent, start, PNOISE_WEAPON);
 	G_RemoveAmmo(ent, ammo_usage);
-	ent->client->ps.gunframe++;
 }
 
 static void Weapon_PlasmaPistol_Fire(edict_t *ent)
@@ -2293,8 +2292,6 @@ static void weapon_detonation_pack_fire(edict_t *ent)
 		return;
 	}
 
-	ent->client->ps.gunframe++;
-
 	int damage = is_quad ? 800 : 400;
 	float damage_radius = is_quad ? 600.f : 300.f;
 
@@ -2309,7 +2306,7 @@ static void weapon_detonation_pack_fire(edict_t *ent)
 
 void Weapon_DetonationPack(edict_t *ent)
 {
-	constexpr int pause_frames[] = { 16, 21, 0 };
+	constexpr int pause_frames[] = { 16, 21, 30, 0 };
 	constexpr int fire_frames[] = { 10, 14, 0 };
 
 	Weapon_Generic(ent, 4, 14, 34, 39, pause_frames, fire_frames, weapon_detonation_pack_fire);
@@ -2317,8 +2314,6 @@ void Weapon_DetonationPack(edict_t *ent)
 
 static void weapon_remote_detonator_fire(edict_t *ent)
 {
-	ent->client->ps.gunframe++;
-
 	for (uint32_t i = 0; i < globals.num_edicts; i++)
 	{
 		edict_t *check = &g_edicts[i];

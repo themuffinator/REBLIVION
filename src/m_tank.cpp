@@ -1092,6 +1092,7 @@ void SP_monster_tank(edict_t *self)
 
 	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
 	{
+		self->s.skinnum |= 1;
 		self->health = -1;
 		self->deadflag = true;
 		self->takedamage = true;

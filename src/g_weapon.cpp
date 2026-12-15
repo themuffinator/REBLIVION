@@ -500,7 +500,7 @@ void fire_plasma_bolt(edict_t *self, const vec3_t &start, const vec3_t &dir, int
 	bolt->flags |= FL_DODGE;
 	bolt->solid = SOLID_BBOX;
 	bolt->s.effects = EF_TRACKER | EF_COLOR_SHELL | EF_BLASTER;
-	bolt->s.renderfx |= RF_WEAPONMODEL | RF_FULLBRIGHT | RF_DEPTHHACK;
+	bolt->s.renderfx |= RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE;
 	bolt->s.modelindex = gi.modelindex(plasma_type ? "models/objects/plasma/tris.md2" : "models/objects/pistolplasma/tris.md2");
 	bolt->s.sound = gi.soundindex("misc/lasfly.wav");
 	bolt->owner = self;
@@ -848,7 +848,7 @@ THINK(obliterator_projectile_think) (edict_t *self) -> void
 	self->s.angles = vectoangles(self->movedir);
 	self->nextthink = level.time + 200_ms;
 
-	if ((level.time - self->timestamp) > 5_sec)
+	if ((level.time - self->timestamp) > 60_sec)
 		self->think = G_FreeEdict;
 }
 
@@ -1456,7 +1456,7 @@ void detpack_detonate(edict_t *self)
 
 TOUCH(detpack_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
 {
-	if (other == self->owner || self->groundentity)
+	if (other == self->owner || self->enemy)
 		return;
 
 	if (tr.surface && (tr.surface->flags & SURF_SKY))
@@ -1610,7 +1610,7 @@ void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir)
 	dod->dmg_radius = 64.0f;
 	dod->classname = "dod";
 
-	gi.sound(self, CHAN_WEAPON, gi.soundindex("dod/DoD.wav"), 1, ATTN_NORM, 0);
+	gi.sound(self, CHAN_VOICE, gi.soundindex("dod/DoD.wav"), 1, ATTN_NORM, 0);
 	gi.linkentity(dod);
 
 	if (self->client)
@@ -1826,11 +1826,11 @@ edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &a
 	mine->s.old_origin = start;
 	mine->s.angles = angles;
 	mine->velocity = aimdir * speed;
-	mine->velocity += up * (200.0f + crandom() * 20.0f);
-	mine->velocity += right * (crandom() * 20.0f);
+	mine->velocity += up * (200.0f + crandom() * 10.0f);
+	mine->velocity += right * (crandom() * 10.0f);
 	mine->avelocity = { 300.f, 300.f, 300.f };
 	mine->movetype = MOVETYPE_TOSS;
-	mine->clipmask = MASK_SHOT;
+	mine->clipmask = MASK_PLAYERSOLID;
 	if (self->client && !G_ShouldPlayersCollide(true))
 		mine->clipmask &= ~CONTENTS_PLAYER;
 	mine->solid = SOLID_BBOX;
@@ -1841,7 +1841,7 @@ edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &a
 	mine->owner = self;
 	mine->touch = proximity_mine_touch;
 	mine->think = proximity_mine_think;
-	mine->nextthink = level.time + 100_ms;
+	mine->nextthink = 0_ms;
 	mine->classname = "mine";
 	mine->takedamage = true;
 	mine->die = proximity_mine_die;

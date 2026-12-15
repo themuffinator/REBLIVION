@@ -89,12 +89,16 @@ THINK(ScreenFader_Update) (edict_t *self) -> void
 	self->nextthink = level.time + FRAME_TIME_S;
 }
 
-static void ScreenFader_Begin(edict_t *self)
+THINK(ScreenFader_Begin) (edict_t *self) -> void
 {
 	ScreenFader_RemoveActive(self);
 
 	if (self->wait <= 0.0f)
-		self->wait = FRAME_TIME_S.seconds();
+	{
+		ScreenFader_AddActive(self);
+		ScreenFader_Finish(self);
+		return;
+	}
 
 	self->timestamp = level.time;
 	self->count = SCREENFADER_STATE_ACTIVE;
@@ -143,6 +147,23 @@ USE(misc_screenfader_use) (edict_t *self, edict_t *other, edict_t *activator) ->
 void G_ScreenFade_Reset()
 {
 	screenfader_active_list = nullptr;
+}
+
+void G_ScreenFade_RebuildActive()
+{
+	screenfader_active_list = nullptr;
+
+	for (uint32_t i = 1; i < globals.num_edicts; i++)
+	{
+		edict_t *ent = &g_edicts[i];
+
+		if (!ent->inuse || !ent->classname || Q_strcasecmp(ent->classname, "misc_screenfader") != 0)
+			continue;
+
+		ent->chain = nullptr;
+		if (ent->count == SCREENFADER_STATE_ACTIVE || ent->count == SCREENFADER_STATE_HOLD)
+			ScreenFader_AddActive(ent);
+	}
 }
 
 void G_ScreenFade_AddBlend(edict_t *ent)
@@ -210,8 +231,6 @@ void SP_misc_screenfader(edict_t *self)
 
 	if (self->count > 0)
 		self->wait = (float) self->count;
-	if (self->wait <= 0.0f)
-		self->wait = 1.0f;
 	self->random = max(self->random, 0.0f);
 
 	self->movetype = MOVETYPE_NONE;

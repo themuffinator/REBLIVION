@@ -895,6 +895,27 @@ void SP_monster_infantry(edict_t *self)
 	self->gib_health = -65;
 	self->mass = 200;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		float r = frandom();
+
+		if (r < 0.33f)
+			self->s.frame = 144;
+		else if (r < 0.66f)
+			self->s.frame = 169;
+		else
+			self->s.frame = 178;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = infantry_pain;
 	self->die = infantry_die;
 

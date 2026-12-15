@@ -2606,6 +2606,7 @@ void ReadLevelJson(const char *jsonString)
 	cached_modelindex::reset_all();
 	cached_imageindex::reset_all();
 
+	G_ScreenFade_RebuildActive();
 	G_LoadShadowLights();
 }
 

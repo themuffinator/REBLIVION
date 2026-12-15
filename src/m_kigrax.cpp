@@ -33,10 +33,10 @@ namespace
 	};
 
 	constexpr float MODEL_SCALE = 1.0f;
-	constexpr float KIGRAX_STAND_SELECT_CHANCE = 1.0f / 3.0f;
+	constexpr float KIGRAX_STAND_SELECT_CHANCE = 0.3f;
 	constexpr float KIGRAX_SEARCH_SOUND_CHANCE = 0.5f;
 	constexpr float KIGRAX_MELEE_SKIP_CHANCE = 0.1f;
-	constexpr float KIGRAX_MELEE_PRIMARY_CHANCE = 0.9f;
+	constexpr float KIGRAX_MELEE_PRIMARY_CHANCE = 0.7f;
 	constexpr gtime_t KIGRAX_PAIN_COOLDOWN = 3_sec;
 	constexpr int KIGRAX_YAW_SPEED = 20;
 	constexpr int KIGRAX_MELEE_KICK = 100;
@@ -372,13 +372,13 @@ MONSTERINFO_MELEE(kigrax_melee) (edict_t *self) -> void
 static void kigrax_strike1(edict_t *self)
 {
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
-	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(10, 15), KIGRAX_MELEE_KICK);
+	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(10, 16), KIGRAX_MELEE_KICK);
 }
 
 static void kigrax_strike2(edict_t *self)
 {
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
-	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(20, 39), KIGRAX_MELEE_KICK);
+	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(20, 40), KIGRAX_MELEE_KICK);
 }
 
 static void kigrax_fire_plasma(edict_t *self)
@@ -396,7 +396,7 @@ static void kigrax_fire_plasma(edict_t *self)
 	vec3_t dir = target - start;
 
 	fire_plasma_bolt(self, start, dir, KIGRAX_PLASMA_DAMAGE, KIGRAX_PLASMA_SPEED, 1);
-	monster_muzzleflash(self, start, KIGRAX_PLASMA_FLASH);
+	monster_muzzleflash(self, start, MZ2_TANK_BLASTER_1);
 }
 
 PAIN(kigrax_pain) (edict_t *self, edict_t *other, float kick, int damage, const mod_t &mod) -> void
@@ -424,7 +424,6 @@ static void kigrax_dead(edict_t *self)
 	self->maxs = { 16, 16, 0 };
 	self->movetype = MOVETYPE_TOSS;
 	self->svflags |= SVF_DEADMONSTER;
-	self->nextthink = 0_ms;
 	gi.linkentity(self);
 }
 
@@ -438,12 +437,6 @@ DIE(kigrax_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) inflictor;
 	(void) attacker;
 	(void) point;
-
-	if (mod.id == MOD_DISINTEGRATOR)
-	{
-		BecomeExplosion1(self);
-		return;
-	}
 
 	if (M_CheckGib(self, mod))
 	{

@@ -604,8 +604,10 @@ void SP_trigger_push(edict_t *self)
 		windsound.assign("misc/windfly.wav");
 	self->touch = trigger_push_touch;
 
+	const bool oblivion_start_off = self->targetname && self->spawnflags.has(SPAWNFLAG_PUSH_PLUS);
+
 	// RAFAEL
-	if (self->spawnflags.has(SPAWNFLAG_PUSH_PLUS))
+	if (self->spawnflags.has(SPAWNFLAG_PUSH_PLUS) && !oblivion_start_off)
 	{
 		if (!self->wait)
 			self->wait = 10;
@@ -623,7 +625,7 @@ void SP_trigger_push(edict_t *self)
 	if (self->targetname) // toggleable
 	{
 		self->use = trigger_push_use;
-		if (self->spawnflags.has(SPAWNFLAG_PUSH_START_OFF))
+		if (self->spawnflags.has(SPAWNFLAG_PUSH_START_OFF) || oblivion_start_off)
 			self->solid = SOLID_NOT;
 	}
 	else if (self->spawnflags.has(SPAWNFLAG_PUSH_START_OFF))

@@ -1871,6 +1871,33 @@ void SP_monster_soldier_x(edict_t *self)
 
 	self->mass = 100;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		float r = frandom();
+
+		if (r < 0.15f)
+			self->s.frame = 307;
+		else if (r < 0.30f)
+			self->s.frame = 342;
+		else if (r < 0.50f)
+			self->s.frame = 387;
+		else if (r < 0.65f)
+			self->s.frame = 440;
+		else if (r < 0.80f)
+			self->s.frame = 464;
+		else
+			self->s.frame = 474;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -24 };
+		self->maxs = { 16, 16, -8 };
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = soldier_pain;
 	self->die = soldier_die;
 
@@ -1916,6 +1943,11 @@ void SP_monster_soldier_light(edict_t *self)
 		return;
 	}
 
+	self->s.skinnum = 0;
+	self->count = 0;
+	self->health = self->max_health = 20 * st.health_multiplier;
+	self->gib_health = -30;
+
 	SP_monster_soldier_x(self);
 
 	sound_pain_light.assign("soldier/solpain2.wav");
@@ -1923,11 +1955,6 @@ void SP_monster_soldier_light(edict_t *self)
 	gi.modelindex("models/objects/laser/tris.md2");
 	gi.soundindex("misc/lasfly.wav");
 	gi.soundindex("soldier/solatck2.wav");
-
-	self->s.skinnum = 0;
-	self->count = self->s.skinnum;
-	self->health = self->max_health = 20 * st.health_multiplier;
-	self->gib_health = -30;
 
 	// PMM - blindfire
 	self->monsterinfo.blindfire = true;
@@ -1948,10 +1975,13 @@ void SP_monster_soldier(edict_t *self)
 	sound_death.assign("soldier/soldeth1.wav");
 	gi.soundindex("soldier/solatck1.wav");
 
-	self->s.skinnum = 2;
-	self->count = self->s.skinnum;
-	self->health = self->max_health = 30 * st.health_multiplier;
-	self->gib_health = -30;
+	self->s.skinnum |= 2;
+	self->count = 2;
+	if (!self->deadflag)
+	{
+		self->health = self->max_health = 30 * st.health_multiplier;
+		self->gib_health = -30;
+	}
 }
 
 /*QUAKED monster_soldier_ss (1 .5 0) (-16 -16 -24) (16 16 32) Ambush Trigger_Spawn Sight Corpse
@@ -1969,10 +1999,13 @@ void SP_monster_soldier_ss(edict_t *self)
 	sound_death_ss.assign("soldier/soldeth3.wav");
 	gi.soundindex("soldier/solatck3.wav");
 
-	self->s.skinnum = 4;
-	self->count = self->s.skinnum;
-	self->health = self->max_health = 40 * st.health_multiplier;
-	self->gib_health = -30;
+	self->s.skinnum |= 4;
+	self->count = 4;
+	if (!self->deadflag)
+	{
+		self->health = self->max_health = 40 * st.health_multiplier;
+		self->gib_health = -30;
+	}
 }
 
 /*QUAKED monster_soldier_deatom (1 .5 0) (-16 -16 -24) (16 16 32) Ambush Trigger_Spawn Sight Corpse
@@ -1992,10 +2025,13 @@ void SP_monster_soldier_deatom(edict_t *self)
 	sound_death_ss.assign("soldier/soldeth3.wav");
 	gi.soundindex("soldier/solatck3.wav");
 
-	self->s.skinnum = 6;
+	self->s.skinnum |= 6;
 	self->count = 4;
-	self->health = self->max_health = 40 * st.health_multiplier;
-	self->gib_health = -30;
+	if (!self->deadflag)
+	{
+		self->health = self->max_health = 40 * st.health_multiplier;
+		self->gib_health = -30;
+	}
 }
 
 //

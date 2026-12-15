@@ -194,6 +194,10 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 		case MOD_BFG_BLAST:
 			base = "$g_mod_self_bfg_blast";
 			break;
+		case MOD_TARGET_LASER:
+		case MOD_MINE_SPLASH:
+			base = "{} has a short memory.\n";
+			break;
 		// RAFAEL 03-MAY-98
 		case MOD_TRAP:
 			base = "$g_mod_self_trap";
@@ -289,6 +293,11 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 		case MOD_TARGET_LASER:
 			if (inflictor && inflictor->classname && !strcmp(inflictor->classname, "mine laser"))
 				base = "{} found that mine {} had misplaced.\n";
+			else
+				base = "$g_mod_kill_generic";
+			break;
+		case MOD_MINE_SPLASH:
+			base = "{} found that mine {} had misplaced.\n";
 			break;
 		// RAFAEL 14-APR-98
 		case MOD_RIPPER:
@@ -363,10 +372,10 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 			base = "$g_mod_kill_grapple";
 			break;
 		case MOD_PLASMA_PISTOL:
-			base = "{} was burned down by {}'s plasma pistol.\n";
+			base = "{} was pistol-whipped by {}.\n";
 			break;
 		case MOD_PLASMA_RIFLE:
-			base = "{} was vaporized by {}'s plasma rifle.\n";
+			base = "{} was smeared by {}'s hot sticky plasma.\n";
 			break;
 		case MOD_DETPACK:
 			base = "{} stepped on {}'s dog sh... er.. detonation pack.\n";
@@ -594,6 +603,11 @@ void G_DeatomizerTeleportEffect(const vec3_t &origin)
 
 void G_DeatomizeEntity(edict_t *self, entity_event_t event)
 {
+	gi.WriteByte(svc_muzzleflash);
+	gi.WriteEntity(self);
+	gi.WriteByte(MZ_LOGOUT | MZ_SILENCED);
+	gi.multicast(self->s.origin, MULTICAST_PVS, false);
+
 	G_DeatomizerTeleportEffect(self->s.origin);
 
 	self->velocity = {};
@@ -3461,8 +3475,6 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 			else
 				client->ps.pmove.pm_type = PM_NOCLIP;
 		}
-		else if (client->remote_view_active)
-			client->ps.pmove.pm_type = PM_FREEZE;
 		else if (ent->s.modelindex != MODELINDEX_PLAYER)
 			client->ps.pmove.pm_type = PM_GIB;
 		else if (ent->deadflag)
