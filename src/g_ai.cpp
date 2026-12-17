@@ -24,8 +24,12 @@ constexpr float ACTOR_FOLLOW_STOP_DISTANCE = 96.0f;
 constexpr float ACTOR_FOLLOW_WALK_DISTANCE = 128.0f;
 constexpr float ACTOR_FOLLOW_RUN_DISTANCE = 320.0f;
 constexpr float ACTOR_FOLLOW_FRONT_STOP_DISTANCE = 160.0f;
+constexpr float ACTOR_FOLLOW_LEASH_DISTANCE = 512.0f;
 constexpr float ACTOR_PLAYER_PROTECT_RANGE = 640.0f;
 constexpr float ACTOR_SELF_DEFENSE_RANGE = 224.0f;
+constexpr float ACTOR_COMBAT_MIN_RANGE = 136.0f;
+constexpr float ACTOR_COMBAT_ADVANCE_RANGE = 480.0f;
+constexpr float ACTOR_PLAYER_FIRELINE_DISTANCE = 176.0f;
 constexpr float ACTOR_WITHDRAW_PLAYER_DISTANCE = 192.0f;
 constexpr float ACTOR_WITHDRAW_HEALTH_FRACTION = 0.35f;
 constexpr float ACTOR_ESCORT_SWITCH_SCORE = 192.0f;
@@ -91,41 +95,169 @@ bool Actor_IsFriendlyEntity(const edict_t *ent)
         (ent->monsterinfo.aiflags & AI_GOOD_GUY);
 }
 
-bool Actor_HasClearShot(edict_t *self, const vec3_t &start, const vec3_t &target)
+static bool Actor_RayIntersectsBox(const vec3_t &origin, const vec3_t &dir, float t_min, float t_max, const vec3_t &bmin, const vec3_t &bmax)
 {
-    if (!self || !self->inuse || !self->enemy || !self->enemy->inuse)
-        return false;
+    for (int i = 0; i < 3; i++)
+    {
+        if (fabsf(dir[i]) < 1e-6f)
+        {
+            if (origin[i] < bmin[i] || origin[i] > bmax[i])
+                return false;
+        }
+        else
+        {
+            float inv = 1.0f / dir[i];
+            float t1 = (bmin[i] - origin[i]) * inv;
+            float t2 = (bmax[i] - origin[i]) * inv;
+            if (t1 > t2)
+                std::swap(t1, t2);
+            t_min = max(t_min, t1);
+            t_max = min(t_max, t2);
+            if (t_min > t_max)
+                return false;
+        }
+    }
 
-    if ((self->monsterinfo.aiflags & AI_GOOD_GUY) && Actor_IsFriendlyEntity(self->enemy))
-        return false;
+    return t_max >= t_min;
+}
+
+actor_shot_status_t Actor_EvaluateShot(edict_t *self, const vec3_t &start, const vec3_t &target, edict_t **blocker_out)
+{
+    if (blocker_out)
+        *blocker_out = nullptr;
+
+    if (!self || !self->inuse)
+        return actor_shot_status_t::BLOCKED_WORLD;
+
+    if (self->enemy)
+    {
+        if (!self->enemy->inuse)
+            return actor_shot_status_t::BLOCKED_WORLD;
+
+        if ((self->monsterinfo.aiflags & AI_GOOD_GUY) && Actor_IsFriendlyEntity(self->enemy))
+        {
+            if (blocker_out)
+                *blocker_out = self->enemy;
+            return actor_shot_status_t::BLOCKED_FRIENDLY;
+        }
+    }
 
     constexpr contents_t shot_mask = MASK_PROJECTILE & ~CONTENTS_DEADMONSTER;
+
+    // 1. Verify origin -> muzzle projection is unobstructed (matches fire_lead's initial pierce_trace).
+    trace_t muzzle_tr = gi.traceline(self->s.origin, start, self, shot_mask);
+    if (muzzle_tr.startsolid || muzzle_tr.allsolid)
+    {
+        if (muzzle_tr.ent && Actor_IsFriendlyEntity(muzzle_tr.ent))
+        {
+            if (blocker_out)
+                *blocker_out = muzzle_tr.ent;
+            return actor_shot_status_t::BLOCKED_FRIENDLY;
+        }
+        return actor_shot_status_t::BLOCKED_WORLD;
+    }
+
+    if (muzzle_tr.fraction < 1.0f && muzzle_tr.ent != self->enemy)
+    {
+        if (Actor_IsFriendlyEntity(muzzle_tr.ent))
+        {
+            if (blocker_out)
+                *blocker_out = muzzle_tr.ent;
+            return actor_shot_status_t::BLOCKED_FRIENDLY;
+        }
+        if (self->enemy && !Actor_IsHostileMonster(muzzle_tr.ent))
+            return actor_shot_status_t::BLOCKED_WORLD;
+    }
+
+    // 2. Verify center ray from muzzle to target.
     trace_t tr = gi.traceline(start, target, self, shot_mask);
     if (tr.startsolid || tr.allsolid)
-        return false;
+    {
+        if (tr.ent && Actor_IsFriendlyEntity(tr.ent))
+        {
+            if (blocker_out)
+                *blocker_out = tr.ent;
+            return actor_shot_status_t::BLOCKED_FRIENDLY;
+        }
+        return actor_shot_status_t::BLOCKED_WORLD;
+    }
 
     if (tr.fraction < 1.0f && tr.ent != self->enemy)
     {
         if (Actor_IsFriendlyEntity(tr.ent))
-            return false;
-        if (!Actor_IsHostileMonster(tr.ent))
-            return false;
+        {
+            if (blocker_out)
+                *blocker_out = tr.ent;
+            return actor_shot_status_t::BLOCKED_FRIENDLY;
+        }
+        if (self->enemy && !Actor_IsHostileMonster(tr.ent))
+            return actor_shot_status_t::BLOCKED_WORLD;
     }
 
+    // 3. Enforce strict friendly-fire corridor (physics hull sweep + full bullet spread cone
+    //    including overshoot behind target) against all players and fellow misc_actors.
     if (self->monsterinfo.aiflags & AI_GOOD_GUY)
     {
-        vec3_t shot_dir = target - start;
-        if (shot_dir.lengthSquared() > 1.0f)
+        vec3_t shot_vec = target - start;
+        float enemy_dist = shot_vec.length();
+        if (enemy_dist > 1.0f)
         {
             constexpr vec3_t safe_mins { -8.0f, -8.0f, -8.0f };
             constexpr vec3_t safe_maxs { 8.0f, 8.0f, 8.0f };
             trace_t safe_tr = gi.trace(start, safe_mins, safe_maxs, target, self, CONTENTS_PLAYER | CONTENTS_MONSTER);
             if (safe_tr.ent && safe_tr.ent != self->enemy && Actor_IsFriendlyEntity(safe_tr.ent))
-                return false;
+            {
+                if (blocker_out)
+                    *blocker_out = safe_tr.ent;
+                return actor_shot_status_t::BLOCKED_FRIENDLY;
+            }
+
+            vec3_t ray_dir = shot_vec / enemy_dist;
+            float check_dist = self->enemy ? (enemy_dist + 64.0f) : enemy_dist;
+
+            for (uint32_t i = 1; i < globals.num_edicts; i++)
+            {
+                edict_t *ent = &g_edicts[i];
+                if (ent == self || ent == self->enemy || !Actor_IsFriendlyEntity(ent))
+                    continue;
+
+                vec3_t center = (ent->absmin + ent->absmax) * 0.5f;
+                float proj = (center - start).dot(ray_dir);
+                if (proj < -24.0f || proj > check_dist + 24.0f)
+                    continue;
+
+                float spread_dist = clamp(proj, 0.0f, check_dist);
+                float h_pad = 10.0f + spread_dist * (static_cast<float>(DEFAULT_BULLET_HSPREAD) / 8192.0f);
+                float v_pad = 8.0f + spread_dist * (static_cast<float>(DEFAULT_BULLET_VSPREAD) / 8192.0f);
+                vec3_t pad { h_pad, h_pad, v_pad };
+
+                if (!Actor_RayIntersectsBox(start, ray_dir, -16.0f, check_dist, ent->absmin - pad, ent->absmax + pad))
+                    continue;
+
+                // If the friendly is behind our enemy, ignore them only if solid world cover shields them.
+                if (self->enemy && proj > enemy_dist)
+                {
+                    trace_t behind_tr = gi.traceline(target, center, self->enemy, MASK_SOLID);
+                    if (behind_tr.fraction < 1.0f)
+                        continue;
+                }
+
+                if (blocker_out)
+                    *blocker_out = ent;
+                return actor_shot_status_t::BLOCKED_FRIENDLY;
+            }
         }
     }
 
-    return true;
+    return actor_shot_status_t::CLEAR;
+}
+
+bool Actor_HasClearShot(edict_t *self, const vec3_t &start, const vec3_t &target)
+{
+    if (!self || !self->inuse || !self->enemy || !self->enemy->inuse)
+        return false;
+
+    return Actor_EvaluateShot(self, start, target) == actor_shot_status_t::CLEAR;
 }
 
 static bool Actor_PlayerUnderPressure(const edict_t *player)
@@ -298,6 +430,26 @@ static edict_t *Actor_SelectFollowGoal(edict_t *self, edict_t *escort)
     return Actor_PickEscortBreadcrumb(self, escort);
 }
 
+static bool Actor_IsInPlayerFireLine(const edict_t *self, const edict_t *escort)
+{
+    if (!self || !Actor_IsValidEscortTarget(escort) || !escort->client)
+        return false;
+
+    vec3_t eye = escort->s.origin + vec3_t { 0.0f, 0.0f, (float) escort->viewheight };
+    vec3_t forward;
+    AngleVectors(escort->client->v_angle, forward, nullptr, nullptr);
+
+    vec3_t center = (self->absmin + self->absmax) * 0.5f;
+    vec3_t rel = center - eye;
+    float along = rel.dot(forward);
+    if (along <= 0.0f || along > ACTOR_PLAYER_FIRELINE_DISTANCE)
+        return false;
+
+    vec3_t closest = eye + (forward * along);
+    float lateral_sq = (center - closest).lengthSquared();
+    return lateral_sq <= 38.0f * 38.0f;
+}
+
 static bool Actor_BuildYieldGoal(edict_t *self, edict_t *escort, vec3_t &goal)
 {
     vec3_t angles = {};
@@ -307,7 +459,11 @@ static bool Actor_BuildYieldGoal(edict_t *self, edict_t *escort, vec3_t &goal)
     if (!Actor_IsCompanion(self) || !Actor_IsValidEscortTarget(escort) || !visible(self, escort))
         return false;
 
-    if (escort->velocity.lengthSquared() >= ACTOR_YIELD_SPEED * ACTOR_YIELD_SPEED)
+    bool blocking_fireline =
+        Actor_IsInPlayerFireLine(self, escort) &&
+        (self->enemy != nullptr || Actor_PlayerUnderPressure(escort) || escort->show_hostile >= level.time);
+
+    if (!blocking_fireline && escort->velocity.lengthSquared() >= ACTOR_YIELD_SPEED * ACTOR_YIELD_SPEED)
         angles[YAW] = vectoyaw(escort->velocity);
     else if (escort->client)
         angles = escort->client->v_angle;
@@ -320,7 +476,8 @@ static bool Actor_BuildYieldGoal(edict_t *self, edict_t *escort, vec3_t &goal)
 
     vec3_t to_actor = self->s.origin - escort->s.origin;
     float forward_offset = to_actor.dot(forward);
-    if (forward_offset < -24.0f || forward_offset > ACTOR_YIELD_DISTANCE)
+    float max_yield_dist = blocking_fireline ? ACTOR_PLAYER_FIRELINE_DISTANCE : ACTOR_YIELD_DISTANCE;
+    if (forward_offset < -24.0f || forward_offset > max_yield_dist)
         return false;
 
     // Only yield if we are actually near the escort's forward lane.
@@ -334,7 +491,9 @@ static bool Actor_BuildYieldGoal(edict_t *self, edict_t *escort, vec3_t &goal)
 
     for (int32_t side : { prefer_side, -prefer_side })
     {
-        vec3_t candidate = escort->s.origin + (right * (side * ACTOR_YIELD_SIDE_DISTANCE)) - (forward * ACTOR_YIELD_BACKSTEP);
+        vec3_t candidate = blocking_fireline
+            ? (self->s.origin + (right * (side * ACTOR_YIELD_SIDE_DISTANCE)))
+            : (escort->s.origin + (right * (side * ACTOR_YIELD_SIDE_DISTANCE)) - (forward * ACTOR_YIELD_BACKSTEP));
         candidate[2] = self->s.origin[2];
 
         trace_t tr = gi.trace(self->s.origin, self->mins, self->maxs, candidate, self, MASK_MONSTERSOLID);
@@ -749,6 +908,193 @@ static void Actor_EngageEnemy(edict_t *self)
         self->monsterinfo.attack_finished = level.time + random_time(1_sec);
 }
 
+static vec3_t Actor_EstimateEnemyAimPoint(const edict_t *enemy)
+{
+    vec3_t target = enemy->s.origin;
+    if (enemy->health > 0)
+    {
+        float aim_z = enemy->viewheight > 0
+            ? (enemy->viewheight * 0.7f)
+            : ((enemy->mins[2] + enemy->maxs[2]) * 0.5f);
+        target[2] += aim_z;
+    }
+    else
+    {
+        target = enemy->absmin;
+        target[2] += (enemy->size[2] * 0.5f) + 1.0f;
+    }
+    return target;
+}
+
+bool Actor_ChooseFlankDirection(edict_t *self, const vec3_t &target, const edict_t *blocker)
+{
+    if (!self || !self->inuse || (self->monsterinfo.aiflags & AI_STAND_GROUND))
+        return false;
+
+    vec3_t to_target = target - self->s.origin;
+    to_target[2] = 0.0f;
+    if (to_target.lengthSquared() < 16.0f)
+        return false;
+
+    float enemy_dir_yaw = vectoyaw(to_target);
+    float best_score = -1e9f;
+    bool best_lefty = self->monsterinfo.lefty;
+    bool found_any = false;
+    edict_t *escort = Actor_IsValidEscortTarget(self->target_ent) ? self->target_ent : nullptr;
+
+    for (bool try_lefty : { true, false })
+    {
+        float side_yaw = anglemod(enemy_dir_yaw + (try_lefty ? 90.0f : -90.0f));
+        if (!Actor_StepProbeSafe(self, side_yaw, 36.0f, nullptr))
+            continue;
+
+        found_any = true;
+        float score = (try_lefty == self->monsterinfo.lefty) ? 25.0f : 0.0f;
+
+        vec3_t side_dir;
+        AngleVectors(vec3_t { 0.0f, side_yaw, 0.0f }, side_dir, nullptr, nullptr);
+
+        if (blocker && blocker->inuse)
+        {
+            vec3_t to_blocker = blocker->s.origin - self->s.origin;
+            to_blocker[2] = 0.0f;
+            float side_dot = to_blocker.dot(side_dir);
+            score += (side_dot <= 0.0f) ? 160.0f : -120.0f;
+        }
+
+        for (float probe_step : { 48.0f, 80.0f })
+        {
+            if (!Actor_StepProbeSafe(self, side_yaw, probe_step, nullptr))
+                break;
+
+            vec3_t saved_origin = self->s.origin;
+            vec3_t saved_absmin = self->absmin;
+            vec3_t saved_absmax = self->absmax;
+            vec3_t offset = side_dir * probe_step;
+
+            self->s.origin += offset;
+            self->absmin += offset;
+            self->absmax += offset;
+
+            vec3_t test_start = self->s.origin + vec3_t { 0.0f, 0.0f, (float) self->viewheight };
+            actor_shot_status_t test_status = Actor_EvaluateShot(self, test_start, target);
+            bool in_player_line = escort && Actor_IsInPlayerFireLine(self, escort);
+
+            self->s.origin = saved_origin;
+            self->absmin = saved_absmin;
+            self->absmax = saved_absmax;
+
+            if (test_status == actor_shot_status_t::CLEAR)
+                score += (probe_step <= 50.0f) ? 450.0f : 280.0f;
+            else if (test_status == actor_shot_status_t::BLOCKED_FRIENDLY)
+                score -= 180.0f;
+
+            if (in_player_line)
+                score -= 220.0f;
+        }
+
+        if (score > best_score)
+        {
+            best_score = score;
+            best_lefty = try_lefty;
+        }
+    }
+
+    if (!found_any)
+        return false;
+
+    self->monsterinfo.lefty = best_lefty;
+    return true;
+}
+
+static bool Actor_CheckFriendlyAhead(edict_t *self, float yaw, float check_dist)
+{
+    vec3_t forward;
+    AngleVectors(vec3_t { 0.0f, yaw, 0.0f }, forward, nullptr, nullptr);
+    vec3_t end = self->s.origin + (forward * check_dist);
+    trace_t tr = gi.trace(self->s.origin, self->mins, self->maxs, end, self, CONTENTS_PLAYER | CONTENTS_MONSTER);
+    return tr.fraction < 1.0f && tr.ent && tr.ent != self->enemy && Actor_IsFriendlyEntity(tr.ent);
+}
+
+static bool Actor_TryBackpedal(edict_t *self, float dist)
+{
+    if (!self || !self->enemy || (self->monsterinfo.aiflags & AI_STAND_GROUND))
+        return false;
+
+    vec3_t to_enemy = self->enemy->s.origin - self->s.origin;
+    to_enemy[2] = 0.0f;
+    if (to_enemy.lengthSquared() < 1.0f)
+        return false;
+
+    float face_yaw = vectoyaw(to_enemy);
+    float away_yaw = anglemod(face_yaw + 180.0f);
+    float step_dist = min(dist, 16.0f);
+
+    self->ideal_yaw = face_yaw;
+    if (!(self->monsterinfo.aiflags & AI_MANUAL_STEERING))
+        M_ChangeYaw(self);
+
+    float prefer_sign = self->monsterinfo.lefty ? 1.0f : -1.0f;
+    for (float offset : { 0.0f, 35.0f * prefer_sign, -35.0f * prefer_sign })
+    {
+        float retreat_yaw = anglemod(away_yaw + offset);
+        if (Actor_StepProbeSafe(self, retreat_yaw, max(step_dist + 16.0f, 32.0f), nullptr) &&
+            !Actor_CheckFriendlyAhead(self, retreat_yaw, 40.0f))
+        {
+            if (M_walkmove(self, retreat_yaw, step_dist))
+                return true;
+        }
+    }
+
+    return false;
+}
+
+static bool Actor_IsUrgentThreat(edict_t *self, edict_t *escort, edict_t *threat)
+{
+    if (!Actor_IsHostileMonster(threat))
+        return false;
+
+    if (escort && threat->enemy == escort &&
+        (threat->s.origin - escort->s.origin).length() <= ACTOR_PLAYER_PROTECT_RANGE)
+    {
+        return true;
+    }
+
+    float self_dist = (threat->s.origin - self->s.origin).length();
+    if (self_dist <= ACTOR_SELF_DEFENSE_RANGE && visible(self, threat))
+        return true;
+
+    if (threat->enemy == self && self_dist <= ACTOR_PLAYER_PROTECT_RANGE * 0.6f && visible(self, threat))
+        return true;
+
+    return false;
+}
+
+static bool Actor_ShouldPrioritizeFollow(edict_t *self, edict_t *escort, edict_t *threat)
+{
+    if (!Actor_IsCompanion(self) || !(self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE))
+        return false;
+
+    if (!Actor_IsValidEscortTarget(escort))
+        return false;
+
+    float escort_dist = (escort->s.origin - self->s.origin).length();
+    bool escort_vis = visible(self, escort);
+
+    // Prioritize rejoining the escort over passive/distant fights when separated.
+    bool escort_lost_or_far =
+        escort_dist > ACTOR_FOLLOW_LEASH_DISTANCE ||
+        (!escort_vis && escort_dist > ACTOR_FOLLOW_RUN_DISTANCE);
+
+    if (!escort_lost_or_far)
+        return false;
+
+    if (threat && Actor_IsUrgentThreat(self, escort, threat))
+        return false;
+
+    return true;
+}
+
 static float Actor_ScoreThreatTarget(edict_t *self, edict_t *escort, edict_t *ent, float max_dist)
 {
     if (!Actor_IsHostileMonster(ent))
@@ -780,23 +1126,31 @@ static float Actor_ScoreThreatTarget(edict_t *self, edict_t *escort, edict_t *en
     score += max(0.0f, ACTOR_PATH_COMBAT_RANGE - dist);
 
     if (current_enemy)
-        score += self_visible ? 550.0f : 200.0f;
+        score += self_visible ? 450.0f : 150.0f;
     if (self_enemy)
         score += 900.0f;
     if (hostile_engaged)
         score += 350.0f;
     if (close_visible)
         score += 400.0f;
+    if (ent->max_health > 0 && ent->health < ent->max_health * 0.5f)
+        score += 150.0f;
 
     if (self_visible)
     {
         vec3_t start = self->s.origin + vec3_t { 0.0f, 0.0f, (float) self->viewheight };
-        vec3_t target = ent->s.origin + vec3_t { 0.0f, 0.0f, ent->viewheight > 0 ? ent->viewheight * 0.7f : 0.0f };
+        vec3_t target = Actor_EstimateEnemyAimPoint(ent);
         edict_t *saved_enemy = self->enemy;
         self->enemy = ent;
-        bool clear_shot = Actor_HasClearShot(self, start, target);
+        actor_shot_status_t shot = Actor_EvaluateShot(self, start, target);
         self->enemy = saved_enemy;
-        score += clear_shot ? 220.0f : -220.0f;
+
+        if (shot == actor_shot_status_t::CLEAR)
+            score += 350.0f;
+        else if (shot == actor_shot_status_t::BLOCKED_FRIENDLY)
+            score -= 450.0f;
+        else
+            score -= 200.0f;
     }
 
     if (escort)
@@ -841,6 +1195,37 @@ static edict_t *Actor_FindThreatTarget(edict_t *self, edict_t *escort, float max
     return best;
 }
 
+static bool Actor_TrySwitchToClearThreat(edict_t *self, edict_t *escort, float max_dist, bool urgent_lane_blocked)
+{
+    if (!self || !(self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY))
+        return false;
+
+    if (!urgent_lane_blocked && self->monsterinfo.search_time > level.time)
+        return false;
+
+    self->monsterinfo.search_time = level.time + (urgent_lane_blocked ? 250_ms : 750_ms);
+    edict_t *better = Actor_FindThreatTarget(self, escort, max_dist);
+    if (!better || better == self->enemy)
+        return false;
+
+    float cur_score = self->enemy ? Actor_ScoreThreatTarget(self, escort, self->enemy, max_dist) : -1.0f;
+    float new_score = Actor_ScoreThreatTarget(self, escort, better, max_dist);
+    float switch_margin = urgent_lane_blocked ? 100.0f : 250.0f;
+
+    if (new_score > cur_score + switch_margin)
+    {
+        if (self->enemy && Actor_IsHostileMonster(self->enemy))
+            self->oldenemy = self->enemy;
+        self->enemy = better;
+        if (!(self->monsterinfo.aiflags & AI_ACTOR_DEFENSIVE_FIRE))
+            self->goalentity = better;
+        self->monsterinfo.trail_time = level.time;
+        return true;
+    }
+
+    return false;
+}
+
 static bool Actor_ShouldWithdraw(edict_t *self, edict_t *escort, edict_t *threat)
 {
     if (!self || !Actor_IsValidEscortTarget(escort) || !Actor_IsHostileMonster(threat))
@@ -880,6 +1265,9 @@ static bool Actor_FindEnemyTarget(edict_t *self, float max_dist = 0.0f)
         self->target_ent = escort;
 
     if (Actor_ShouldWithdraw(self, escort, best))
+        return false;
+
+    if (Actor_ShouldPrioritizeFollow(self, escort, best))
         return false;
 
     if (Actor_BeginDefensiveFire(self, escort, best))
@@ -1042,23 +1430,37 @@ static void Actor_RunDefensiveFollow(edict_t *self, float dist)
     if (escort)
         self->target_ent = escort;
 
-    // Periodically check for a higher-priority threat (e.g. an enemy flanking the escort
-    // or a clear-shot hostile while our current enemy is hiding behind cover).
-    if (self->monsterinfo.search_time <= level.time && (self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY))
+    // State priority: if the escort moved far ahead or around a corner and our current target
+    // is not an urgent threat to the escort or self, break off and rejoin the escort.
+    if (Actor_ShouldPrioritizeFollow(self, escort, self->enemy))
     {
-        self->monsterinfo.search_time = level.time + 750_ms;
-        edict_t *better = Actor_FindThreatTarget(self, escort, ACTOR_PLAYER_PROTECT_RANGE);
-        if (better && better != self->enemy)
+        self->monsterinfo.aiflags &= ~AI_ACTOR_DEFENSIVE_FIRE;
+        self->enemy = nullptr;
+        self->oldenemy = nullptr;
+        self->monsterinfo.last_player_enemy = nullptr;
+        Actor_FindFollowTarget(self);
+        return;
+    }
+
+    // Evaluate our current firing lane up-front so a friendly-blocked actor can switch
+    // immediately to another visible target with a clear lane.
+    actor_shot_status_t shot_status = actor_shot_status_t::CLEAR;
+    edict_t *shot_blocker = nullptr;
+    vec3_t aim_target = {};
+    if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+    {
+        vec3_t eye_start = self->s.origin + vec3_t { 0.0f, 0.0f, (float) self->viewheight };
+        aim_target = Actor_EstimateEnemyAimPoint(self->enemy);
+        shot_status = Actor_EvaluateShot(self, eye_start, aim_target, &shot_blocker);
+    }
+
+    if (Actor_TrySwitchToClearThreat(self, escort, ACTOR_PLAYER_PROTECT_RANGE, shot_status == actor_shot_status_t::BLOCKED_FRIENDLY))
+    {
+        if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
         {
-            float cur_score = self->enemy ? Actor_ScoreThreatTarget(self, escort, self->enemy, ACTOR_PLAYER_PROTECT_RANGE) : -1.0f;
-            float new_score = Actor_ScoreThreatTarget(self, escort, better, ACTOR_PLAYER_PROTECT_RANGE);
-            if (new_score > cur_score + 250.0f)
-            {
-                if (self->enemy && Actor_IsHostileMonster(self->enemy))
-                    self->oldenemy = self->enemy;
-                self->enemy = better;
-                self->monsterinfo.trail_time = level.time;
-            }
+            vec3_t eye_start = self->s.origin + vec3_t { 0.0f, 0.0f, (float) self->viewheight };
+            aim_target = Actor_EstimateEnemyAimPoint(self->enemy);
+            shot_status = Actor_EvaluateShot(self, eye_start, aim_target, &shot_blocker);
         }
     }
 
@@ -1089,7 +1491,14 @@ static void Actor_RunDefensiveFollow(edict_t *self, float dist)
     if (retval || self->monsterinfo.attack_state >= AS_MISSILE)
         return;
 
-    // Strafe laterally when our firing lane is blocked by cover/friendlies or when dodging.
+    // Kite backward if a melee/close-quarters hostile rushes inside rifle standoff range.
+    if (enemy_vis && (self->enemy->s.origin - self->s.origin).length() < ACTOR_COMBAT_MIN_RANGE)
+    {
+        if (Actor_TryBackpedal(self, dist))
+            return;
+    }
+
+    // Strafe laterally around blocking players, fellow misc_actors, or cover, or while dodging.
     if ((self->monsterinfo.attack_state == AS_SLIDING || (self->monsterinfo.aiflags & AI_DODGING)) &&
         (enemy_vis || (self->monsterinfo.aiflags & AI_DODGING)))
     {
@@ -1097,10 +1506,19 @@ static void Actor_RunDefensiveFollow(edict_t *self, float dist)
         if (self->monsterinfo.attack_state == AS_SLIDING)
             return;
     }
+    else if (enemy_vis && shot_status != actor_shot_status_t::CLEAR &&
+        Actor_ChooseFlankDirection(self, aim_target, shot_blocker))
+    {
+        self->monsterinfo.attack_state = AS_SLIDING;
+        ai_run_slide(self, dist);
+        if (self->monsterinfo.attack_state == AS_SLIDING)
+            return;
+    }
 
     bool escort_far = escort && (escort->s.origin - self->s.origin).length() > ACTOR_FOLLOW_RUN_DISTANCE * 0.85f;
+    bool in_player_fireline = escort && Actor_IsInPlayerFireLine(self, escort);
     bool moved = false;
-    if (escort && (escort_far || !enemy_vis || Actor_PlayerInFrontArc(escort, self)))
+    if (escort && (escort_far || !enemy_vis || in_player_fireline || Actor_PlayerInFrontArc(escort, self)))
         moved = Actor_MoveFollowGoal(self, dist, self->enemy);
 
     if (!self->inuse)
@@ -1126,6 +1544,93 @@ static void Actor_RunDefensiveFollow(edict_t *self, float dist)
         Actor_FindFollowTarget(self);
         return;
     }
+}
+
+static bool Actor_RunCombatTactics(edict_t *self, float dist, edict_t *escort)
+{
+    if (!self->enemy || !self->enemy->inuse || !visible(self, self->enemy))
+        return false;
+
+    vec3_t eye_start = self->s.origin + vec3_t { 0.0f, 0.0f, (float) self->viewheight };
+    vec3_t aim_target = Actor_EstimateEnemyAimPoint(self->enemy);
+    edict_t *shot_blocker = nullptr;
+    actor_shot_status_t shot_status = Actor_EvaluateShot(self, eye_start, aim_target, &shot_blocker);
+
+    if (Actor_TrySwitchToClearThreat(self, escort, ACTOR_PATH_COMBAT_RANGE, shot_status == actor_shot_status_t::BLOCKED_FRIENDLY))
+    {
+        if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+        {
+            aim_target = Actor_EstimateEnemyAimPoint(self->enemy);
+            shot_status = Actor_EvaluateShot(self, eye_start, aim_target, &shot_blocker);
+        }
+    }
+
+    bool retval = ai_checkattack(self, dist);
+    if (!self->inuse || !self->enemy || !self->enemy->inuse)
+        return true;
+
+    if (enemy_vis)
+    {
+        if (self->monsterinfo.aiflags & AI_LOST_SIGHT)
+        {
+            self->monsterinfo.aiflags &= ~AI_LOST_SIGHT;
+            if (self->monsterinfo.move_block_change_time < level.time)
+                self->monsterinfo.aiflags &= ~AI_TEMP_MELEE_COMBAT;
+        }
+        self->monsterinfo.last_sighting = self->monsterinfo.saved_goal = self->enemy->s.origin;
+        self->monsterinfo.trail_time = level.time;
+        self->monsterinfo.blind_fire_target = self->monsterinfo.last_sighting + (self->enemy->velocity * -0.1f);
+        self->monsterinfo.blind_fire_delay = 0_ms;
+    }
+
+    if (retval || self->monsterinfo.attack_state >= AS_MISSILE)
+        return true;
+
+    float enemy_dist = (self->enemy->s.origin - self->s.origin).length();
+
+    // Maintain ranged standoff against rushing close-quarters monsters.
+    if (enemy_vis && enemy_dist < ACTOR_COMBAT_MIN_RANGE && Actor_TryBackpedal(self, dist))
+        return true;
+
+    // Strafe laterally around blocking players, fellow misc_actors, or cover, or while dodging.
+    if ((self->monsterinfo.attack_state == AS_SLIDING || (self->monsterinfo.aiflags & AI_DODGING)) &&
+        (enemy_vis || (self->monsterinfo.aiflags & AI_DODGING)))
+    {
+        ai_run_slide(self, dist);
+        if (self->monsterinfo.attack_state == AS_SLIDING)
+            return true;
+    }
+    else if (enemy_vis && shot_status != actor_shot_status_t::CLEAR &&
+        Actor_ChooseFlankDirection(self, aim_target, shot_blocker))
+    {
+        self->monsterinfo.attack_state = AS_SLIDING;
+        ai_run_slide(self, dist);
+        if (self->monsterinfo.attack_state == AS_SLIDING)
+            return true;
+    }
+
+    // If pinned in a tight lane behind a friendly, hold disciplined fire/stance instead of shoving them.
+    if (shot_status == actor_shot_status_t::BLOCKED_FRIENDLY)
+    {
+        self->ideal_yaw = enemy_yaw;
+        if (!(self->monsterinfo.aiflags & AI_MANUAL_STEERING))
+            M_ChangeYaw(self);
+        return true;
+    }
+
+    // Advance only when outside effective rifle range and no friendly is directly ahead.
+    if (enemy_dist > ACTOR_COMBAT_ADVANCE_RANGE && !Actor_CheckFriendlyAhead(self, enemy_yaw, 56.0f))
+    {
+        M_MoveToGoal(self, dist);
+    }
+    else
+    {
+        self->ideal_yaw = enemy_yaw;
+        if (!(self->monsterinfo.aiflags & AI_MANUAL_STEERING))
+            M_ChangeYaw(self);
+    }
+
+    return true;
 }
 
 static void ai_stand_tail(edict_t *self)
@@ -2764,6 +3269,13 @@ void ai_run(edict_t *self, float dist)
         {
             Actor_RunDefensiveFollow(self, dist);
             return;
+        }
+
+        if (self->enemy &&
+            !(self->monsterinfo.aiflags & (AI_ACTOR_SHOOT_ONCE | AI_STAND_GROUND | AI_COMBAT_POINT | AI_SOUND_TARGET)))
+        {
+            if (Actor_RunCombatTactics(self, dist, escort))
+                return;
         }
     }
 

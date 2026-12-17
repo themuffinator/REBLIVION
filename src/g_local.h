@@ -2341,11 +2341,20 @@ void HuntTarget(edict_t *self, bool animate_state = true);
 bool infront(edict_t *self, edict_t *other);
 bool visible(edict_t *self, edict_t *other, bool through_glass = true);
 bool FacingIdeal(edict_t *self);
+enum class actor_shot_status_t : uint8_t
+{
+	CLEAR,
+	BLOCKED_WORLD,
+	BLOCKED_FRIENDLY
+};
+
 bool Actor_SanitizeEnemy(edict_t *self);
 bool Actor_ReactToDamage(edict_t *self, edict_t *attacker, edict_t *inflictor);
 bool Actor_ResumeScriptedPath(edict_t *self);
 bool Actor_IsFriendlyEntity(const edict_t *ent);
+actor_shot_status_t Actor_EvaluateShot(edict_t *self, const vec3_t &start, const vec3_t &target, edict_t **blocker_out = nullptr);
 bool Actor_HasClearShot(edict_t *self, const vec3_t &start, const vec3_t &target);
+bool Actor_ChooseFlankDirection(edict_t *self, const vec3_t &target, const edict_t *blocker);
 void Actor_RestoreRenderModels();
 void Actor_OnTriggeredSpawn(edict_t *self);
 void G_InitVwepModels();

@@ -283,6 +283,12 @@ bool M_CheckClearShot(edict_t *self, const vec3_t &offset, vec3_t &start)
 		target = self->enemy->s.origin + vec3_t{ 0, 0, (float) self->enemy->viewheight };
 
 	bool is_good_guy = (self->monsterinfo.aiflags & AI_GOOD_GUY) != 0;
+	if (is_good_guy)
+	{
+		trace_t muzzle_tr = gi.traceline(self->s.origin, start, self, MASK_PROJECTILE & ~CONTENTS_DEADMONSTER);
+		if (muzzle_tr.startsolid || (muzzle_tr.fraction < 1.0f && muzzle_tr.ent != self->enemy))
+			return false;
+	}
 	auto is_clear_trace = [self, is_good_guy](const trace_t &tr) -> bool
 	{
 		if (tr.startsolid)

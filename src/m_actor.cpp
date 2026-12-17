@@ -490,13 +490,16 @@ static bool Actor_TryFireMachineGun(edict_t *self)
 	if (self->enemy)
 	{
 		target = Actor_ComputeAimTarget(self);
-		if (!Actor_HasClearShot(self, start, target))
+		edict_t *blocker = nullptr;
+		if (Actor_EvaluateShot(self, start, target, &blocker) != actor_shot_status_t::CLEAR)
 		{
 			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
 			if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
 			{
-				self->monsterinfo.attack_state = AS_SLIDING;
-				self->monsterinfo.lefty = !self->monsterinfo.lefty;
+				if (Actor_ChooseFlankDirection(self, target, blocker))
+					self->monsterinfo.attack_state = AS_SLIDING;
+				else
+					self->monsterinfo.attack_state = AS_STRAIGHT;
 			}
 			return false;
 		}
@@ -506,6 +509,12 @@ static bool Actor_TryFireMachineGun(edict_t *self)
 	else
 	{
 		AngleVectors(self->s.angles, forward, nullptr, nullptr);
+		target = start + (forward * 512.0f);
+		if (Actor_EvaluateShot(self, start, target) == actor_shot_status_t::BLOCKED_FRIENDLY)
+		{
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			return false;
+		}
 	}
 	monster_fire_bullet(self, start, forward, 3, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MZ2_ACTOR_MACHINEGUN_1);
 	return true;
@@ -655,11 +664,14 @@ DIE(actor_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damage
 		M_SetAnimation(self, &actor_move_death3);
 }
 
+static void actor_attack_finished(edict_t *self);
+
 void actor_fire(edict_t *self)
 {
 	if (Actor_SanitizeEnemy(self) && !self->enemy)
 	{
 		self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+		actor_attack_finished(self);
 		return;
 	}
 
@@ -668,12 +680,15 @@ void actor_fire(edict_t *self)
 		!visible(self, self->enemy))
 	{
 		self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+		actor_attack_finished(self);
 		return;
 	}
 
 	if (!Actor_TryFireMachineGun(self))
 	{
 		self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+		if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
+			actor_run(self);
 		return;
 	}
 
@@ -752,12 +767,15 @@ MONSTERINFO_CHECKATTACK(actor_checkattack) (edict_t *self) -> bool
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[MZ2_ACTOR_MACHINEGUN_1], forward, right);
 	vec3_t target = Actor_ComputeAimTarget(self);
 
-	if (!Actor_HasClearShot(self, start, target))
+	edict_t *blocker = nullptr;
+	if (Actor_EvaluateShot(self, start, target, &blocker) != actor_shot_status_t::CLEAR)
 	{
 		if (self->monsterinfo.aiflags & AI_STAND_GROUND)
 			self->monsterinfo.attack_state = AS_STRAIGHT;
-		else
+		else if (Actor_ChooseFlankDirection(self, target, blocker))
 			self->monsterinfo.attack_state = AS_SLIDING;
+		else
+			self->monsterinfo.attack_state = AS_STRAIGHT;
 		return false;
 	}
 

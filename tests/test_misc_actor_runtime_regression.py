@@ -256,15 +256,24 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		self.assertIn("Actor_RestoreRenderModels();", read_level_block)
 
 	def test_actor_friendly_fire_safety_and_burst_discipline(self) -> None:
+		eval_block = extract_function_block(self.ai_source, "Actor_EvaluateShot")
+		self.assertIn("Actor_IsFriendlyEntity(self->enemy)", eval_block)
+		self.assertIn("gi.traceline(self->s.origin, start, self, shot_mask)", eval_block)
+		self.assertIn("Actor_IsFriendlyEntity(muzzle_tr.ent)", eval_block)
+		self.assertIn("Actor_IsFriendlyEntity(tr.ent)", eval_block)
+		self.assertIn("Actor_IsFriendlyEntity(safe_tr.ent)", eval_block)
+		self.assertIn("Actor_RayIntersectsBox", eval_block)
+		self.assertIn("DEFAULT_BULLET_HSPREAD", eval_block)
+		self.assertIn("BLOCKED_FRIENDLY", eval_block)
+
 		clear_block = extract_function_block(self.ai_source, "Actor_HasClearShot")
-		self.assertIn("Actor_IsFriendlyEntity(self->enemy)", clear_block)
-		self.assertIn("Actor_IsFriendlyEntity(tr.ent)", clear_block)
-		self.assertIn("Actor_IsFriendlyEntity(safe_tr.ent)", clear_block)
+		self.assertIn("Actor_EvaluateShot(self, start, target) == actor_shot_status_t::CLEAR", clear_block)
 
 		monster_source = (REPO_ROOT / "src" / "g_monster.cpp").read_text(encoding="utf-8")
 		monster_clear_block = extract_function_block(monster_source, "M_CheckClearShot")
 		self.assertIn("Actor_IsFriendlyEntity(tr.ent)", monster_clear_block)
 		self.assertIn("!is_good_guy && tr.ent && tr.ent->client", monster_clear_block)
+		self.assertIn("gi.traceline(self->s.origin, start, self", monster_clear_block)
 
 		check_base_block = extract_function_block(self.ai_source, "M_CheckAttack_Base")
 		self.assertIn("!(self->monsterinfo.aiflags & AI_GOOD_GUY) && (tr.ent->svflags & SVF_PLAYER)", check_base_block)
@@ -272,6 +281,7 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		fire_block = extract_function_block(self.actor_source, "actor_fire")
 		self.assertIn("!visible(self, self->enemy)", fire_block)
 		self.assertIn("!Actor_TryFireMachineGun(self)", fire_block)
+		self.assertIn("actor_run(self);", fire_block)
 
 	def test_actor_navigation_avoids_run_thrashing_and_supports_obstacles_and_trails(self) -> None:
 		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
@@ -307,7 +317,8 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 	def test_actor_intelligence_detects_front_threats_and_guards_target_actor_picktarget(self) -> None:
 		threat_block = extract_function_block(self.ai_source, "Actor_ScoreThreatTarget")
 		self.assertNotIn("|| infront(escort, ent))", threat_block)
-		self.assertIn("Actor_HasClearShot(self, start, target)", threat_block)
+		self.assertIn("Actor_EvaluateShot(self, start, target)", threat_block)
+		self.assertIn("BLOCKED_FRIENDLY", threat_block)
 
 		begin_block = extract_function_block(self.ai_source, "Actor_BeginDefensiveFire")
 		self.assertIn("self->monsterinfo.trail_time = level.time;", begin_block)
@@ -325,6 +336,43 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 
 		dodge_block = extract_function_block(self.actor_source, "actor_dodge")
 		self.assertIn("!Actor_IsFriendlyEntity(attacker)", dodge_block)
+
+	def test_actor_tactics_state_priority_flanking_and_fireline_discipline(self) -> None:
+		priority_block = extract_function_block(self.ai_source, "Actor_ShouldPrioritizeFollow")
+		self.assertIn("ACTOR_FOLLOW_LEASH_DISTANCE", priority_block)
+		self.assertIn("Actor_IsUrgentThreat(self, escort, threat)", priority_block)
+
+		find_enemy_block = extract_function_block(self.ai_source, "Actor_FindEnemyTarget")
+		self.assertIn("Actor_ShouldPrioritizeFollow(self, escort, best)", find_enemy_block)
+
+		defensive_block = extract_function_block(self.ai_source, "Actor_RunDefensiveFollow")
+		self.assertIn("Actor_ShouldPrioritizeFollow(self, escort, self->enemy)", defensive_block)
+		self.assertIn("Actor_TrySwitchToClearThreat", defensive_block)
+		self.assertIn("Actor_TryBackpedal(self, dist)", defensive_block)
+		self.assertIn("Actor_ChooseFlankDirection", defensive_block)
+		self.assertIn("Actor_IsInPlayerFireLine(self, escort)", defensive_block)
+
+		flank_block = extract_function_block(self.ai_source, "Actor_ChooseFlankDirection")
+		self.assertIn("Actor_StepProbeSafe", flank_block)
+		self.assertIn("Actor_EvaluateShot(self, test_start, target)", flank_block)
+		self.assertIn("Actor_IsInPlayerFireLine(self, escort)", flank_block)
+
+		tactics_block = extract_function_block(self.ai_source, "Actor_RunCombatTactics")
+		self.assertIn("Actor_TrySwitchToClearThreat", tactics_block)
+		self.assertIn("Actor_TryBackpedal(self, dist)", tactics_block)
+		self.assertIn("Actor_ChooseFlankDirection", tactics_block)
+		self.assertIn("Actor_CheckFriendlyAhead", tactics_block)
+		self.assertIn("BLOCKED_FRIENDLY", tactics_block)
+
+		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
+		self.assertIn("Actor_RunCombatTactics(self, dist, escort)", run_block)
+
+		yield_block = extract_function_block(self.ai_source, "Actor_BuildYieldGoal")
+		self.assertIn("Actor_IsInPlayerFireLine(self, escort)", yield_block)
+
+		checkattack_block = extract_function_block(self.actor_source, "actor_checkattack")
+		self.assertIn("Actor_EvaluateShot(self, start, target, &blocker)", checkattack_block)
+		self.assertIn("Actor_ChooseFlankDirection(self, target, blocker)", checkattack_block)
 
 
 if __name__ == "__main__":
