@@ -1116,7 +1116,7 @@ monster_gekk : "Gekk"
         16 : "Yellow" : 0
         32 : "Orange" : 0
         64 : "Fat" : 0
-        128 : "Stop on windows" : 0
+        128 : "Thin" : 0
 		65536 : "Lightning" : 0
     ]
     dmg(integer) : "Damage"

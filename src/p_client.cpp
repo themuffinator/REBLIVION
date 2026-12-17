@@ -165,7 +165,7 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 		base = "$g_mod_generic_exit";
 		break;
 	case MOD_TARGET_LASER:
-		if (attacker == world)
+		if (!attacker || !attacker->client)
 			base = "$g_mod_generic_laser";
 		break;
 	case MOD_TARGET_BLASTER:
@@ -205,6 +205,11 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 			base = "$g_mod_self_bfg_blast";
 			break;
 		case MOD_TARGET_LASER:
+			if (inflictor && inflictor->classname && !strcmp(inflictor->classname, "mine laser"))
+				base = "{} has a short memory.\n";
+			else
+				base = "$g_mod_generic_laser";
+			break;
 		case MOD_MINE_SPLASH:
 			base = "{} has a short memory.\n";
 			break;

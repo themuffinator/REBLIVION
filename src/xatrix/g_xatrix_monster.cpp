@@ -45,7 +45,13 @@ struct dabeam_pierce_t : pierce_args_t
 		{
 			// hurt it if we can
 			if (self->dmg > 0 && (tr.ent->takedamage) && !(tr.ent->flags & FL_IMMUNE_LASER) && (tr.ent != self->owner))
+			{
 				T_Damage(tr.ent, self, self->owner, self->movedir, tr.endpos, vec3_origin, self->dmg, skill->integer, DAMAGE_ENERGY, MOD_TARGET_LASER);
+				if (!self->inuse)
+					return false;
+				if (!tr.ent->inuse)
+					return true;
+			}
 
 			if (self->dmg < 0) // healer ray
 			{
@@ -92,6 +98,9 @@ void dabeam_update(edict_t *self, bool damage)
 	};
 
 	pierce_trace(start, end, self, args, CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER);
+
+	if (!self->inuse)
+		return;
 
 	self->s.old_origin = args.tr.endpos + (args.tr.plane.normal * 1.f);
 	gi.linkentity(self);

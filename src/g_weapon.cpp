@@ -2,8 +2,6 @@
 // Licensed under the GNU General Public License 2.0.
 #include "g_local.h"
 
-void target_laser_start(edict_t *self);
-
 static void check_dodge(edict_t *self, const vec3_t &start, const vec3_t &dir, int speed)
 {
 	if (skill->value == 0 && frandom() > 0.25f)
@@ -1660,7 +1658,8 @@ static void proximity_mine_free_lasers(edict_t *self)
 	while (beam)
 	{
 		edict_t *next = beam->chain;
-		G_FreeEdict(beam);
+		if (beam->inuse)
+			G_FreeEdict(beam);
 		beam = next;
 	}
 
@@ -1739,6 +1738,7 @@ THINK(proximity_mine_laser_think) (edict_t *self) -> void
 			self->avelocity = { 0.f, 74.f, 0.f };
 			gi.linkentity(self);
 
+			vec3_t source_angles = self->s.angles;
 			source = self;
 			for (int i = 0; i < 4; i++)
 			{
@@ -1746,27 +1746,33 @@ THINK(proximity_mine_laser_think) (edict_t *self) -> void
 				child->owner = self->owner;
 				child->activator = self->owner;
 				child->flags |= FL_TRAP_LASER_FIELD;
-				child->spawnflags = SPAWNFLAG_LASER_ON | SPAWNFLAG_LASER_BLUE | SPAWNFLAG_LASER_STOPWINDOW;
-				AngleVectors(source->s.angles, nullptr, child->movedir, nullptr);
+				child->spawnflags = SPAWNFLAG_LASER_ON | SPAWNFLAG_LASER_BLUE | SPAWNFLAG_LASER_THIN;
+				AngleVectors(source_angles, nullptr, child->movedir, nullptr);
 				child->movedir.normalize();
-				child->s.angles = vectoangles(child->movedir);
+				source_angles = vectoangles(child->movedir);
+				child->s.angles = source_angles;
 				child->s.origin = self->s.origin;
 				child->dmg = 40;
 				child->classname = "mine laser";
 				source->chain = child;
 				target_laser_start(child);
+				child->s.angles = source_angles;
 				source = child;
 			}
 		}
-
-		source = self;
-		for (edict_t *beam = self->chain; beam; beam = beam->chain)
+		else
 		{
-			AngleVectors(source->s.angles, nullptr, beam->movedir, nullptr);
-			beam->movedir.normalize();
-			beam->s.angles = vectoangles(beam->movedir);
-			beam->spawnflags |= SPAWNFLAG_LASER_ZAP;
-			source = beam;
+			vec3_t source_angles = self->s.angles;
+			for (edict_t *beam = self->chain; beam; beam = beam->chain)
+			{
+				if (!beam->inuse)
+					break;
+				AngleVectors(source_angles, nullptr, beam->movedir, nullptr);
+				beam->movedir.normalize();
+				source_angles = vectoangles(beam->movedir);
+				beam->s.angles = source_angles;
+				beam->spawnflags |= SPAWNFLAG_LASER_ZAP;
+			}
 		}
 
 		self->count++;

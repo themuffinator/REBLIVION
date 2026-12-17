@@ -2117,6 +2117,7 @@ int32_t G_ResolveCDTrack(int32_t track);
 //
 void target_laser_think(edict_t *self);
 void target_laser_off(edict_t *self);
+void target_laser_start(edict_t *self);
 
 constexpr spawnflags_t SPAWNFLAG_LASER_ON = 0x0001_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_LASER_RED = 0x0002_spawnflag;
@@ -2125,7 +2126,8 @@ constexpr spawnflags_t SPAWNFLAG_LASER_BLUE = 0x0008_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_LASER_YELLOW = 0x0010_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_LASER_ORANGE = 0x0020_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_LASER_FAT = 0x0040_spawnflag;
-constexpr spawnflags_t SPAWNFLAG_LASER_STOPWINDOW = 0x0080_spawnflag;
+constexpr spawnflags_t SPAWNFLAG_LASER_THIN = 0x0080_spawnflag;
+constexpr spawnflags_t SPAWNFLAG_LASER_STOPWINDOW = SPAWNFLAG_LASER_THIN;
 constexpr spawnflags_t SPAWNFLAG_LASER_ZAP = 0x80000000_spawnflag;
 constexpr spawnflags_t SPAWNFLAG_LASER_LIGHTNING = 0x10000_spawnflag;
 

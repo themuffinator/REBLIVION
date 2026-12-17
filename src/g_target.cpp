@@ -719,10 +719,10 @@ void SP_target_crosslevel_target(edict_t *self)
 
 //==========================================================
 
-/*QUAKED target_laser (0 .5 .8) (-8 -8 -8) (8 8 8) START_ON RED GREEN BLUE YELLOW ORANGE FAT WINDOWSTOP
+/*QUAKED target_laser (0 .5 .8) (-8 -8 -8) (8 8 8) START_ON RED GREEN BLUE YELLOW ORANGE FAT THIN
 When triggered, fires a laser.  You can either set a target or a direction.
 
-WINDOWSTOP - stops at CONTENTS_WINDOW
+THIN - narrow beam diameter (2 instead of 4); on Q2N64 maps this bit selects lightning instead.
 */
 
 struct laser_pierce_t : pierce_args_t
@@ -746,7 +746,12 @@ struct laser_pierce_t : pierce_args_t
 		if (self->dmg > 0 && (tr.ent->takedamage) && !(tr.ent->flags & FL_IMMUNE_LASER) && self->damage_debounce_time <= level.time)
 		{
 			damaged_thing = true;
-			T_Damage(tr.ent, self, self->activator, self->movedir, tr.endpos, vec3_origin, self->dmg, 1, DAMAGE_ENERGY, MOD_TARGET_LASER);
+			edict_t *attacker = (self->activator && self->activator->inuse) ? self->activator : self;
+			T_Damage(tr.ent, self, attacker, self->movedir, tr.endpos, vec3_origin, self->dmg, 1, DAMAGE_ENERGY, MOD_TARGET_LASER);
+			if (!self->inuse)
+				return false;
+			if (!tr.ent->inuse)
+				return true;
 		}
 
 		// if we hit something that's not a monster or player or is immune to lasers, we're done
@@ -785,6 +790,9 @@ THINK(target_laser_think) (edict_t *self) -> void
 	else
 		count = 4;
 	
+	if (self->enemy && !self->enemy->inuse)
+		self->enemy = nullptr;
+
 	if (self->enemy)
 	{
 		vec3_t last_movedir = self->movedir;
@@ -805,9 +813,13 @@ THINK(target_laser_think) (edict_t *self) -> void
 		count
 	};
 
-	contents_t mask = (level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_STOPWINDOW)) ? MASK_SHOT : (CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER);
+	// Oblivion uses bit 128 for thin beams rather than window-stopping (and N64 maps convert it to lightning).
+	constexpr contents_t mask = CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER;
 
 	pierce_trace(start, end, self, args, mask);
+
+	if (!self->inuse || !self->spawnflags.has(SPAWNFLAG_LASER_ON))
+		return;
 
 	self->s.old_origin = args.tr.endpos;
 
@@ -839,6 +851,14 @@ void target_laser_off(edict_t *self)
 USE(target_laser_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 {
 	self->activator = activator;
+	if (self->think == target_laser_start)
+	{
+		if (self->spawnflags.has(SPAWNFLAG_LASER_ON))
+			self->spawnflags &= ~SPAWNFLAG_LASER_ON;
+		else
+			self->spawnflags |= SPAWNFLAG_LASER_ON;
+		return;
+	}
 	if (self->spawnflags.has(SPAWNFLAG_LASER_ON))
 		target_laser_off(self);
 	else
@@ -877,7 +897,7 @@ THINK(target_laser_start) (edict_t *self) -> void
 	// [Paril-KEX] lab has this set prob before lightning was implemented
 	if (!level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_FAT))
 		self->s.frame = 16;
-	else if (!level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_STOPWINDOW))
+	else if (!level.is_n64 && self->spawnflags.has(SPAWNFLAG_LASER_THIN))
 		self->s.frame = 2;
 	else
 		self->s.frame = 4;
@@ -938,6 +958,7 @@ THINK(target_laser_start) (edict_t *self) -> void
 void SP_target_laser(edict_t *self)
 {
 	// let everything else get spawned before we start firing
+	self->use = target_laser_use;
 	self->think = target_laser_start;
 	self->flags |= FL_TRAP_LASER_FIELD;
 	self->nextthink = level.time + 1_sec;

@@ -40,6 +40,8 @@ THINK(mal_laser_think) (edict_t *self) -> void
 {
 	self->svflags &= ~SVF_NOCLIENT;
 	target_laser_think(self);
+	if (!self->inuse || !self->spawnflags.has(SPAWNFLAG_LASER_ON))
+		return;
 	self->think = mal_laser_think2;
 	self->nextthink = level.time + 100_ms;
 }
