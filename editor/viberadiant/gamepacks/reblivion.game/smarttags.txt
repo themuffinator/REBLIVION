@@ -1,0 +1,14 @@
+# Smart texture tags for REBLIVION family browsing.
+Editor Tools = textures/common/*
+Blockers = textures/common/clip; textures/common/clipmon; textures/common/weapclip; textures/common/areaportal; textures/common/ladder
+Triggers = textures/common/trigger; textures/common/hint; textures/common/skip; textures/common/origin
+Liquids = */water*; */slime*; */lava*; textures/water/*; textures/smokyg/water*; textures/barracks/water*; textures/space/water*
+Lights = */light*; */lite*; */wlight*; */slight*; */laser*
+Glass = */glass*; */force*; */shield*
+Industrial = textures/barracks/*; textures/city/*; textures/space/*; textures/water/*
+Organic = textures/monkeyd/*; textures/smokyg/*
+Crates = */crate*
+Doors = */door*
+Floors = */floor*
+Computers = */comp*; */console*; */control*; */button*; */lever*
+Warning = */warn*; */hazard*; */sign*; */symbol*

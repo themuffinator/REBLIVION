@@ -445,11 +445,11 @@
     spawnflags(Flags) =
     [
         1 : "Start On" : 0
-        2 : "Reverse" : 0
-        4 : "X Axis" : 0
-        8 : "Y Axis" : 0
-        16 : "Pain on Touch" : 0
-        32 : "Block Stops" : 0
+        2 : "Reverse / Touch Pain (Oblivion)" : 0
+        4 : "X Axis / Loop (Oblivion)" : 0
+        8 : "Y Axis / Animated (Oblivion)" : 0
+        16 : "Pain on Touch / Animated Fast (Oblivion)" : 0
+        32 : "Stop" : 0
         64 : "Animated" : 0
         128 : "Animated Fast" : 0
         65536 : "Acceleration" : 0
@@ -459,6 +459,11 @@
     dmg(float) : "Damage when blocked" : "2"
     accel(float) : "Acceleration speed, when flag is enabled" : "1"
     decel(float) : "Deceleration speed, when flag is enabled" : "1"
+    rotate(vector) : "Oblivion Rotate Delta" : "0 0 0"
+    rotate_vec(vector) : "Oblivion Rotate Delta" : "0 0 0"
+    speeds(vector) : "Oblivion Angular Velocity" : "0 0 0"
+    duration(float) : "Oblivion Move Duration"
+    wait(float) : "Oblivion Loop Wait"
 ]
 
 @PointClass base(EditorFlags, Targetable, UseTargets) color(76 25 153) size(-8 -8 -8, 8 8 8) = func_timer : "Timer"
@@ -678,10 +683,11 @@ misc_satellite_dish : "Satellite Dish"
     [
         1 : "Ambush" : 0
         2 : "Trigger Spawn" : 0
-		4 : "Ambush Override (don't use)" : 0
+		4 : "Sight" : 0
         65536 : "Spawn Dead" : 0
         131072 : "Super Step" : 0
-		262144 : "drop to ground" : 0
+		262144 : "No Item Drop" : 0
+        524288 : "Scenic" : 0
     ]
     combattarget(target_destination) : "Point combat target"
     deathtarget(target_destination) : "Entity to trigger at death"
@@ -729,7 +735,7 @@ misc_satellite_dish : "Satellite Dish"
 [
     spawnflags(Flags) =
     [
-        8 : "N64 (hyperblaster, staggered rockets)" : 0
+        8 : "Hyperblaster" : 0
     ]
 ]
 
@@ -841,8 +847,9 @@ monster_mutant : "Mutant"
 	speed(float) : "homing missile speed" : "0.0"
     spawnflags(Flags) =
     [
-        8 : "N64" : 0
-		16 : "Heat-Seeking Missiles" : 0
+        8 : "Corpse" : 0
+        32 : "Guardian" : 0
+		64 : "Heat-Seeking Missiles" : 0
     ]
 ]
 @PointClass base(Monsters) size(-64 -64 0, 64 64 72) model({ "path": ":models/monsters/boss1/tris.md2" }) = monster_supertank : "Super Tank Boss"
@@ -956,11 +963,10 @@ monster_gekk : "Gekk"
 [
     spawnflags(Flags) =
     [
-        1 : "Ambush" : 0
-        2 : "Trigger Spawn" : 0
         8 : "Blaster" : 0
-        16 : "Chaingun" : 0
+        16 : "Machine Gun" : 0
         32 : "Rocket" : 0
+        64 : "Heatbeam" : 0
         128: "Wall Unit (must be targeted)" : 0
 		262144 : "No Lasersight (beware)" : 0
     ]

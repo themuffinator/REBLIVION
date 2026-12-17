@@ -2,7 +2,8 @@
   <img src="docs/assets/reblivion-banner.png" alt="REBLIVION banner" width="100%">
 
   <h1>REBLIVION</h1>
-  <p><strong>A Quake II Rerelease port of Oblivion, focused on compatibility first and gradual enhancement over time.</strong></p>
+  <p><strong>An unofficial Quake II Rerelease port of Oblivion, focused on compatibility first and gradual enhancement over time.</strong></p>
+  <p><strong>Unofficial project.</strong> REBLIVION is not affiliated with, endorsed by, or otherwise related to <strong>Lethargy Software</strong>.</p>
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="GPLv3"></a>
@@ -104,7 +105,7 @@
   <li>The rerelease game-module source in <code>src/</code>, including the Windows x64 DLL target and gameplay code.</li>
   <li>Editable map sources under <code>src/maps/</code> and packaged runtime assets under <code>pack/</code>.</li>
   <li>Packaging tools that build <code>pak0.pak</code>, stage local installs, and package manual release archives.</li>
-  <li>Editor support assets under <code>editor/</code>, including committed NetRadiant-Custom and TrenchBroom packs for the <code>reblivion</code> mod.</li>
+  <li>Editor support assets under <code>editor/</code>, including committed NetRadiant-Custom, TrenchBroom, and VibeRadiant packs for the <code>reblivion</code> mod.</li>
   <li>A standalone release document in <code>docs/release-readme.html</code> that is copied into release archives as <code>README.html</code>.</li>
   <li>Preserved reconstruction and reverse-engineering reference material under <code>references/Oblivion-reverse/</code>.</li>
 </ul>
@@ -254,7 +255,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 
 <p>
   Manual releases also publish a separate <strong>level-design archive</strong>. That archive contains nested
-  <strong>NetRadiant-Custom</strong> and <strong>TrenchBroom</strong> zips, each arranged to extract directly into the
+  <strong>NetRadiant-Custom</strong>, <strong>TrenchBroom</strong>, and <strong>VibeRadiant</strong> zips, each arranged to extract directly into the
   corresponding editor root while targeting the <code>reblivion</code> mod on top of <code>baseq2</code>.
 </p>
 
@@ -289,7 +290,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
     </tr>
     <tr>
       <td><code>editor/</code></td>
-      <td>Committed editor integration assets, currently including NetRadiant-Custom and TrenchBroom support plus the generated runtime delta FGDs for the <code>reblivion</code> mod.</td>
+      <td>Committed editor integration assets, currently including NetRadiant-Custom, TrenchBroom, and VibeRadiant support plus the generated runtime delta FGDs for the <code>reblivion</code> mod.</td>
     </tr>
     <tr>
       <td><code>tools/</code></td>
@@ -322,7 +323,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 
 <p>
   Original creative credit remains with the original <strong>Oblivion</strong> release by <strong>Lethargy Software</strong>.
-  REBLIVION is a rerelease porting and packaging effort built on top of that work.
+  REBLIVION is an <strong>unofficial</strong> rerelease porting and packaging effort built on top of that work and has no relation to <strong>Lethargy Software</strong>.
 </p>
 
 <p>

@@ -1,0 +1,10 @@
+This installs the common utility textures and transparent editor shader into
+baseq2 so REBLIVION maps get clean caulk, trigger, clip, and hint visualization.
+
+The REBLIVION pack also ships:
+- a dedicated runtime overlay FGD for the reblivion mod directory
+- smart and manual texture tags for faster surface browsing
+- a mod-local default shader list that can bootstrap reblivion/scripts/shaderlist.txt
+
+Build presets are configured for ericw-tools. Keep qbsp, vis, and light under
+the VibeRadiant root in an `ericw` subfolder.

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <stock>
+    <shader path="textures/common/caulk">
+      <tag>Utility</tag>
+      <tag>Caulk</tag>
+    </shader>
+    <shader path="textures/common/clip">
+      <tag>Utility</tag>
+      <tag>Clip</tag>
+    </shader>
+    <shader path="textures/common/clipmon">
+      <tag>Utility</tag>
+      <tag>Clip</tag>
+      <tag>Monster</tag>
+    </shader>
+    <shader path="textures/common/weapclip">
+      <tag>Utility</tag>
+      <tag>Clip</tag>
+      <tag>Projectile</tag>
+    </shader>
+    <shader path="textures/common/trigger">
+      <tag>Utility</tag>
+      <tag>Trigger</tag>
+    </shader>
+    <shader path="textures/common/hint">
+      <tag>Utility</tag>
+      <tag>VIS</tag>
+    </shader>
+    <shader path="textures/common/skip">
+      <tag>Utility</tag>
+      <tag>VIS</tag>
+    </shader>
+    <shader path="textures/common/areaportal">
+      <tag>Utility</tag>
+      <tag>Portal</tag>
+    </shader>
+    <shader path="textures/common/origin">
+      <tag>Utility</tag>
+      <tag>Origin</tag>
+    </shader>
+    <shader path="textures/common/ladder">
+      <tag>Utility</tag>
+      <tag>Traversal</tag>
+    </shader>
+    <shader path="textures/common/light">
+      <tag>Utility</tag>
+      <tag>Light</tag>
+    </shader>
+    <shader path="textures/common/watercaulk">
+      <tag>Utility</tag>
+      <tag>Liquid</tag>
+    </shader>
+    <shader path="textures/common/slimecaulk">
+      <tag>Utility</tag>
+      <tag>Liquid</tag>
+    </shader>
+    <shader path="textures/common/lavacaulk">
+      <tag>Utility</tag>
+      <tag>Liquid</tag>
+    </shader>
+    <texture path="textures/space/force1">
+      <tag>Energy</tag>
+      <tag>Forcefield</tag>
+    </texture>
+    <texture path="textures/space/force2">
+      <tag>Energy</tag>
+      <tag>Forcefield</tag>
+    </texture>
+    <texture path="textures/space/force3">
+      <tag>Energy</tag>
+      <tag>Forcefield</tag>
+    </texture>
+    <texture path="textures/space/force4">
+      <tag>Energy</tag>
+      <tag>Forcefield</tag>
+    </texture>
+    <texture path="textures/barracks/s_shield">
+      <tag>Energy</tag>
+      <tag>Forcefield</tag>
+    </texture>
+    <texture path="textures/space/laser01">
+      <tag>Energy</tag>
+      <tag>Laser</tag>
+    </texture>
+    <texture path="textures/space/laser02">
+      <tag>Energy</tag>
+      <tag>Laser</tag>
+    </texture>
+    <texture path="textures/space/laser03">
+      <tag>Energy</tag>
+      <tag>Laser</tag>
+    </texture>
+    <texture path="textures/space/laser04">
+      <tag>Energy</tag>
+      <tag>Laser</tag>
+    </texture>
+    <texture path="textures/space/glass1">
+      <tag>Glass</tag>
+    </texture>
+    <texture path="textures/barracks/glass1">
+      <tag>Glass</tag>
+    </texture>
+  </stock>
+</root>

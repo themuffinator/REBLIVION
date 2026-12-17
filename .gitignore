@@ -43,6 +43,7 @@
 /.vs/
 /.vscode/*
 !/.vscode/tasks.json
+!/.vscode/launch.json
 !/.vscode/extensions.json
 *.suo
 *.user
@@ -68,6 +69,8 @@
 __pycache__/
 *.pyc
 *.pyo
+*.log
+*.prt
 
 # Agentic work files
 .agents/temp/

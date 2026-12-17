@@ -21,6 +21,10 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": [
         "$msCompile"
       ]
@@ -40,19 +44,8 @@
       ],
       "options": {
         "cwd": "${workspaceFolder}"
-      }
-    },
-    {
-      "label": "build: install oblivion (Release x64)",
-      "dependsOrder": "sequence",
-      "dependsOn": [
-        "build: game (Release x64)",
-        "install: oblivion dev stage"
-      ],
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      }
+      },
+      "problemMatcher": []
     },
     {
       "label": "test: regression and tooling",
