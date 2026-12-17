@@ -29172,6 +29172,7 @@
 "target" "t12"
 }
 {
+"deathtarget" "obl_poi_h1_bluekey"
 "targetname" "hitit"
 "classname" "monster_tank_commander"
 "angle" "270"
@@ -37136,40 +37137,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-3424 8 272"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-896 624 232"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "bluein"
-"origin" "0 -388 768"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "redfc"
-"origin" "3520 1040 312"
-"count" "3"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "hps"
-"origin" "1056 384 672"
-"count" "4"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "bluein"
 "origin" "-896 624 232"
@@ -37254,4 +37221,114 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.84 0.68"
+}
+{
+"classname" "trigger_always"
+"origin" "-3424 8 231"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-896 -2140 264"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "hitit"
+"origin" "-1536 64 220"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_h1_bluekey"
+"origin" "-920 640 220"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bluein"
+"origin" "11 -181 707"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bdown"
+"origin" "0 -404 748"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_h1_bridge"
+"spawnflags" "7"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_h1_redf"
+"origin" "-88 -414 748"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_h1_bridge"
+"spawnflags" "5"
+"style" "1"
+}
+{
+"classname" "trigger_relay"
+"targetname" "redf"
+"killtarget" "obl_poi_h1_redf"
+"origin" "-88 -414 748"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_h1_course"
+"origin" "43 -395 748"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_h1_bridge"
+"spawnflags" "5"
+"style" "2"
+}
+{
+"classname" "trigger_relay"
+"targetname" "course"
+"killtarget" "obl_poi_h1_course"
+"origin" "43 -395 748"
+}
+{
+"classname" "target_poi"
+"targetname" "redfc"
+"origin" "3684 2096 316"
+"count" "6"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "flow"
+"origin" "3520 1060 300"
+"count" "7"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "hpo"
+"origin" "3520 990 254"
+"count" "8"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "hps"
+"origin" "2080 1312 608"
+"count" "9"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bugssuck"
+"origin" "1067 395 636"
+"count" "10"
+"image" "friend"
 }

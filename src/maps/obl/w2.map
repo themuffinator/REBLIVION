@@ -24953,6 +24953,7 @@
 }
 }
 {
+"target" "obl_poi_w2_cd"
 "classname" "key_data_cd"
 "origin" "-1920 -1856 1120"
 "message" "Return and insert the CD"
@@ -27239,6 +27240,7 @@
 "origin" "-80 2720 656"
 }
 {
+"deathtarget" "obl_poi_w2_pass"
 "origin" "-96 2432 656"
 "spawnflags" "5"
 "target" "t15"
@@ -29740,33 +29742,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-776 192 256"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-2608 200 456"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "nextmsg"
-"origin" "-1920 -1856 1120"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "openexit"
-"origin" "-1448 -248 540"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "nextmsg"
 "origin" "-2160 -400 664"
@@ -29891,4 +29866,52 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.000000 1.000000 1.000000"
+}
+{
+"classname" "trigger_always"
+"origin" "-776 192 172"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-96 2432 668"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w2_pass"
+"origin" "-2608 200 476"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "withit"
+"origin" "-2152 -544 668"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "nextmsg"
+"origin" "-1920 -1856 1120"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w2_cd"
+"origin" "-2048 -496 656"
+"count" "5"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "openexit"
+"origin" "-1432 -248 604"
+"count" "6"
+"image" "friend"
 }

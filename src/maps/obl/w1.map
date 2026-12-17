@@ -22539,6 +22539,7 @@
 "origin" "240 -408 48"
 }
 {
+"target" "obl_poi_w1_bluekey"
 "classname" "key_blue_key"
 "origin" "1880 -3560 544"
 }
@@ -27855,47 +27856,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "168 1752 48"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-128 1296 40"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "updatethehelp"
-"origin" "1936 -1776 520"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "noucango"
-"origin" "-3428 3520 888"
-"count" "3"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "gocogs"
-"origin" "1880 -3560 544"
-"count" "4"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "opentoendnow"
-"origin" "2176 -3136 280"
-"count" "5"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "noucango"
 "origin" "1936 -1776 520"
@@ -28010,4 +27970,59 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.86 0.95 1.0"
+}
+{
+"classname" "trigger_always"
+"origin" "168 1752 28"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-128 1296 28"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "updatethehelp"
+"origin" "1936 -1776 460"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "noucango"
+"origin" "-3808 2280 620"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "openabove"
+"origin" "-3460 3520 876"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "gocogs"
+"origin" "1880 -3560 540"
+"count" "5"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w1_bluekey"
+"origin" "2560 -3200 284"
+"count" "6"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "opentoendnow"
+"origin" "2224 -3136 312"
+"count" "7"
+"image" "friend"
 }

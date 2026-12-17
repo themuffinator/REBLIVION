@@ -14735,26 +14735,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-1368 -1592 -192"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "560 0 48"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "cwhelp"
-"origin" "968 1368 -320"
-"count" "2"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "cwhelp"
 "origin" "152 0 16"
@@ -14829,4 +14809,38 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.86 0.68"
+}
+{
+"classname" "trigger_always"
+"origin" "-1368 -1592 -228"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-656 1536 -340"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "bok"
+"origin" "560 0 28"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "cwhelp"
+"origin" "608 2050 -36"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "open"
+"origin" "968 1368 -420"
+"count" "4"
+"image" "friend"
 }

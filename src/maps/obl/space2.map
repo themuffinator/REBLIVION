@@ -5803,6 +5803,7 @@
 }
 }
 {
+"killtarget" "obl_poi_s2_btn1"
 "classname" "func_button"
 "angle" "0"
 "lip" "2"
@@ -5819,6 +5820,7 @@
 }
 }
 {
+"killtarget" "obl_poi_s2_btn2"
 "classname" "func_button"
 "angle" "180"
 "lip" "2"
@@ -5835,6 +5837,7 @@
 }
 }
 {
+"killtarget" "obl_poi_s2_btn3"
 "classname" "func_button"
 "angle" "270"
 "lip" "2"
@@ -6931,33 +6934,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "32 816 288"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "24 -700 352"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "jorg"
-"origin" "34 -960 360"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "bossdead"
-"origin" "64 -1248 -440"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "jorg"
 "origin" "24 -700 360"
@@ -7017,4 +6993,63 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.84 0.72"
+}
+{
+"classname" "trigger_always"
+"origin" "32 816 268"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "24 -700 352"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "jorg"
+"origin" "24 -700 352"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_s2_team"
+"spawnflags" "7"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_s2_btn1"
+"origin" "345 -674 348"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_s2_team"
+"spawnflags" "5"
+"style" "1"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_s2_btn2"
+"origin" "-280 -674 348"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_s2_team"
+"spawnflags" "5"
+"style" "2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_s2_btn3"
+"origin" "34 -1080 368"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_s2_team"
+"spawnflags" "5"
+"style" "3"
+}
+{
+"classname" "target_poi"
+"targetname" "bossdead"
+"origin" "53 -1237 -494"
+"count" "3"
+"image" "friend"
 }

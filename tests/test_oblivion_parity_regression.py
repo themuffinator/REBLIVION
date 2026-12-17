@@ -300,7 +300,7 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertIn("self->use = nullptr;", extract_function_block(func_src, "USE(rotating_use)"))
 		self.assertIn("ent->s.angles = ent->mangle;", extract_function_block(func_src, "SP_func_rotating"))
 		self.assertNotIn("ent->decel = ent->accel;", extract_function_block(func_src, "SP_func_rotating"))
-		self.assertIn("% 360", extract_function_block(func_src, "THINK(rotating_done)"))
+		self.assertIn("% 360", extract_function_block(func_src, "MOVEINFO_ENDFUNC(rotating_done)"))
 
 		cam_src = (SRC / "g_camera.cpp").read_text(encoding="utf-8")
 		self.assertIn("<= level.time", extract_function_block(cam_src, "THINK(Camera_Think)"))

@@ -12126,20 +12126,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-3696 1744 -272"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "584 0 48"
-"count" "1"
-"image" "friend"
-}
-
-{
 "classname" "dynamic_light"
 "origin" "-160 0 352"
 "shadowlightradius" "512"
@@ -12178,4 +12164,17 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.86 0.68"
+}
+{
+"classname" "trigger_always"
+"origin" "-3696 1792 -292"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "584 0 28"
+"count" "1"
+"image" "friend"
 }

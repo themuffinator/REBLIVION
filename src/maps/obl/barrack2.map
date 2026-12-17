@@ -6201,6 +6201,7 @@
 }
 }
 {
+"target" "obl_poi_b2_redkey"
 "origin" "-1784 -96 -1432"
 "classname" "key_red_key"
 }
@@ -7462,33 +7463,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-1536 1504 -1544"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-704 -1616 -1760"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "access"
-"origin" "-1536 -304 -1428"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "allowlift"
-"origin" "-1536 1576 -1540"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "allowlift"
 "origin" "-1152 -720 -1576"
@@ -7543,4 +7517,85 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.88 0.96 0.94"
+}
+{
+"classname" "trigger_always"
+"origin" "-1536 1504 -1572"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-693 -1605 -1796"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "access"
+"origin" "-1536 -176 -1412"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_b2_team"
+"spawnflags" "7"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_b2_rk"
+"origin" "-1784 -96 -1428"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_b2_team"
+"spawnflags" "5"
+"style" "1"
+}
+{
+"classname" "trigger_relay"
+"targetname" "obl_poi_b2_redkey"
+"killtarget" "obl_poi_b2_rk"
+"origin" "-1784 -96 -1428"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_b2_lift"
+"origin" "-1536 -280 -1444"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_b2_team"
+"spawnflags" "5"
+"style" "2"
+}
+{
+"classname" "trigger_relay"
+"targetname" "allowlift"
+"killtarget" "obl_poi_b2_lift"
+"origin" "-1536 -280 -1444"
+}
+{
+"classname" "trigger_counter"
+"targetname" "obl_b2_exit_cnt"
+"target" "obl_b2_ready_exit"
+"count" "2"
+"spawnflags" "1"
+"origin" "-1536 -176 -1412"
+}
+{
+"classname" "trigger_relay"
+"targetname" "obl_poi_b2_redkey"
+"target" "obl_b2_exit_cnt"
+"origin" "-1784 -96 -1428"
+}
+{
+"classname" "trigger_relay"
+"targetname" "allowlift"
+"target" "obl_b2_exit_cnt"
+"origin" "-1536 -280 -1444"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_b2_ready_exit"
+"origin" "-1536 1576 -1572"
+"count" "3"
+"image" "friend"
 }

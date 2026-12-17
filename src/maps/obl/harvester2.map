@@ -20037,33 +20037,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "32 -32 16"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-3428 1856 -1352"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "cyldoor1"
-"origin" "-2912 900 -1264"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "tubedoor"
-"origin" "32 2080 -2328"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "cyldoor1"
 "origin" "-3428 1856 -1344"
@@ -20113,4 +20086,31 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.82 0.66"
+}
+{
+"classname" "trigger_always"
+"origin" "32 -32 16"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-3438 1856 -1310"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "cyldoor1"
+"origin" "-2870 932 -1208"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "tubedoor"
+"origin" "32 2080 -2328"
+"count" "3"
+"image" "friend"
 }

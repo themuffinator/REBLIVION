@@ -936,7 +936,7 @@ THINK(rotating_loop_wait) (edict_t *self) -> void
 	AngleMove_Calc(self, rotating_done);
 }
 
-THINK(rotating_done) (edict_t *self) -> void
+MOVEINFO_ENDFUNC(rotating_done) (edict_t *self) -> void
 {
 	self->moveinfo.state = STATE_TOP;
 	if (!rotating_is_oblivion_mode(self))

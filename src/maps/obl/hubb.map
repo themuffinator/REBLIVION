@@ -13210,20 +13210,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "0 -424 40"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-3600 2240 48"
-"count" "1"
-"image" "friend"
-}
-
-{
 "classname" "dynamic_light"
 "origin" "0 -424 104"
 "shadowlightradius" "448"
@@ -13262,4 +13248,31 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "1.0 0.86 0.68"
+}
+{
+"classname" "trigger_always"
+"origin" "0 -424 28"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-2880 2656 28"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "checked"
+"origin" "-2304 2752 28"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "sallright"
+"origin" "-3600 2240 28"
+"count" "3"
+"image" "friend"
 }

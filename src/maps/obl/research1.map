@@ -15539,6 +15539,7 @@
 }
 }
 {
+"killtarget" "obl_poi_r1_pc1"
 "classname" "key_power_cube"
 "origin" "-2288 2928 -3920"
 "target" "co"
@@ -20032,6 +20033,7 @@
 }
 }
 {
+"killtarget" "obl_poi_r1_pc2"
 "origin" "-2192 2928 -3920"
 "classname" "key_power_cube"
 "angle" "90"
@@ -21388,33 +21390,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-272 0 -1872"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-1840 1296 -1816"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "shutdown"
-"origin" "-2240 2928 -3920"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "co2"
-"origin" "-2168 3080 -3816"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "shutdown"
 "origin" "-1416 3448 -3952"
@@ -21514,4 +21489,74 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.96 0.94 0.82"
+}
+{
+"classname" "trigger_always"
+"origin" "-272 0 -1892"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-1055 1690 -2084"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "tm1"
+"origin" "-576 64 -2644"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "shutdown"
+"origin" "-1056 1690 -2084"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "hitmed"
+"origin" "-2016 3400 -3940"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "expose"
+"origin" "-2240 2960 -3924"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_r1_team"
+"spawnflags" "7"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_r1_pc1"
+"origin" "-2272 2928 -3844"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_r1_team"
+"spawnflags" "5"
+"style" "1"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_r1_pc2"
+"origin" "-2176 2928 -3844"
+"count" "5"
+"image" "friend"
+"team" "obl_poi_r1_team"
+"spawnflags" "5"
+"style" "2"
+}
+{
+"classname" "target_poi"
+"targetname" "co2"
+"origin" "-2168 3080 -3940"
+"count" "6"
+"image" "friend"
 }

@@ -29903,33 +29903,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "2328 -224 304"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-800 -3364 40"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "moremessage"
-"origin" "1437 2080 -840"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "opfromdown"
-"origin" "-2117 -159 294"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "moremessage"
 "origin" "-800 -3364 48"
@@ -30029,4 +30002,124 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.84 0.96 0.94"
+}
+{
+"classname" "trigger_always"
+"origin" "2328 -224 284"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-800 -3346 92"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "moremessage"
+"origin" "-800 -3346 92"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_w4_team"
+"spawnflags" "7"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w4_c1"
+"origin" "-1056 -1472 28"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_w4_team"
+"spawnflags" "5"
+"style" "1"
+}
+{
+"classname" "trigger_relay"
+"targetname" "gothatsparkinandboom"
+"killtarget" "obl_poi_w4_c1"
+"origin" "-1056 -1472 28"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w4_c2"
+"origin" "736 -2752 28"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_w4_team"
+"spawnflags" "5"
+"style" "2"
+}
+{
+"classname" "trigger_relay"
+"targetname" "gocositboomed"
+"killtarget" "obl_poi_w4_c2"
+"origin" "736 -2752 28"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w4_c3"
+"origin" "-2848 -2752 28"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_w4_team"
+"spawnflags" "5"
+"style" "3"
+}
+{
+"classname" "trigger_relay"
+"targetname" "boomitonandgo"
+"killtarget" "obl_poi_w4_c3"
+"origin" "-2848 -2752 28"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_w4_door"
+"origin" "1410 2080 -868"
+"count" "2"
+"image" "friend"
+"team" "obl_poi_w4_team"
+"spawnflags" "5"
+"style" "4"
+}
+{
+"classname" "trigger_relay"
+"targetname" "opfromdown"
+"killtarget" "obl_poi_w4_door"
+"origin" "1410 2080 -868"
+}
+{
+"classname" "trigger_counter"
+"targetname" "obl_w4_ctrl_cnt"
+"target" "obl_w4_ctrl_ready"
+"count" "2"
+"spawnflags" "1"
+"origin" "-220 -224 28"
+}
+{
+"classname" "trigger_relay"
+"targetname" "doortocontrol"
+"target" "obl_w4_ctrl_cnt"
+"origin" "-220 -224 28"
+}
+{
+"classname" "trigger_relay"
+"targetname" "opfromdown"
+"target" "obl_w4_ctrl_cnt"
+"origin" "-220 -224 28"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_w4_ctrl_ready"
+"origin" "-2350 -109 292"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "t57"
+"origin" "-2140 -159 300"
+"count" "4"
+"image" "friend"
 }

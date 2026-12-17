@@ -316,15 +316,77 @@ void Cmd_CheckPOI_f(edict_t *self)
 	if (!G_CheatCheck(self))
 		return;
 
-	if (!level.valid_poi)
+	auto probe_path = [&](const vec3_t &goal, PathInfo &info) -> bool {
+		std::array<vec3_t, 128> points;
+		PathRequest request {};
+		request.start = self->s.origin;
+		request.goal = goal;
+		request.moveDist = 64.f;
+		request.pathFlags = PathFlags::All;
+		request.nodeSearch.ignoreNodeFlags = true;
+		request.nodeSearch.minHeight = 128.0f;
+		request.nodeSearch.maxHeight = 128.0f;
+		request.nodeSearch.radius = 1024.0f;
+		request.pathPoints.array = points.data();
+		request.pathPoints.count = points.size();
+		return gi.GetPathToGoal(request, info);
+	};
+
+	if (gi.argc() > 1 && Q_strcasecmp(gi.argv(1), "all") == 0)
+	{
+		size_t total = 0;
+		size_t ok_count = 0;
+		for (uint32_t i = 1; i < globals.num_edicts; i++)
+		{
+			edict_t *e = &g_edicts[i];
+			if (!e->inuse || !e->classname || strcmp(e->classname, "target_poi") != 0)
+				continue;
+			total++;
+			PathInfo info {};
+			bool ok = probe_path(e->s.origin, info);
+			if (ok)
+				ok_count++;
+			gi.Com_PrintFmt("POI_CHECK_ENT {} tn={} stage={} sf={} ok={} rc={} pts={} dist={:.1f}\n",
+				level.mapname,
+				e->targetname ? e->targetname : "<none>",
+				e->count,
+				e->spawnflags.value,
+				ok ? 1 : 0,
+				(int32_t) info.returnCode,
+				info.numPathPoints,
+				sqrtf(max(0.f, info.pathDistSqr)));
+		}
+		gi.Com_PrintFmt("POI_CHECK_SUMMARY {} valid={} stage={} reachable={}/{}\n",
+			level.mapname,
+			level.valid_poi ? 1 : 0,
+			level.current_poi_stage,
+			ok_count,
+			total);
 		return;
+	}
+
+	if (!level.valid_poi)
+	{
+		gi.Com_PrintFmt("POI_CHECK_ACTIVE {} valid=0\n", level.mapname);
+		return;
+	}
 	
 	char visible_pvs = gi.inPVS(self->s.origin, level.current_poi, false) ? 'y' : 'n';
 	char visible_pvs_portals = gi.inPVS(self->s.origin, level.current_poi, true) ? 'y' : 'n';
 	char visible_phs = gi.inPHS(self->s.origin, level.current_poi, false) ? 'y' : 'n';
 	char visible_phs_portals = gi.inPHS(self->s.origin, level.current_poi, true) ? 'y' : 'n';
 
+	PathInfo info {};
+	bool ok = probe_path(level.current_poi, info);
+
 	gi.Com_PrintFmt("pvs {} + portals {}, phs {} + portals {}\n", visible_pvs, visible_pvs_portals, visible_phs, visible_phs_portals);
+	gi.Com_PrintFmt("POI_CHECK_ACTIVE {} valid=1 stage={} ok={} rc={} pts={} dist={:.1f}\n",
+		level.mapname,
+		level.current_poi_stage,
+		ok ? 1 : 0,
+		(int32_t) info.returnCode,
+		info.numPathPoints,
+		sqrtf(max(0.f, info.pathDistSqr)));
 }
 
 // [Paril-KEX]

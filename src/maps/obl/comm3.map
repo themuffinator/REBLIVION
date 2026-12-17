@@ -10093,6 +10093,7 @@
 "classname" "target_speaker"
 }
 {
+"deathtarget" "obl_poi_c3_redkey"
 "origin" "-32 1984 -176"
 "item" "key_red_key"
 "spawnflags" "4"
@@ -11370,33 +11371,6 @@
 }
 
 {
-"classname" "trigger_always"
-"origin" "-320 288 48"
-"target" "obl_poi_init"
-"delay" "0.2"
-}
-{
-"classname" "target_poi"
-"targetname" "obl_poi_init"
-"origin" "-240 776 200"
-"count" "1"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "door3"
-"origin" "1280 2396 -40"
-"count" "2"
-"image" "friend"
-}
-{
-"classname" "target_poi"
-"targetname" "lasers1"
-"origin" "-480 288 40"
-"count" "3"
-"image" "friend"
-}
-{
 "classname" "target_autosave"
 "targetname" "door3"
 "origin" "-144 1744 312"
@@ -11476,4 +11450,45 @@
 "shadowlightstartfadedistance" "768"
 "shadowlightendfadedistance" "1152"
 "_color" "0.88 0.96 0.94"
+}
+{
+"classname" "trigger_always"
+"origin" "-320 288 28"
+"target" "obl_poi_init"
+"delay" "0.2"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_init"
+"origin" "-32 1984 -164"
+"count" "1"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "obl_poi_c3_redkey"
+"origin" "-240 776 220"
+"count" "2"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "kd1"
+"origin" "-160 1770 284"
+"count" "3"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "door3"
+"origin" "1280 2360 -68"
+"count" "4"
+"image" "friend"
+}
+{
+"classname" "target_poi"
+"targetname" "lasers1"
+"origin" "-480 288 28"
+"count" "5"
+"image" "friend"
 }
