@@ -751,6 +751,9 @@ void M_MoveFrame(edict_t *self)
 				{
 					move->endfunc(self);
 
+					if (!self->inuse)
+						return;
+
 					if (self->monsterinfo.next_move)
 					{
 						M_SetAnimation(self, self->monsterinfo.next_move, true);
@@ -766,8 +769,8 @@ void M_MoveFrame(edict_t *self)
 					// regrab move, endfunc is very likely to change it
 					move = self->monsterinfo.active_move.pointer();
 
-					// check for death
-					if (self->svflags & SVF_DEADMONSTER)
+					// check for death or cleared animation
+					if (!move || (self->svflags & SVF_DEADMONSTER))
 						return;
 				}
 			}
@@ -812,10 +815,18 @@ void M_MoveFrame(edict_t *self)
 		}
 		else
 			move->frame[index].aifunc(self, 0);
+
+		if (!self->inuse)
+			return;
 	}
 
 	if (run_frame && move->frame[index].thinkfunc)
+	{
 		move->frame[index].thinkfunc(self);
+
+		if (!self->inuse)
+			return;
+	}
 
 	if (move->frame[index].lerp_frame != -1)
 	{
@@ -1281,6 +1292,8 @@ THINK(monster_think) (edict_t *self) -> void
 		M_CheckDodge(self);
 
 	M_MoveFrame(self);
+	if (!self->inuse)
+		return;
 	if (self->linkcount != self->monsterinfo.linkcount)
 	{
 		self->monsterinfo.linkcount = self->linkcount;
