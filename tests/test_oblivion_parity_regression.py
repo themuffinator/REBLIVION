@@ -179,7 +179,8 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertIn("100 + irandom(20)", trocket)
 		self.assertIn("self->speed = 650;", trocket)
 		tlaser_think = extract_function_block(target_src, "THINK(target_laser_think)")
-		self.assertIn("self->owner = world;", tlaser_think)
+		self.assertIn("self->owner = nullptr;", tlaser_think)
+		self.assertNotIn("self->owner = world;", tlaser_think)
 		tlaser_start = extract_function_block(target_src, "THINK(target_laser_start)")
 		self.assertIn("self->s.frame = 2;", tlaser_start)
 

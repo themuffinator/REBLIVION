@@ -806,7 +806,9 @@ THINK(target_laser_think) (edict_t *self) -> void
 	vec3_t start = self->s.origin;
 	vec3_t end = start + (self->movedir * 2048);
 
-	self->owner = world;
+	// Clear owner so mine lasers can hit their thrower (retail Oblivion set world,
+	// but KEX's gi.traceline skips passent->owner even when it is worldspawn).
+	self->owner = nullptr;
 
 	laser_pierce_t args {
 		self,

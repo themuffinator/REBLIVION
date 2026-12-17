@@ -74,7 +74,8 @@ class LaserRuntimeRegressionTest(unittest.TestCase):
 		self.assertIn("if (!tr.ent->inuse)\n\t\t\t\treturn true;", pierce)
 
 		think = extract_function_block(self.target_src, "THINK(target_laser_think)")
-		self.assertIn("self->owner = world;", think)
+		self.assertIn("self->owner = nullptr;", think)
+		self.assertNotIn("self->owner = world;", think)
 		self.assertIn("if (self->enemy && !self->enemy->inuse)\n\t\tself->enemy = nullptr;", think)
 		self.assertIn("constexpr contents_t mask = CONTENTS_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_DEADMONSTER;", think)
 		self.assertNotIn("MASK_SHOT", think)
