@@ -46,6 +46,8 @@ BSP_DIR = REPO_ROOT / "pack" / "maps" / "obl"
 NAV_DIR = REPO_ROOT / "pack" / "bots" / "navigation" / "obl"
 
 CAMPAIGN_MAPS = tuple(nav.CAMPAIGN_MAPS)
+DM_MAPS = tuple(nav.DM_MAPS)
+ALL_PLAYABLE_MAPS = tuple(nav.ALL_PLAYABLE_MAPS)
 MAX_PAK_PATH = 56
 
 SPAWNFLAG_POI_NEAREST = 1
@@ -97,18 +99,21 @@ class TestCompassNavRegression(unittest.TestCase):
         cls.worlds: dict[str, nav.Q2BSPWorld] = {}
         cls.map_ents: dict[str, list[dict[str, str]]] = {}
         cls.nav_parsed: dict[str, dict] = {}
-        for name in CAMPAIGN_MAPS:
+        for name in ALL_PLAYABLE_MAPS:
             bsp_path = BSP_DIR / f"{name}.bsp"
             map_path = MAP_DIR / f"{name}.map"
             nav_path = NAV_DIR / f"{name}.nav"
             cls.worlds[name] = nav.Q2BSPWorld(bsp_path)
-            cls.map_ents[name] = parse_map_entities(map_path.read_text(encoding="utf-8"))
+            if name in CAMPAIGN_MAPS:
+                cls.map_ents[name] = parse_map_entities(map_path.read_text(encoding="utf-8"))
             if nav_path.is_file():
                 cls.nav_parsed[name] = nav.Nav3Graph.parse_bytes(nav_path.read_bytes())
 
-    def test_all_23_campaign_nav_files_exist_and_fit_pak_limit(self) -> None:
+    def test_all_27_playable_nav_files_exist_and_fit_pak_limit(self) -> None:
         self.assertEqual(len(CAMPAIGN_MAPS), 23)
-        for name in CAMPAIGN_MAPS:
+        self.assertEqual(len(DM_MAPS), 4)
+        self.assertEqual(len(ALL_PLAYABLE_MAPS), 27)
+        for name in ALL_PLAYABLE_MAPS:
             nav_path = NAV_DIR / f"{name}.nav"
             with self.subTest(map=name):
                 self.assertTrue(nav_path.is_file(), f"Missing NAV3 file: {nav_path}")
@@ -120,7 +125,7 @@ class TestCompassNavRegression(unittest.TestCase):
                 )
 
     def test_nav3_v6_binary_structure_and_kex_invariants(self) -> None:
-        for name in CAMPAIGN_MAPS:
+        for name in ALL_PLAYABLE_MAPS:
             with self.subTest(map=name):
                 self.assertIn(name, self.nav_parsed)
                 parsed = self.nav_parsed[name]
@@ -159,11 +164,16 @@ class TestCompassNavRegression(unittest.TestCase):
 
                 for ni, (flags, cnt, first, rad) in enumerate(nodes):
                     self.assertGreaterEqual(cnt, 1, f"{name}.nav node {ni} has 0 outgoing links")
+                    self.assertLessEqual(cnt, 12, f"{name}.nav node {ni} exceeds safe KEX link limit ({cnt} > 12)")
                     self.assertLessEqual(first + cnt, nl, f"{name}.nav node {ni} link slice out of bounds")
                     self.assertGreaterEqual(rad, 4)
                     self.assertLessEqual(rad, 64)
                     ox, oy, oz = origins[ni]
                     self.assertTrue(all(math.isfinite(c) for c in (ox, oy, oz)))
+                    self.assertFalse(
+                        world.point_contents(ox, oy, oz + 4.0) & nav.MASK_HAZARD,
+                        f"{name}.nav node {ni} at {origins[ni]} sits inside lava/slime",
+                    )
 
                     ladder_links = 0
                     for li in range(first, first + cnt):
@@ -175,7 +185,11 @@ class TestCompassNavRegression(unittest.TestCase):
                         if ti != nav.NAV3_INVALID_TRAV:
                             self.assertLess(ti, nt, f"{name}.nav link {li} traversalIndex {ti} out of bounds")
 
-                        if lt == nav.LT_LADDER:
+                        if lt == nav.LT_LONG_JUMP:
+                            self.assertNotEqual(ti, nav.NAV3_INVALID_TRAV, f"{name}.nav long-jump link missing traversal")
+                            tr = travs[ti]
+                            self.assertTrue(all(math.isfinite(c) for c in tr[:9]), f"{name}.nav long-jump traversal non-finite")
+                        elif lt == nav.LT_LADDER:
                             ladder_links += 1
                             self.assertTrue(flags & nav.NF_LADDER, f"{name}.nav ladder link missing NF_LADDER")
                             self.assertFalse(flags & nav.NF_UNDERWATER, f"{name}.nav ladder node marked underwater")
@@ -361,6 +375,100 @@ class TestCompassNavRegression(unittest.TestCase):
                         )
 
         self.assertGreaterEqual(total_pois, 100, f"Expected full campaign POI coverage, got only {total_pois}")
+
+    def test_deathmatch_bot_nav_spawn_and_item_connectivity(self) -> None:
+        for name in DM_MAPS:
+            with self.subTest(dm_map=name):
+                parsed = self.nav_parsed[name]
+                world = self.worlds[name]
+                nodes = parsed["nodes"]
+                origins = parsed["origins"]
+                links = parsed["links"]
+
+                adj: list[list[int]] = [[] for _ in range(len(nodes))]
+                for ni, (_flags, cnt, first, _rad) in enumerate(nodes):
+                    for li in range(first, first + cnt):
+                        adj[ni].append(links[li][0])
+
+                sccs = nav._tarjan_scc(len(nodes), adj)
+                main_scc = set(sccs[0])
+                self.assertGreaterEqual(
+                    len(main_scc) / len(nodes),
+                    0.95,
+                    f"{name}.nav main SCC covers only {len(main_scc)}/{len(nodes)} nodes",
+                )
+
+                dm_spawns = [
+                    nav.parse_vec(e["origin"])
+                    for e in world.entities
+                    if e.get("classname") == "info_player_deathmatch" and "origin" in e
+                ]
+                self.assertGreaterEqual(len(dm_spawns), 8)
+                for sp in dm_spawns:
+                    si = _nearest_node_in_kex_search(origins, sp, radius=128.0, max_dz=96.0)
+                    self.assertIsNotNone(si, f"{name}: DM spawn {sp} has no nearby nav node")
+                    reach = _bfs_reachable(len(nodes), adj, si)  # type: ignore[arg-type]
+                    self.assertTrue(
+                        bool(reach & main_scc),
+                        f"{name}: DM spawn {sp} (node {si}) cannot reach main arena SCC",
+                    )
+
+                weapons = [
+                    (e["classname"], nav.parse_vec(e["origin"]))
+                    for e in world.entities
+                    if e.get("classname", "").startswith("weapon_") and "origin" in e
+                ]
+                for cn, wp in weapons:
+                    wi = _nearest_node_in_kex_search(origins, wp, radius=128.0, max_dz=96.0)
+                    self.assertIsNotNone(wi, f"{name}: weapon {cn} at {wp} has no nearby nav node")
+                    self.assertIn(wi, main_scc, f"{name}: weapon {cn} at {wp} outside main arena SCC")
+
+                items = [
+                    (e["classname"], nav.parse_vec(e["origin"]))
+                    for e in world.entities
+                    if e.get("classname", "").startswith("item_") and "origin" in e
+                ]
+                items_in_main = sum(
+                    1
+                    for _cn, ip in items
+                    if (ii := _nearest_node_in_kex_search(origins, ip, radius=128.0, max_dz=96.0)) is not None
+                    and ii in main_scc
+                )
+                self.assertGreaterEqual(
+                    items_in_main / max(1, len(items)),
+                    0.95,
+                    f"{name}: only {items_in_main}/{len(items)} items inside main arena SCC",
+                )
+
+    def test_no_campaign_poi_inside_lethal_trigger_hurt(self) -> None:
+        for name in CAMPAIGN_MAPS:
+            world = self.worlds[name]
+            hurts = [
+                (float(e.get("dmg", "5")), world.models[int(e["model"][1:])])
+                for e in world.entities[1:]
+                if e.get("classname") == "trigger_hurt" and e.get("model", "").startswith("*")
+            ]
+            for e in world.entities[1:]:
+                if e.get("classname") != "target_poi" or "origin" not in e:
+                    continue
+                ox, oy, oz = nav.parse_vec(e["origin"])
+                for dmg, bb in hurts:
+                    if dmg >= 50.0 and bb[0] <= ox <= bb[3] and bb[1] <= oy <= bb[4] and bb[2] <= oz <= bb[5]:
+                        self.fail(f"{name}: target_poi {e.get('targetname')} at {e['origin']} sits inside lethal trigger_hurt (dmg={dmg})")
+
+    def test_bot_monsters_config_includes_all_oblivion_monsters(self) -> None:
+        monsters_path = REPO_ROOT / "pack" / "bots" / "monsters.txt"
+        self.assertTrue(monsters_path.is_file(), "Missing pack/bots/monsters.txt")
+        text = monsters_path.read_text(encoding="utf-8")
+        for cn in (
+            "monster_soldier",
+            "monster_badass",
+            "monster_cyborg",
+            "monster_kigrax",
+            "monster_soldier_deatom",
+            "monster_spider",
+        ):
+            self.assertIn(f'"{cn}"', text, f"pack/bots/monsters.txt missing {cn}")
 
     def test_rotating_done_uses_moveinfo_endfunc_save_tag(self) -> None:
         g_func_src = (REPO_ROOT / "src" / "g_func.cpp").read_text(encoding="utf-8")

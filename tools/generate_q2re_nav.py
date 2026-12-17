@@ -706,6 +706,33 @@ class Nav3Graph:
                 best[key] = lk
 
         links_list = list(best.values())
+        # Enforce KEX fixed-size per-node link limit (official Q2RE max is 13; cap at 12 for safety)
+        MAX_LINKS_PER_NODE = 12
+        keep_priority = {
+            LT_TELEPORT: 0,
+            LT_PUSHER: 1,
+            LT_ELEVATOR: 2,
+            LT_TRAIN: 3,
+            LT_LADDER: 4,
+            LT_CROUCH: 5,
+            LT_WALK: 6,
+            LT_BARRIER_JUMP: 7,
+            LT_LONG_JUMP: 8,
+            LT_WALK_OFF_LEDGE: 9,
+        }
+        grouped: list[list[NavLink]] = [[] for _ in range(len(self.nodes))]
+        for lk in links_list:
+            grouped[lk.src].append(lk)
+        capped: list[NavLink] = []
+        for u, out in enumerate(grouped):
+            if len(out) <= MAX_LINKS_PER_NODE:
+                capped.extend(out)
+            else:
+                ou = self.nodes[u].origin
+                out.sort(key=lambda lk: (keep_priority.get(lk.link_type, 99), _dist3(ou, self.nodes[lk.dst].origin)))
+                capped.extend(out[:MAX_LINKS_PER_NODE])
+        links_list = capped
+
         while True:
             out_deg = [0] * len(self.nodes)
             for lk in links_list:
@@ -890,6 +917,51 @@ def _dijkstra_path(n: int, adj: list[list[tuple[int, float]]], start: int, goal:
     return None
 
 
+def _tarjan_scc(n: int, adj: list[list[int]]) -> list[list[int]]:
+    """Iterative Tarjan strongly connected components, sorted largest-first."""
+    idx = 0
+    indices = [-1] * n
+    low = [0] * n
+    on_stack = [False] * n
+    stack: list[int] = []
+    sccs: list[list[int]] = []
+    for start in range(n):
+        if indices[start] != -1:
+            continue
+        call: list[tuple[int, int]] = [(start, 0)]
+        while call:
+            v, ei = call[-1]
+            if ei == 0:
+                indices[v] = low[v] = idx
+                idx += 1
+                stack.append(v)
+                on_stack[v] = True
+            if ei < len(adj[v]):
+                call[-1] = (v, ei + 1)
+                w = adj[v][ei]
+                if indices[w] == -1:
+                    call.append((w, 0))
+                elif on_stack[w] and indices[w] < low[v]:
+                    low[v] = indices[w]
+            else:
+                call.pop()
+                if call:
+                    p = call[-1][0]
+                    if low[v] < low[p]:
+                        low[p] = low[v]
+                if low[v] == indices[v]:
+                    comp: list[int] = []
+                    while True:
+                        w = stack.pop()
+                        on_stack[w] = False
+                        comp.append(w)
+                        if w == v:
+                            break
+                    sccs.append(comp)
+    sccs.sort(key=len, reverse=True)
+    return sccs
+
+
 @dataclass
 class NavGenReport:
     map_name: str
@@ -903,6 +975,12 @@ class NavGenReport:
     total_pairs: int
     max_hops: int
     elapsed_s: float
+    is_dm: bool = False
+    dm_spawns_ok: int = 0
+    dm_spawns_total: int = 0
+    dm_items_ok: int = 0
+    dm_items_total: int = 0
+    main_scc_size: int = 0
     warnings: list[str] = field(default_factory=list)
 
 
@@ -914,10 +992,13 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
     world = Q2BSPWorld(bsp_path)
     warnings: list[str] = []
 
-    # 1. Extract gameplay anchors
+    # 1. Extract gameplay anchors (campaign + deathmatch + coop + bot pickups)
     anchor_points: list[tuple[float, float, float, str]] = []
     spawn_points: list[tuple[float, float, float]] = []
+    dm_spawn_points: list[tuple[float, float, float]] = []
+    bot_item_points: list[tuple[float, float, float, str]] = []
     poi_points: list[tuple[float, float, float]] = []
+    lethal_hurt_boxes: list[tuple[float, float, float, float, float, float]] = []
 
     ent_by_tn: dict[str, list[dict[str, str]]] = {}
     for e in world.entities:
@@ -944,19 +1025,32 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
             p = parse_vec(e["origin"])
             poi_points.append(p)
             anchor_points.append((*p, "poi"))
-        elif cn in ("info_player_coop", "info_player_deathmatch"):
+        elif cn == "info_player_deathmatch":
             p = parse_vec(e["origin"])
-            anchor_points.append((*p, "coop"))
+            dm_spawn_points.append(p)
+            anchor_points.append((*p, "spawn"))
+        elif cn in ("info_player_coop", "info_player_team1", "info_player_team2"):
+            p = parse_vec(e["origin"])
+            anchor_points.append((*p, "spawn"))
         elif cn == "target_changelevel":
             p = parse_vec(e["origin"])
             anchor_points.append((*p, "exit"))
+        elif cn == "trigger_hurt":
+            dmg = float(e.get("dmg", "5"))
+            ms = e.get("model", "")
+            if dmg >= 50.0 and ms.startswith("*"):
+                m = world.models[int(ms[1:])]
+                lethal_hurt_boxes.append((m[0], m[1], m[2], m[3], m[4], m[5]))
         elif cn.startswith(("key_", "weapon_", "item_", "ammo_")) or cn in (
-            "trigger_key", "info_teleport_destination", "misc_teleporter", "misc_teleporter_dest",
-            "path_corner",
+            "trigger_key", "info_teleport_destination", "info_teleporter_dest",
+            "misc_teleporter", "misc_teleporter_dest", "path_corner",
         ):
             p = model_center(e)
             if p is not None:
-                anchor_points.append((*p, "item" if not cn.startswith(("ammo_", "path_")) else "seed"))
+                is_primary_item = cn.startswith(("weapon_", "item_"))
+                if is_primary_item:
+                    bot_item_points.append((*p, cn))
+                anchor_points.append((*p, "item" if not cn.startswith("path_") else "seed"))
         elif cn.startswith("monster_") and not cn.endswith(("flyer", "hover", "floater", "boss2", "kigrax", "icarus")):
             if "origin" in e:
                 p = parse_vec(e["origin"])
@@ -986,7 +1080,15 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
     def z_bucket(fz: float) -> int:
         return int(round(fz / 32.0))
 
-    def register_cell(x: float, y: float, fz: float, crouch: bool, is_water: bool) -> tuple[int, int, int] | None:
+    def in_lethal_hurt(x: float, y: float, z: float) -> bool:
+        for hx0, hy0, hz0, hx1, hy1, hz1 in lethal_hurt_boxes:
+            if hx0 <= x <= hx1 and hy0 <= y <= hy1 and hz0 <= z <= hz1:
+                return True
+        return False
+
+    def register_cell(x: float, y: float, fz: float, crouch: bool, is_water: bool, force: bool = False) -> tuple[int, int, int] | None:
+        if not force and in_lethal_hurt(x, y, fz + 24.0):
+            return None
         gx = int(round(x / grid_step))
         gy = int(round(y / grid_step))
         zb = z_bucket(fz)
@@ -1020,7 +1122,7 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
                         return
 
     for ax, ay, az, kind in anchor_points:
-        seed_near(ax, ay, az, wide=(kind in ("spawn", "poi", "exit")))
+        seed_near(ax, ay, az, wide=(kind in ("spawn", "poi", "exit", "item")))
 
     for bmin, bmax, _pls in world.ladder_boxes:
         cx, cy = (bmin[0] + bmax[0]) * 0.5, (bmin[1] + bmax[1]) * 0.5
@@ -1044,7 +1146,7 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
                     seed_near(cx + ox, cy + oy, z_probe)
 
     DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
-    MAX_CELLS = 26000
+    MAX_CELLS = 34000
     while queue and len(cells) < MAX_CELLS:
         key = queue.popleft()
         x, y, fz, crouch, is_water = cells[key]
@@ -1073,14 +1175,17 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
                 orig_edge = (nx, ny, fz - PLAYER_MINS[2] + 2.0)
                 tr_h = world.box_trace(orig_cur, orig_edge, PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
                 if not tr_h.startsolid and tr_h.fraction >= 0.99:
-                    drop_res = world.drop_player_to_floor(nx, ny, orig_edge[2], max_drop=420.0, allow_crouch=True)
+                    drop_res = world.drop_player_to_floor(nx, ny, orig_edge[2], max_drop=512.0, allow_crouch=True)
                     if drop_res is not None:
                         dfz, dcrouch = drop_res
-                        if 36.0 < fz - dfz <= 420.0:
-                            dwater = bool(world.point_contents(nx, ny, dfz + 12.0) & CONTENTS_WATER)
-                            nkey = register_cell(nx, ny, dfz, dcrouch, dwater)
-                            if nkey is not None and nkey != key:
-                                cell_edges[key].append((nkey, LT_WALK_OFF_LEDGE))
+                        dc = world.point_contents(nx, ny, dfz + 4.0)
+                        if not (dc & MASK_HAZARD):
+                            dwater = bool(dc & CONTENTS_WATER)
+                            max_safe_drop = 512.0 if dwater else 340.0
+                            if 36.0 < fz - dfz <= max_safe_drop:
+                                nkey = register_cell(nx, ny, dfz, dcrouch, dwater)
+                                if nkey is not None and nkey != key:
+                                    cell_edges[key].append((nkey, LT_WALK_OFF_LEDGE))
                 jump_top = (x, y, fz - PLAYER_MINS[2] + 46.0)
                 tr_up = world.box_trace(orig_cur, jump_top, PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
                 if not tr_up.startsolid and tr_up.fraction > 0.4:
@@ -1239,7 +1344,7 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
         existing_pairs.add((lk.src, lk.dst))
 
     MAX_LINK_DXY = 216.0
-    MAX_EXTRA_NEIGHBORS = 8
+    MAX_EXTRA_NEIGHBORS = 5
     for i in range(n_base):
         ni = graph.nodes[i]
         ox, oy, oz = ni.origin
@@ -1295,18 +1400,20 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
                     added += 1
                     continue
 
-            if -380.0 <= dz < -40.0 and dxy <= 160.0:
-                s_hi = (ox, oy, oz + 26.0)
-                e_hi = (oj[0], oj[1], oz + 26.0)
-                tr_h = world.box_trace(s_hi, e_hi, PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
-                if not tr_h.startsolid and tr_h.fraction >= 0.99:
-                    tr_v = world.box_trace(e_hi, (oj[0], oj[1], oj[2] + 24.0), PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
-                    if not tr_v.startsolid and tr_v.fraction >= 0.95:
-                        trav = ((NAV3_NO_FUNNEL, NAV3_NO_FUNNEL, NAV3_NO_FUNNEL), ni.origin, oj, (0.0, 0.0, 0.0))
-                        graph.add_link(NavLink(i, j, LT_WALK_OFF_LEDGE, traversal=trav))
-                        existing_pairs.add((i, j))
-                        added += 1
-                        continue
+            if -512.0 <= dz < -40.0 and dxy <= 160.0:
+                dc = world.point_contents(oj[0], oj[1], oj[2] + 4.0)
+                if not (dc & MASK_HAZARD) and (dz >= -340.0 or bool(nj.flags & NF_UNDERWATER) or bool(dc & CONTENTS_WATER)):
+                    s_hi = (ox, oy, oz + 26.0)
+                    e_hi = (oj[0], oj[1], oz + 26.0)
+                    tr_h = world.box_trace(s_hi, e_hi, PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
+                    if not tr_h.startsolid and tr_h.fraction >= 0.99:
+                        tr_v = world.box_trace(e_hi, (oj[0], oj[1], oj[2] + 24.0), PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
+                        if not tr_v.startsolid and tr_v.fraction >= 0.95:
+                            trav = ((NAV3_NO_FUNNEL, NAV3_NO_FUNNEL, NAV3_NO_FUNNEL), ni.origin, oj, (0.0, 0.0, 0.0))
+                            graph.add_link(NavLink(i, j, LT_WALK_OFF_LEDGE, traversal=trav))
+                            existing_pairs.add((i, j))
+                            added += 1
+                            continue
 
             if 18.0 < dz <= 44.0 and dxy <= 128.0:
                 s_hi = (ox, oy, oj[2] + 26.0)
@@ -1320,23 +1427,62 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
                         added += 1
                         continue
 
-    # 5. Special traversal links: Ladders, Elevators/Plats, Vertical Doors, Trains, Teleporters, Pushers
-    # 5a. Ladders
-    merged_ladders: list[list[float]] = []
-    for bmin, bmax, _pls in world.ladder_boxes:
-        merged = False
-        for ml in merged_ladders:
+            # Long-jump across genuine open gaps/pits (essential for DM arenas and broken bridges!)
             if (
-                bmin[0] <= ml[3] + 16.0 and bmax[0] >= ml[0] - 16.0
-                and bmin[1] <= ml[4] + 16.0 and bmax[1] >= ml[1] - 16.0
-                and bmin[2] <= ml[5] + 32.0 and bmax[2] >= ml[2] - 32.0
+                not (ni.flags & (NF_UNDERWATER | NF_CROUCH))
+                and not (nj.flags & (NF_UNDERWATER | NF_CROUCH))
+                and 56.0 <= dxy <= 192.0
+                and -112.0 <= dz <= 24.0
             ):
-                ml[0] = min(ml[0], bmin[0]); ml[1] = min(ml[1], bmin[1]); ml[2] = min(ml[2], bmin[2])
-                ml[3] = max(ml[3], bmax[0]); ml[4] = max(ml[4], bmax[1]); ml[5] = max(ml[5], bmax[2])
-                merged = True
-                break
-        if not merged:
-            merged_ladders.append([bmin[0], bmin[1], bmin[2], bmax[0], bmax[1], bmax[2]])
+                mx, my = (ox + oj[0]) * 0.5, (oy + oj[1]) * 0.5
+                min_z = min(oz, oj[2])
+                mid_fl = world.drop_player_to_floor(mx, my, max(oz, oj[2]) + 16.0, max_drop=48.0, allow_crouch=False)
+                if mid_fl is None or mid_fl[0] < min_z - 28.0:
+                    arc_z = max(oz, oj[2]) + (38.0 if dz <= 0.0 else max(42.0, dz + 28.0))
+                    tr_u = world.box_trace((ox, oy, oz + 24.0), (ox, oy, arc_z), PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
+                    if not tr_u.startsolid and tr_u.fraction >= 0.90:
+                        top_z = tr_u.endpos[2]
+                        tr_f = world.box_trace((ox, oy, top_z), (oj[0], oj[1], top_z), PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
+                        if not tr_f.startsolid and tr_f.fraction >= 0.99:
+                            tr_d = world.box_trace((oj[0], oj[1], top_z), (oj[0], oj[1], oj[2] + 24.0), PLAYER_MINS, PLAYER_MAXS_STAND, MASK_PLAYERSOLID)
+                            if not tr_d.startsolid and tr_d.fraction >= 0.95:
+                                inv_d = 1.0 / dxy
+                                bkx, bky = (ox - oj[0]) * inv_d, (oy - oj[1]) * inv_d
+                                fx, fy = ox + bkx * 24.0, oy + bky * 24.0
+                                ok_run, rfz = world.try_walk_step((ox, oy, oz - 0.5), (fx, fy, oz - 0.5), crouch=False, max_drop=16.0, check_final_z=True)
+                                funnel = (fx, fy, rfz + 0.5) if ok_run else ni.origin
+                                trav = (funnel, ni.origin, oj, (0.0, 0.0, 0.0))
+                                graph.add_link(NavLink(i, j, LT_LONG_JUMP, traversal=trav))
+                                existing_pairs.add((i, j))
+                                added += 1
+                                continue
+
+    # 5. Special traversal links: Ladders, Elevators/Plats, Vertical Doors, Trains, Teleporters, Pushers
+    # 5a. Ladders (iterative merge so two-rail + rung ladders unify cleanly!)
+    merged_ladders: list[list[float]] = [
+        [bmin[0], bmin[1], bmin[2], bmax[0], bmax[1], bmax[2]]
+        for bmin, bmax, _pls in world.ladder_boxes
+    ]
+    changed_lad = True
+    while changed_lad:
+        changed_lad = False
+        new_merged: list[list[float]] = []
+        for cur in merged_ladders:
+            merged = False
+            for ml in new_merged:
+                if (
+                    cur[0] <= ml[3] + 36.0 and cur[3] >= ml[0] - 36.0
+                    and cur[1] <= ml[4] + 36.0 and cur[4] >= ml[1] - 36.0
+                    and cur[2] <= ml[5] + 36.0 and cur[5] >= ml[2] - 36.0
+                ):
+                    ml[0] = min(ml[0], cur[0]); ml[1] = min(ml[1], cur[1]); ml[2] = min(ml[2], cur[2])
+                    ml[3] = max(ml[3], cur[3]); ml[4] = max(ml[4], cur[4]); ml[5] = max(ml[5], cur[5])
+                    merged = True
+                    changed_lad = True
+                    break
+            if not merged:
+                new_merged.append(cur)
+        merged_ladders = new_merged
 
     for lx0, ly0, lz0, lx1, ly1, lz1 in merged_ladders:
         if lz1 - lz0 < 36.0:
@@ -1375,8 +1521,8 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
             continue
 
         if world.point_contents(stand_x, stand_y, bot_z + 8.0) & CONTENTS_WATER:
-            b_idx = _find_nearest_node(graph.nodes, (stand_x, stand_y, bot_z), max_radius=160.0, max_dz=96.0)
-            t_idx = _find_nearest_node(graph.nodes, (top_x, top_y, top_z), max_radius=160.0, max_dz=96.0)
+            b_idx = _find_nearest_node(graph.nodes, (stand_x, stand_y, bot_z), max_radius=224.0, max_dz=128.0)
+            t_idx = _find_nearest_node(graph.nodes, (top_x, top_y, top_z), max_radius=224.0, max_dz=128.0)
             if b_idx is not None and t_idx is not None and b_idx != t_idx:
                 graph.add_link(NavLink(b_idx, t_idx, LT_WALK))
                 graph.add_link(NavLink(t_idx, b_idx, LT_WALK))
@@ -1680,15 +1826,67 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
         if not clear and d3 > 160.0:
             warnings.append(f"Bridged gap {u}->{v} (d3={d3:.0f}, dxy={dxy:.0f}, dz={dz:.0f}, clear={clear})")
 
+    # Also check DM maps for disconnected/clear short gaps (never bridge through solid walls in DM!)
+    is_dm = (not poi_points) and bool(dm_spawn_points)
+    if is_dm and graph.nodes:
+        for _dm_round in range(24):
+            adj = build_adj()
+            sccs = _tarjan_scc(len(graph.nodes), adj)
+            if len(sccs) <= 1:
+                break
+            main_set = set(sccs[0])
+            # Look for any short, unobstructed gap between main_set and another SCC containing a spawn/item
+            outside_all = [v for v in range(len(graph.nodes)) if v not in main_set]
+            best_dm_bridge: tuple[float, int, int] | None = None
+            for u in main_set:
+                ou = graph.nodes[u].origin
+                if graph.nodes[u].flags & (NF_TELEPORTER | NF_PUSHER | NF_LADDER | NF_ELEVATOR):
+                    continue
+                for v in outside_all:
+                    if graph.nodes[v].flags & (NF_TELEPORTER | NF_PUSHER | NF_LADDER | NF_ELEVATOR):
+                        continue
+                    ov = graph.nodes[v].origin
+                    d = _dist3(ou, ov)
+                    if d > 208.0 or abs(ov[2] - ou[2]) > 96.0:
+                        continue
+                    if best_dm_bridge is not None and d >= best_dm_bridge[0]:
+                        continue
+                    tr_w = world.box_trace(
+                        (ou[0], ou[1], ou[2] + 24.0),
+                        (ov[0], ov[1], ov[2] + 24.0),
+                        mins=(-12.0, -12.0, -12.0),
+                        maxs=(12.0, 12.0, 12.0),
+                        mask=MASK_PLAYERSOLID,
+                        include_static_models=True,
+                    )
+                    if not tr_w.startsolid and tr_w.fraction >= 0.98:
+                        # Prefer bridging into/out of components not yet mutually connected
+                        best_dm_bridge = (d, u, v)
+            if best_dm_bridge is None:
+                break
+            _d, u, v = best_dm_bridge
+            ou, ov = graph.nodes[u].origin, graph.nodes[v].origin
+            dz = ov[2] - ou[2]
+            if dz > 18.0:
+                graph.add_link(NavLink(u, v, LT_BARRIER_JUMP if dz <= 44.0 else LT_WALK, traversal=(ou, ou, ov, (0.0, 0.0, 0.0)) if dz <= 44.0 else None))
+            else:
+                graph.add_link(NavLink(u, v, LT_WALK))
+            if -dz > 18.0:
+                graph.add_link(NavLink(v, u, LT_BARRIER_JUMP if -dz <= 44.0 else LT_WALK, traversal=(ov, ov, ou, (0.0, 0.0, 0.0)) if -dz <= 44.0 else None))
+            else:
+                graph.add_link(NavLink(v, u, LT_WALK))
+
     # 7. Finalize and prune isolated nodes
     graph.finalize_and_prune()
 
     # 8. Final reachability and path-length report
     n_final = len(graph.nodes)
     w_adj: list[list[tuple[int, float]]] = [[] for _ in range(n_final)]
+    u_adj: list[list[int]] = [[] for _ in range(n_final)]
     for lk in graph.links:
         w = _dist3(graph.nodes[lk.src].origin, graph.nodes[lk.dst].origin)
         w_adj[lk.src].append((lk.dst, max(1.0, w)))
+        u_adj[lk.src].append(lk.dst)
 
     reachable = 0
     total_pairs = 0
@@ -1709,6 +1907,28 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
             else:
                 warnings.append(f"No path from spawn {sp} (n={si}) to POI {pp} (n={pi})")
 
+    dm_spawns_ok = 0
+    dm_items_ok = 0
+    main_scc_size = 0
+    if is_dm and n_final > 0:
+        sccs = _tarjan_scc(n_final, u_adj)
+        main_scc = set(sccs[0])
+        main_scc_size = len(main_scc)
+        for sp in dm_spawn_points:
+            si = _find_nearest_node(graph.nodes, sp, max_radius=128.0, max_dz=96.0)
+            if si is not None:
+                r = _bfs_reachable(n_final, u_adj, si)
+                if r & main_scc:
+                    dm_spawns_ok += 1
+                else:
+                    warnings.append(f"DM spawn {sp} (node {si}) cannot reach main arena SCC")
+            else:
+                warnings.append(f"DM spawn {sp} has no nearby nav node")
+        for ix, iy, iz, icn in bot_item_points:
+            ii = _find_nearest_node(graph.nodes, (ix, iy, iz), max_radius=128.0, max_dz=96.0)
+            if ii is not None and ii in main_scc:
+                dm_items_ok += 1
+
     raw = graph.to_bytes()
     parsed = Nav3Graph.parse_bytes(raw)
     report = NavGenReport(
@@ -1723,6 +1943,12 @@ def generate_nav_for_bsp(bsp_path: pathlib.Path, grid_step: float = 40.0, waypoi
         total_pairs=total_pairs,
         max_hops=max_hops,
         elapsed_s=time.time() - t0,
+        is_dm=is_dm,
+        dm_spawns_ok=dm_spawns_ok,
+        dm_spawns_total=len(dm_spawn_points),
+        dm_items_ok=dm_items_ok,
+        dm_items_total=len(bot_item_points),
+        main_scc_size=main_scc_size,
         warnings=warnings,
     )
     return graph, report
@@ -1734,6 +1960,8 @@ CAMPAIGN_MAPS = [
     "hubc", "barrack1df", "barrack1", "barracko", "barrack2", "barrack3", "research1",
     "hubd", "harvester1", "harvester2", "harvester3", "space1", "space2",
 ]
+DM_MAPS = ["centrifuge", "friction", "icepick", "medieval"]
+ALL_PLAYABLE_MAPS = CAMPAIGN_MAPS + DM_MAPS
 
 
 def _build_one_map(
@@ -1751,8 +1979,10 @@ def _build_one_map(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Q2RE NAV3 v6 navigation files for Reblivion campaign maps.")
-    parser.add_argument("maps", nargs="*", help="Map stems to generate (default: all 23 campaign maps)")
+    parser = argparse.ArgumentParser(description="Generate Q2RE NAV3 v6 navigation files for all Reblivion campaign and deathmatch maps.")
+    parser.add_argument("maps", nargs="*", help="Map stems to generate (default: all 27 playable maps)")
+    parser.add_argument("--campaign-only", action="store_true", help="Generate only the 23 campaign maps")
+    parser.add_argument("--dm-only", action="store_true", help="Generate only the 4 deathmatch maps")
     parser.add_argument("--bsp-dir", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parent.parent / "pack" / "maps" / "obl")
     parser.add_argument("--out-dir", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parent.parent / "pack" / "bots" / "navigation" / "obl")
     parser.add_argument("--grid-step", type=float, default=40.0)
@@ -1760,7 +1990,14 @@ def main() -> int:
     parser.add_argument("--jobs", "-j", type=int, default=6, help="Parallel worker processes (default: 6)")
     args = parser.parse_args()
 
-    targets = args.maps if args.maps else CAMPAIGN_MAPS
+    if args.maps:
+        targets = args.maps
+    elif args.dm_only:
+        targets = DM_MAPS
+    elif args.campaign_only:
+        targets = CAMPAIGN_MAPS
+    else:
+        targets = ALL_PLAYABLE_MAPS
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     work = [(name, args.bsp_dir, args.out_dir, args.grid_step, args.waypoint_spacing) for name in targets]
@@ -1771,17 +2008,23 @@ def main() -> int:
         if err is not None or rep is None:
             print(err or f"[FAIL] {name}", flush=True)
             return 1
-        status = "OK" if rep.reachable_pairs == rep.total_pairs else "WARN"
+        if rep.is_dm:
+            is_ok = (rep.dm_spawns_ok == rep.dm_spawns_total)
+            status = "OK" if is_ok else "WARN"
+            extra = f"dm_sp={rep.dm_spawns_ok}/{rep.dm_spawns_total} items={rep.dm_items_ok}/{rep.dm_items_total} scc={rep.main_scc_size}/{rep.nodes}"
+        else:
+            is_ok = (rep.reachable_pairs == rep.total_pairs)
+            status = "OK" if is_ok else "WARN"
+            extra = f"reach={rep.reachable_pairs}/{rep.total_pairs} max_hops={rep.max_hops:3d}"
         print(
             f"[{status:4s}] {rep.map_name:11s} {rep.elapsed_s:5.1f}s  "
             f"nodes={rep.nodes:4d} links={rep.links:5d} trav={rep.traversals:3d} cond={rep.conds:2d}  "
-            f"reach={rep.reachable_pairs}/{rep.total_pairs} max_hops={rep.max_hops:3d}  "
-            f"size={nbytes/1024:5.1f}KB  warns={len(rep.warnings)}",
+            f"{extra}  size={nbytes/1024:5.1f}KB  warns={len(rep.warnings)}",
             flush=True,
         )
         for w in rep.warnings[:5]:
             print(f"       ! {w}", flush=True)
-        return 0 if rep.reachable_pairs == rep.total_pairs else 1
+        return 0 if is_ok else 1
 
     workers = max(1, min(args.jobs, len(work)))
     if workers == 1:

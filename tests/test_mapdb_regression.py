@@ -91,15 +91,19 @@ class MapDbRegressionTest(unittest.TestCase):
 				dm_entries[bsp] = entry
 				self.assertFalse(entry.get("sp", False), f"DM map {bsp} should not be flagged sp")
 				self.assertIsNone(entry.get("unit"), f"DM map {bsp} should not have a campaign unit")
+				self.assertTrue(entry.get("bot"), f"DM map {bsp} should be flagged bot=true")
 			elif entry.get("sp"):
 				sp_entries.append(entry)
 				self.assertTrue(entry.get("coop"), f"Campaign unit {bsp} should support coop")
+				self.assertTrue(entry.get("bot"), f"Campaign unit {bsp} should be flagged bot=true")
 				self.assertIs(entry.get("display_bsp"), False, f"Campaign unit {bsp} should hide raw bsp")
 				self.assertTrue(entry.get("start_items"), f"Campaign unit {bsp} missing start_items")
 			else:
 				unit = entry.get("unit")
 				self.assertIn(unit, unit_levels, f"Unexpected non-DM/non-unit map entry: {entry!r}")
 				unit_levels[unit].append(bsp)
+				if not bsp.endswith(".cin") and bsp not in ("obl/sheild1", "obl/obboss"):
+					self.assertTrue(entry.get("bot"), f"Playable campaign map {bsp} should be flagged bot=true")
 
 		self.assertEqual(set(dm_entries.keys()), set(EXPECTED_DM_MAPS.keys()))
 		for bsp, expected_title in EXPECTED_DM_MAPS.items():

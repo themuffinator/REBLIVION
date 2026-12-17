@@ -21506,7 +21506,7 @@
 {
 "classname" "target_poi"
 "targetname" "tm1"
-"origin" "-576 64 -2644"
+"origin" "-576 160 -2480"
 "count" "2"
 "image" "friend"
 }
