@@ -67,7 +67,7 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		self.assertIn("Actor_SanitizeEnemy(self)", block)
 		self.assertIn("AI_ACTOR_SHOOT_ONCE", block)
 		self.assertIn("M_CheckClearShot(self, monster_flash_offset[MZ2_ACTOR_MACHINEGUN_1])", block)
-		self.assertIn("M_CheckAttack_Base(self, 0.65f, 0.35f, 0.2f, 0.04f, 0.0f, 1.0f)", block)
+		self.assertIn("M_CheckAttack_Base(self, 0.85f, 0.85f, 0.7f, 0.45f, 0.18f, 1.0f)", block)
 
 	def test_target_actor_touch_queues_waits_and_marks_temporary_hold(self) -> None:
 		block = extract_function_block(self.actor_source, "target_actor_touch")
@@ -373,6 +373,68 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		checkattack_block = extract_function_block(self.actor_source, "actor_checkattack")
 		self.assertIn("Actor_EvaluateShot(self, start, target, &blocker)", checkattack_block)
 		self.assertIn("Actor_ChooseFlankDirection(self, target, blocker)", checkattack_block)
+
+	def test_actor_actively_attacks_nearby_enemies_and_chains_targets(self) -> None:
+		find_target_block = extract_function_block(self.ai_source, "FindTarget")
+		self.assertIn("Actor_IsCompanion(self) && Actor_FindEnemyTarget(self, ACTOR_PLAYER_PROTECT_RANGE)", find_target_block)
+		self.assertIn("Actor_IsCompanion(self) && Actor_FindEnemyTarget(self, ACTOR_PATH_COMBAT_RANGE)", find_target_block)
+
+		run_follow_block = extract_function_block(self.ai_source, "Actor_RunFollow")
+		self.assertIn("Actor_IsCompanion(self) &&", run_follow_block)
+
+		checkattack_block = extract_function_block(self.ai_source, "ai_checkattack")
+		self.assertIn("Actor_FindEnemyTarget(self, (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE)", checkattack_block)
+
+		switch_block = extract_function_block(self.ai_source, "Actor_TrySwitchToClearThreat")
+		self.assertIn("self->monsterinfo.strafe_check_time", switch_block)
+		self.assertNotIn("self->monsterinfo.search_time", switch_block)
+
+		find_enemy_block = extract_function_block(self.ai_source, "Actor_FindEnemyTarget")
+		self.assertIn("Actor_AlertNearbyAllies(self, escort, best);", find_enemy_block)
+
+		react_block = extract_function_block(self.ai_source, "Actor_ReactToDamage")
+		self.assertIn("Actor_AlertNearbyAllies(self, escort, threat);", react_block)
+
+		attack_done_block = extract_function_block(self.actor_source, "actor_attack_finished")
+		self.assertIn("random_time(250_ms, 550_ms)", attack_done_block)
+
+	def test_actor_avoids_getting_stuck_on_locked_doors_and_recovers_from_stalls(self) -> None:
+		can_open_block = extract_function_block(self.ai_source, "Actor_CanOpenDoor")
+		self.assertIn("FL_LOCKED", can_open_block)
+		self.assertIn("door->targetname", can_open_block)
+		self.assertIn("door->health", can_open_block)
+		self.assertIn("door->message", can_open_block)
+		self.assertIn("ACTOR_DOOR_FLAG_NOMONSTER", can_open_block)
+		self.assertIn("ACTOR_DOOR_FLAG_TOGGLE", can_open_block)
+
+		locked_block = extract_function_block(self.ai_source, "Actor_IsLockedDoor")
+		self.assertIn("func_door_secret", locked_block)
+		self.assertIn("!Actor_CanOpenDoor(ent)", locked_block)
+
+		steer_block = extract_function_block(self.ai_source, "Actor_FindClearSteerYaw")
+		self.assertIn("Actor_IsOpenableDoorBlocking(direct_tr)", steer_block)
+
+		door_block = extract_function_block(self.actor_source, "Actor_BlockedCheckDoor")
+		self.assertIn("Actor_IsLockedDoor(tr.ent)", door_block)
+		self.assertIn("Actor_OnBlockedByLockedDoor(self, tr.ent)", door_block)
+		self.assertIn("Actor_CanOpenDoor(tr.ent)", door_block)
+		self.assertIn("if (door->moveinfo.state == STATE_UP)", door_block)
+		self.assertIn("Actor_OnBlockedByLockedDoor(self, door)", door_block)
+
+		follow_block = extract_function_block(self.ai_source, "Actor_FindFollowTarget")
+		self.assertIn("Actor_SegmentHitsLockedDoor", follow_block)
+		self.assertIn("duck_wait_time", follow_block)
+
+		move_follow_block = extract_function_block(self.ai_source, "Actor_MoveFollowGoal")
+		self.assertIn("duck_wait_time", move_follow_block)
+		self.assertIn("Actor_UpdateProgressAndRecover(self, self->goalentity);", move_follow_block)
+
+		threat_block = extract_function_block(self.ai_source, "Actor_ScoreThreatTarget")
+		self.assertIn("Actor_SegmentHitsLockedDoor(self, ent->s.origin)", threat_block)
+		self.assertIn("Actor_CountAlliesTargeting(ent, self)", threat_block)
+
+		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
+		self.assertIn("Actor_UpdateProgressAndRecover(self, self->enemy);", run_block)
 
 
 if __name__ == "__main__":

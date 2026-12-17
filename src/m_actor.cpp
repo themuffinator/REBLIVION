@@ -431,6 +431,11 @@ PAIN(actor_pain) (edict_t *self, edict_t *other, float kick, int damage, const m
 	if (self->monsterinfo.active_move == &actor_move_jump)
 		return;
 
+	// Don't let light chip damage stun-lock a marine out of an active firing burst.
+	if (self->s.frame >= ACTOR_FRAME_ATTACK_FIRST && self->s.frame <= ACTOR_FRAME_ATTACK_LAST &&
+		damage < 15 && frandom() < 0.7f)
+		return;
+
 	if ((other && other->client) && !(self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY) && (frandom() < 0.4f))
 	{
 		vec3_t		v;
@@ -462,11 +467,9 @@ static vec3_t Actor_ComputeAimTarget(edict_t *self)
 
 	if (self->enemy->health > 0)
 	{
-		float aim_z = self->enemy->viewheight > 0
-			? (self->enemy->viewheight * 0.7f)
-			: ((self->enemy->mins[2] + self->enemy->maxs[2]) * 0.5f);
-		target = self->enemy->s.origin + (self->enemy->velocity * 0.05f);
-		target[2] += aim_z;
+		vec3_t center = (self->enemy->absmin + self->enemy->absmax) * 0.5f;
+		target = center + (self->enemy->velocity * 0.05f);
+		target[2] += self->enemy->size[2] * 0.1f;
 	}
 	else
 	{
@@ -516,7 +519,7 @@ static bool Actor_TryFireMachineGun(edict_t *self)
 			return false;
 		}
 	}
-	monster_fire_bullet(self, start, forward, 3, 4, DEFAULT_BULLET_HSPREAD, DEFAULT_BULLET_VSPREAD, MZ2_ACTOR_MACHINEGUN_1);
+	monster_fire_bullet(self, start, forward, 3, 4, 220, 320, MZ2_ACTOR_MACHINEGUN_1);
 	return true;
 }
 
@@ -693,7 +696,11 @@ void actor_fire(edict_t *self)
 	}
 
 	if (level.time >= self->monsterinfo.pausetime)
+	{
 		self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+		// Keep recoil crisp (~200ms) instead of idling through 7 dead post-burst frames.
+		self->monsterinfo.nextframe = ACTOR_FRAME_ATTACK_LAST - 1;
+	}
 	else
 		self->monsterinfo.aiflags |= AI_HOLD_FRAME;
 }
@@ -714,6 +721,9 @@ static void actor_attack_finished(edict_t *self)
 
 	bool enemy_active = self->enemy && self->enemy->inuse &&
 		(self->enemy->health > 0 || (self->monsterinfo.aiflags & AI_BRUTAL));
+
+	if (enemy_active)
+		self->monsterinfo.attack_finished = level.time + random_time(250_ms, 550_ms);
 
 	if ((self->monsterinfo.aiflags & AI_ACTOR_DEFENSIVE_FIRE) && enemy_active)
 	{
@@ -799,35 +809,55 @@ MONSTERINFO_CHECKATTACK(actor_checkattack) (edict_t *self) -> bool
 		return true;
 	}
 
-	return M_CheckAttack_Base(self, 0.65f, 0.35f, 0.2f, 0.04f, 0.0f, 1.0f);
+	return M_CheckAttack_Base(self, 0.85f, 0.85f, 0.7f, 0.45f, 0.18f, 1.0f);
 }
 
 static bool Actor_BlockedCheckDoor(edict_t *self, float dist)
 {
 	vec3_t forward;
 	AngleVectors(vec3_t { 0.f, self->ideal_yaw, 0.f }, forward, nullptr, nullptr);
-	vec3_t probe_end = self->s.origin + (forward * max(dist + 24.f, 40.f));
+	vec3_t probe_end = self->s.origin + (forward * max(dist + 24.f, 44.f));
 
 	trace_t tr = gi.trace(self->s.origin, self->mins, self->maxs, probe_end, self, MASK_MONSTERSOLID);
 	if (tr.fraction == 1.0f || !tr.ent || !tr.ent->inuse || !tr.ent->classname)
 		return false;
 
-	if (strcmp(tr.ent->classname, "func_door") != 0 && strcmp(tr.ent->classname, "func_door_rotating") != 0)
+	if (Actor_IsLockedDoor(tr.ent))
+		return Actor_OnBlockedByLockedDoor(self, tr.ent);
+
+	if (!Actor_CanOpenDoor(tr.ent))
 		return false;
 
 	edict_t *door = tr.ent->teammaster ? tr.ent->teammaster : tr.ent;
 
-	// If the door is already opening, pause calmly in front of it instead of turning away.
+	// If the door is already sliding open, wait briefly (capped at 2s so a jammed door cannot freeze us).
 	if (door->moveinfo.state == STATE_UP)
-		return true;
-
-	// Open unlocked touch-triggered doors directly when blocked.
-	if (!door->targetname && !door->health && door->use &&
-		!door->spawnflags.has(ACTOR_DOOR_FLAG_NOMONSTER) &&
-		door->moveinfo.state == STATE_BOTTOM)
 	{
-		door->use(door, self, self);
-		return true;
+		if (self->monsterinfo.fire_wait <= 0_ms || level.time > self->monsterinfo.fire_wait + 3_sec)
+			self->monsterinfo.fire_wait = level.time;
+		if (level.time < self->monsterinfo.fire_wait + 2_sec)
+			return true;
+
+		return Actor_OnBlockedByLockedDoor(self, door);
+	}
+
+	// Open unlocked touch-triggered doors directly when closed or closing, with debounce and state verification.
+	if (door->use && (door->moveinfo.state == STATE_BOTTOM || door->moveinfo.state == STATE_DOWN))
+	{
+		if (self->monsterinfo.next_duck_time <= level.time)
+		{
+			self->monsterinfo.next_duck_time = level.time + 500_ms;
+			door->use(door, self, self);
+		}
+
+		if (door->moveinfo.state == STATE_UP)
+		{
+			self->monsterinfo.fire_wait = level.time;
+			return true;
+		}
+
+		// The door refused to open despite being triggered — treat it as locked so we don't loop on it.
+		return Actor_OnBlockedByLockedDoor(self, door);
 	}
 
 	return false;
@@ -1211,7 +1241,7 @@ void SP_misc_actor(edict_t *self)
 	self->pain = actor_pain;
 	self->die = actor_die;
 	self->use = actor_use;
-	self->yaw_speed = 35;
+	self->yaw_speed = 40;
 
 	self->monsterinfo.stand = actor_stand;
 	self->monsterinfo.walk = actor_walk;

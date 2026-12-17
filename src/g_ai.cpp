@@ -19,14 +19,15 @@ float   enemy_yaw;
 constexpr float MAX_SIDESTEP = 8.0f;
 // ROGUE
 
-constexpr float ACTOR_PATH_COMBAT_RANGE = 768.0f;
+constexpr float ACTOR_PATH_COMBAT_RANGE = 960.0f;
 constexpr float ACTOR_FOLLOW_STOP_DISTANCE = 96.0f;
 constexpr float ACTOR_FOLLOW_WALK_DISTANCE = 128.0f;
 constexpr float ACTOR_FOLLOW_RUN_DISTANCE = 320.0f;
 constexpr float ACTOR_FOLLOW_FRONT_STOP_DISTANCE = 160.0f;
-constexpr float ACTOR_FOLLOW_LEASH_DISTANCE = 512.0f;
-constexpr float ACTOR_PLAYER_PROTECT_RANGE = 640.0f;
-constexpr float ACTOR_SELF_DEFENSE_RANGE = 224.0f;
+constexpr float ACTOR_FOLLOW_LEASH_DISTANCE = 640.0f;
+constexpr float ACTOR_PLAYER_PROTECT_RANGE = 896.0f;
+constexpr float ACTOR_SELF_DEFENSE_RANGE = 256.0f;
+constexpr float ACTOR_ACTIVE_ENGAGE_RANGE = 448.0f;
 constexpr float ACTOR_COMBAT_MIN_RANGE = 136.0f;
 constexpr float ACTOR_COMBAT_ADVANCE_RANGE = 480.0f;
 constexpr float ACTOR_PLAYER_FIRELINE_DISTANCE = 176.0f;
@@ -34,13 +35,17 @@ constexpr float ACTOR_WITHDRAW_PLAYER_DISTANCE = 192.0f;
 constexpr float ACTOR_WITHDRAW_HEALTH_FRACTION = 0.35f;
 constexpr float ACTOR_ESCORT_SWITCH_SCORE = 192.0f;
 constexpr float ACTOR_REAR_GUARD_RANGE = 448.0f;
-constexpr float ACTOR_THREAT_DROP_RANGE = 768.0f;
+constexpr float ACTOR_THREAT_DROP_RANGE = 960.0f;
 constexpr float ACTOR_YIELD_DISTANCE = 96.0f;
 constexpr float ACTOR_YIELD_SIDE_DISTANCE = 72.0f;
 constexpr float ACTOR_YIELD_BACKSTEP = 48.0f;
 constexpr float ACTOR_YIELD_SPEED = 80.0f;
-constexpr gtime_t ACTOR_DEFENSIVE_FIRE_TIMEOUT = 1500_ms;
+constexpr gtime_t ACTOR_DEFENSIVE_FIRE_TIMEOUT = 2_sec;
 constexpr gtime_t ACTOR_PLAYER_DANGER_TIME = 2_sec;
+constexpr spawnflags_t ACTOR_DOOR_FLAG_START_OPEN = 1_spawnflag;
+constexpr spawnflags_t ACTOR_DOOR_FLAG_NOMONSTER = 8_spawnflag;
+constexpr spawnflags_t ACTOR_DOOR_FLAG_TOGGLE = 32_spawnflag;
+constexpr spawnflags_t ACTOR_DOOR_FLAG_INACTIVE = 0x10000_spawnflag;
 
 //============================================================================
 
@@ -359,6 +364,83 @@ static edict_t *Actor_SelectEscortTarget(edict_t *self)
     return best;
 }
 
+static bool Actor_IsDoorClass(const edict_t *ent)
+{
+    if (!ent || !ent->inuse || !ent->classname)
+        return false;
+
+    return strcmp(ent->classname, "func_door") == 0 ||
+        strcmp(ent->classname, "func_door_rotating") == 0 ||
+        strcmp(ent->classname, "func_door_secret") == 0;
+}
+
+static bool Actor_IsDoorClosedOrClosing(const edict_t *door)
+{
+    if (door->spawnflags.has(ACTOR_DOOR_FLAG_START_OPEN))
+        return door->moveinfo.state == STATE_TOP || door->moveinfo.state == STATE_UP;
+
+    return door->moveinfo.state == STATE_BOTTOM || door->moveinfo.state == STATE_DOWN;
+}
+
+bool Actor_CanOpenDoor(const edict_t *ent)
+{
+    if (!ent || !ent->inuse || !ent->classname)
+        return false;
+
+    if (strcmp(ent->classname, "func_door") != 0 &&
+        strcmp(ent->classname, "func_door_rotating") != 0)
+        return false;
+
+    const edict_t *door = ent->teammaster ? ent->teammaster : ent;
+    if (!door->inuse || !door->use)
+        return false;
+
+    // A normal door already sliding open (e.g. triggered by the player) is passable soon.
+    if (door->moveinfo.state == STATE_UP && !door->spawnflags.has(ACTOR_DOOR_FLAG_START_OPEN))
+        return true;
+
+    // Locked, remotely-triggered, shoot-to-open, message-gated, toggle, start-open-closed,
+    // inactive, or NOMONSTER doors cannot be opened by misc_actor.
+    if ((door->flags & FL_LOCKED) ||
+        door->targetname ||
+        door->health ||
+        door->message ||
+        door->spawnflags.has(ACTOR_DOOR_FLAG_NOMONSTER) ||
+        door->spawnflags.has(ACTOR_DOOR_FLAG_TOGGLE) ||
+        door->spawnflags.has(ACTOR_DOOR_FLAG_START_OPEN) ||
+        door->spawnflags.has(ACTOR_DOOR_FLAG_INACTIVE))
+    {
+        return false;
+    }
+
+    return door->moveinfo.state == STATE_BOTTOM || door->moveinfo.state == STATE_DOWN;
+}
+
+bool Actor_IsLockedDoor(const edict_t *ent)
+{
+    if (!Actor_IsDoorClass(ent))
+        return false;
+
+    if (strcmp(ent->classname, "func_door_secret") == 0)
+        return ent->moveinfo.state != STATE_UP;
+
+    const edict_t *door = ent->teammaster ? ent->teammaster : ent;
+    if (!Actor_IsDoorClosedOrClosing(door))
+        return false;
+
+    return !Actor_CanOpenDoor(ent);
+}
+
+static bool Actor_SegmentHitsLockedDoor(edict_t *self, const vec3_t &dest)
+{
+    if (!self || !self->inuse)
+        return false;
+
+    vec3_t start = self->s.origin + vec3_t { 0.0f, 0.0f, STEPSIZE * 0.5f };
+    trace_t tr = gi.traceline(start, dest, self, MASK_SOLID);
+    return tr.fraction < 1.0f && tr.ent && Actor_IsLockedDoor(tr.ent);
+}
+
 static bool Actor_ReachedBreadcrumb(const edict_t *self, const edict_t *marker)
 {
     if (!self || !marker || !marker->inuse)
@@ -388,22 +470,23 @@ static edict_t *Actor_PickEscortBreadcrumb(edict_t *self, edict_t *escort)
     if (!marker)
         marker = PlayerTrail_PickTarget(self, escort, true);
 
-    if (marker)
+    if (marker && !Actor_SegmentHitsLockedDoor(self, marker->s.origin))
         return Actor_AdvanceBreadcrumb(self, marker);
 
     // Walk newest-to-oldest (trail_head -> enemy) so companions advance to the freshest
-    // visible breadcrumb rather than camping on the nearest old node.
+    // visible breadcrumb on our side of any locked doors rather than camping on an old node.
     edict_t *best_visible = nullptr;
     edict_t *best_any = nullptr;
     float best_any_dist = std::numeric_limits<float>::infinity();
 
     for (edict_t *trail = escort->client->trail_head; trail; trail = trail->enemy)
     {
-        if (!best_visible && visible(self, trail))
+        bool behind_locked = Actor_SegmentHitsLockedDoor(self, trail->s.origin);
+        if (!best_visible && !behind_locked && visible(self, trail))
             best_visible = trail;
 
         float dist = (trail->s.origin - self->s.origin).lengthSquared();
-        if (dist < best_any_dist)
+        if (!behind_locked && dist < best_any_dist)
         {
             best_any = trail;
             best_any_dist = dist;
@@ -606,6 +689,8 @@ static bool Actor_BeginDefensiveFire(edict_t *self, edict_t *escort, edict_t *th
     self->enemy = threat;
     self->monsterinfo.trail_time = level.time;
     self->monsterinfo.last_sighting = self->monsterinfo.saved_goal = threat->s.origin;
+    self->monsterinfo.attack_finished = min(self->monsterinfo.attack_finished, level.time + 200_ms);
+    self->monsterinfo.checkattack_time = level.time;
     self->ideal_yaw = vectoyaw(threat->s.origin - self->s.origin);
     self->monsterinfo.aiflags |= (AI_ACTOR_DEFENSIVE_FIRE | AI_ACTOR_FOLLOW);
     self->monsterinfo.aiflags &= ~(AI_SOUND_TARGET | AI_LOST_SIGHT | AI_TEMP_STAND_GROUND);
@@ -613,13 +698,12 @@ static bool Actor_BeginDefensiveFire(edict_t *self, edict_t *escort, edict_t *th
     return true;
 }
 
-static bool Actor_IsDoorBlocking(const trace_t &tr)
+static bool Actor_IsOpenableDoorBlocking(const trace_t &tr)
 {
-    if (tr.fraction == 1.0f || !tr.ent || !tr.ent->inuse || !tr.ent->classname)
+    if (tr.fraction == 1.0f || !tr.ent || !tr.ent->inuse)
         return false;
 
-    return strcmp(tr.ent->classname, "func_door") == 0 ||
-        strcmp(tr.ent->classname, "func_door_rotating") == 0;
+    return Actor_CanOpenDoor(tr.ent);
 }
 
 static bool Actor_StepProbeSafe(edict_t *self, float yaw, float probe_dist, const edict_t *ignore_goal)
@@ -664,16 +748,17 @@ static bool Actor_FindClearSteerYaw(edict_t *self, const vec3_t &target_pos, con
     vec3_t end = start + (forward * probe_dist);
     trace_t direct_tr = gi.trace(start, self->mins, self->maxs, end, self, MASK_MONSTERSOLID);
 
-    // Defer doors and elevation changes to M_MoveToGoal -> actor_blocked so actors can
-    // open doors, ride plats, or jump ledges instead of steering away from them.
-    if (Actor_IsDoorBlocking(direct_tr))
+    // Defer ONLY openable doors and elevation changes to M_MoveToGoal -> actor_blocked;
+    // locked doors fall through to obstacle steering so actors route around them instead of grinding on them.
+    if (Actor_IsOpenableDoorBlocking(direct_tr))
     {
         out_yaw = direct_yaw;
         return false;
     }
 
     float dz = target_pos[2] - self->s.origin[2];
-    if (fabsf(dz) > STEPSIZE && self->monsterinfo.can_jump && self->monsterinfo.jump_time <= level.time)
+    if (fabsf(dz) > STEPSIZE && self->monsterinfo.can_jump && self->monsterinfo.jump_time <= level.time &&
+        !(direct_tr.fraction < 1.0f && Actor_IsLockedDoor(direct_tr.ent)))
     {
         out_yaw = direct_yaw;
         return false;
@@ -704,6 +789,137 @@ static bool Actor_FindClearSteerYaw(edict_t *self, const vec3_t &target_pos, con
                 out_yaw = candidate_yaw;
                 return true;
             }
+        }
+    }
+
+    return false;
+}
+
+bool Actor_OnBlockedByLockedDoor(edict_t *self, const edict_t *door)
+{
+    if (!self || !self->inuse)
+        return false;
+
+    // If pursuing an out-of-sight enemy on the other side of this locked door, drop them immediately.
+    if (self->enemy && self->enemy->inuse && !visible(self, self->enemy) &&
+        Actor_SegmentHitsLockedDoor(self, self->enemy->s.origin))
+    {
+        self->enemy = nullptr;
+        self->oldenemy = nullptr;
+        self->monsterinfo.aiflags &= ~AI_ACTOR_DEFENSIVE_FIRE;
+        if (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE)
+            self->goalentity = self->movetarget;
+    }
+
+    // Try an alternate corridor/steer direction first if we haven't failed repeatedly at this door.
+    if (self->goalentity && self->goalentity->inuse && self->monsterinfo.move_block_counter < 2)
+    {
+        float steer_yaw = self->ideal_yaw;
+        if (Actor_FindClearSteerYaw(self, self->goalentity->s.origin, self->goalentity, steer_yaw))
+        {
+            self->monsterinfo.move_block_counter++;
+            self->ideal_yaw = steer_yaw;
+            self->monsterinfo.bad_move_time = level.time + 1500_ms;
+            self->monsterinfo.random_change_time = level.time + 1000_ms;
+            return false;
+        }
+    }
+
+    // No passable detour around this locked door: step clear of the doorframe so we never jam it,
+    // pause calmly in alert watch (still attacking nearby enemies), and re-check when it opens.
+    vec3_t door_center = door ? ((door->absmin + door->absmax) * 0.5f) : (self->goalentity ? self->goalentity->s.origin : self->s.origin);
+    vec3_t away = self->s.origin - door_center;
+    away[2] = 0.0f;
+    if (away.lengthSquared() > 1.0f)
+    {
+        float away_yaw = vectoyaw(away);
+        if (Actor_StepProbeSafe(self, away_yaw, 32.0f, nullptr))
+            M_walkmove(self, away_yaw, 24.0f);
+    }
+
+    self->monsterinfo.move_block_counter = 0;
+    self->monsterinfo.duck_wait_time = level.time + 2.5_sec;
+    self->monsterinfo.bad_move_time = level.time + 2.5_sec;
+    self->monsterinfo.random_change_time = level.time + 1.5_sec;
+
+    if (!self->enemy)
+    {
+        self->monsterinfo.stand(self);
+        return true;
+    }
+
+    return false;
+}
+
+static bool Actor_UpdateProgressAndRecover(edict_t *self, edict_t *goal)
+{
+    if (!self || !self->inuse)
+        return false;
+
+    if (self->monsterinfo.fly_position_time <= 0_ms ||
+        (level.time - self->monsterinfo.fly_position_time) > 3_sec)
+    {
+        self->monsterinfo.fly_ideal_position = self->s.origin;
+        self->monsterinfo.fly_position_time = level.time;
+        return false;
+    }
+
+    vec3_t moved = self->s.origin - self->monsterinfo.fly_ideal_position;
+    moved[2] = 0.0f;
+    if (moved.lengthSquared() >= 24.0f * 24.0f)
+    {
+        self->monsterinfo.fly_ideal_position = self->s.origin;
+        self->monsterinfo.fly_position_time = level.time;
+        self->monsterinfo.move_block_counter = 0;
+        return false;
+    }
+
+    if (level.time < self->monsterinfo.fly_position_time + 900_ms)
+        return false;
+
+    self->monsterinfo.fly_ideal_position = self->s.origin;
+    self->monsterinfo.fly_position_time = level.time;
+    self->monsterinfo.move_block_counter++;
+    self->monsterinfo.lefty = !self->monsterinfo.lefty;
+
+    float base_yaw = goal && goal->inuse ? vectoyaw(goal->s.origin - self->s.origin) : self->ideal_yaw;
+    float prefer_sign = self->monsterinfo.lefty ? 1.0f : -1.0f;
+    for (float offset : { 90.0f, 125.0f, 160.0f })
+    {
+        for (float sign : { prefer_sign, -prefer_sign })
+        {
+            float escape_yaw = anglemod(base_yaw + offset * sign);
+            if (Actor_StepProbeSafe(self, escape_yaw, 40.0f, nullptr))
+            {
+                self->ideal_yaw = escape_yaw;
+                self->monsterinfo.bad_move_time = level.time + 1_sec;
+                self->monsterinfo.random_change_time = level.time + 800_ms;
+                if (self->monsterinfo.move_block_counter < 3)
+                    return false;
+                break;
+            }
+        }
+    }
+
+    if (self->monsterinfo.move_block_counter >= 3)
+    {
+        self->monsterinfo.move_block_counter = 0;
+
+        if (self->enemy && self->enemy->inuse && !visible(self, self->enemy))
+        {
+            self->enemy = nullptr;
+            self->oldenemy = nullptr;
+            self->monsterinfo.aiflags &= ~AI_ACTOR_DEFENSIVE_FIRE;
+            if (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE)
+                self->goalentity = self->movetarget;
+            return true;
+        }
+
+        if (!self->enemy && (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE))
+        {
+            self->monsterinfo.duck_wait_time = level.time + 2_sec;
+            self->monsterinfo.stand(self);
+            return true;
         }
     }
 
@@ -784,6 +1000,24 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
         return false;
 
     self->target_ent = escort;
+
+    if (self->monsterinfo.duck_wait_time > level.time)
+    {
+        if (visible(self, escort) && !Actor_SegmentHitsLockedDoor(self, escort->s.origin))
+        {
+            self->monsterinfo.duck_wait_time = 0_ms;
+        }
+        else
+        {
+            if (threat && threat->inuse)
+            {
+                self->ideal_yaw = vectoyaw(threat->s.origin - self->s.origin);
+                if (!(self->monsterinfo.aiflags & AI_MANUAL_STEERING))
+                    M_ChangeYaw(self);
+            }
+            return false;
+        }
+    }
 
     edict_t *follow_goal = Actor_SelectFollowGoal(self, escort);
     self->movetarget = follow_goal;
@@ -867,6 +1101,8 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
             }
 
             M_MoveToGoal(self, dist);
+            if (self->inuse)
+                Actor_UpdateProgressAndRecover(self, self->goalentity);
             moved = true;
         }
         else
@@ -905,7 +1141,41 @@ static void Actor_EngageEnemy(edict_t *self)
     self->ideal_yaw = vectoyaw(dir);
 
     if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
-        self->monsterinfo.attack_finished = level.time + random_time(1_sec);
+        self->monsterinfo.attack_finished = level.time + random_time(100_ms, 250_ms);
+    self->monsterinfo.checkattack_time = level.time;
+}
+
+static void Actor_AlertNearbyAllies(edict_t *self, edict_t *escort, edict_t *threat)
+{
+    if (!self || !Actor_IsHostileMonster(threat))
+        return;
+
+    for (uint32_t i = 0; i < globals.num_edicts; i++)
+    {
+        edict_t *ally = &g_edicts[i];
+        if (ally == self || !Actor_IsCompanion(ally) || ally->health <= 0 || ally->deadflag)
+            continue;
+        if (ally->enemy && ally->enemy->inuse && ally->enemy->health > 0)
+            continue;
+        if (ally->monsterinfo.aiflags & (AI_ACTOR_SHOOT_ONCE | AI_ACTOR_TEMP_HOLD))
+            continue;
+        if ((ally->s.origin - self->s.origin).lengthSquared() > 448.0f * 448.0f)
+            continue;
+        if (!visible(ally, threat))
+            continue;
+
+        if (Actor_BeginDefensiveFire(ally, escort, threat))
+            continue;
+
+        ally->enemy = threat;
+        ally->goalentity = threat;
+        ally->monsterinfo.trail_time = level.time;
+        ally->monsterinfo.attack_finished = level.time + random_time(100_ms, 250_ms);
+        ally->monsterinfo.checkattack_time = level.time;
+        ally->ideal_yaw = vectoyaw(threat->s.origin - ally->s.origin);
+        if (!(ally->monsterinfo.aiflags & AI_STAND_GROUND))
+            ally->monsterinfo.run(ally);
+    }
 }
 
 static vec3_t Actor_EstimateEnemyAimPoint(const edict_t *enemy)
@@ -1061,10 +1331,10 @@ static bool Actor_IsUrgentThreat(edict_t *self, edict_t *escort, edict_t *threat
     }
 
     float self_dist = (threat->s.origin - self->s.origin).length();
-    if (self_dist <= ACTOR_SELF_DEFENSE_RANGE && visible(self, threat))
+    if (self_dist <= ACTOR_ACTIVE_ENGAGE_RANGE && visible(self, threat))
         return true;
 
-    if (threat->enemy == self && self_dist <= ACTOR_PLAYER_PROTECT_RANGE * 0.6f && visible(self, threat))
+    if (threat->enemy == self && self_dist <= ACTOR_PLAYER_PROTECT_RANGE * 0.7f && visible(self, threat))
         return true;
 
     return false;
@@ -1081,18 +1351,32 @@ static bool Actor_ShouldPrioritizeFollow(edict_t *self, edict_t *escort, edict_t
     float escort_dist = (escort->s.origin - self->s.origin).length();
     bool escort_vis = visible(self, escort);
 
-    // Prioritize rejoining the escort over passive/distant fights when separated.
+    // Prioritize rejoining the escort over passive/distant fights when truly separated.
     bool escort_lost_or_far =
         escort_dist > ACTOR_FOLLOW_LEASH_DISTANCE ||
-        (!escort_vis && escort_dist > ACTOR_FOLLOW_RUN_DISTANCE);
+        (!escort_vis && escort_dist > ACTOR_FOLLOW_RUN_DISTANCE + 128.0f);
 
     if (!escort_lost_or_far)
         return false;
 
-    if (threat && Actor_IsUrgentThreat(self, escort, threat))
+    if (threat && escort_dist <= ACTOR_FOLLOW_LEASH_DISTANCE + 192.0f && Actor_IsUrgentThreat(self, escort, threat))
         return false;
 
     return true;
+}
+
+static int32_t Actor_CountAlliesTargeting(const edict_t *threat, const edict_t *ignore)
+{
+    int32_t count = 0;
+    for (uint32_t i = 0; i < globals.num_edicts; i++)
+    {
+        const edict_t *ent = &g_edicts[i];
+        if (ent == ignore || !Actor_IsCompanion(ent) || ent->health <= 0 || ent->deadflag)
+            continue;
+        if (ent->enemy == threat)
+            count++;
+    }
+    return count;
 }
 
 static float Actor_ScoreThreatTarget(edict_t *self, edict_t *escort, edict_t *ent, float max_dist)
@@ -1102,12 +1386,17 @@ static float Actor_ScoreThreatTarget(edict_t *self, edict_t *escort, edict_t *en
 
     float dist = (ent->s.origin - self->s.origin).length();
     bool self_visible = visible(self, ent);
+
+    // Never acquire or chase an out-of-sight enemy on the far side of a locked door.
+    if (!self_visible && Actor_SegmentHitsLockedDoor(self, ent->s.origin))
+        return -1.0f;
+
     bool escort_visible_to_monster = escort && visible(escort, ent);
     bool escort_enemy = escort && ent->enemy == escort;
     bool self_enemy = ent->enemy == self;
     bool current_enemy = ent == self->enemy;
     bool hostile_engaged = ent->enemy && ent->enemy->inuse && Actor_IsFriendlyEntity(ent->enemy);
-    bool close_visible = self_visible && dist <= ACTOR_SELF_DEFENSE_RANGE;
+    bool close_visible = self_visible && dist <= ACTOR_ACTIVE_ENGAGE_RANGE;
     bool direct_sight = self_visible && (infront(self, ent) || escort_visible_to_monster || hostile_engaged);
 
     if (!current_enemy && !self_enemy && !escort_enemy && !close_visible && !direct_sight)
@@ -1122,19 +1411,26 @@ static float Actor_ScoreThreatTarget(edict_t *self, edict_t *escort, edict_t *en
     if (!self_visible && !self_enemy && !escort_enemy && !current_enemy)
         return -1.0f;
 
-    float score = self_visible ? 450.0f : 100.0f;
+    float score = self_visible ? 500.0f : 100.0f;
     score += max(0.0f, ACTOR_PATH_COMBAT_RANGE - dist);
 
     if (current_enemy)
-        score += self_visible ? 450.0f : 150.0f;
+        score += self_visible ? 380.0f : 150.0f;
     if (self_enemy)
         score += 900.0f;
     if (hostile_engaged)
-        score += 350.0f;
-    if (close_visible)
-        score += 400.0f;
+        score += 380.0f;
+    if (dist <= ACTOR_SELF_DEFENSE_RANGE && self_visible)
+        score += 450.0f;
+    else if (close_visible)
+        score += 220.0f;
     if (ent->max_health > 0 && ent->health < ent->max_health * 0.5f)
-        score += 150.0f;
+        score += 180.0f;
+
+    // Spread squad fire across multiple hostiles instead of all marines crowding one target.
+    int32_t ally_attackers = Actor_CountAlliesTargeting(ent, self);
+    if (ally_attackers >= 2 && !escort_enemy && (!ent->max_health || ent->health > ent->max_health * 0.4f))
+        score -= (ally_attackers - 1) * 120.0f;
 
     if (self_visible)
     {
@@ -1197,20 +1493,22 @@ static edict_t *Actor_FindThreatTarget(edict_t *self, edict_t *escort, float max
 
 static bool Actor_TrySwitchToClearThreat(edict_t *self, edict_t *escort, float max_dist, bool urgent_lane_blocked)
 {
-    if (!self || !(self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY))
+    if (!Actor_IsCompanion(self))
         return false;
 
-    if (!urgent_lane_blocked && self->monsterinfo.search_time > level.time)
+    // Use strafe_check_time (unused by ground monsters) because ai_checkattack constantly
+    // resets search_time while enemy_vis is true.
+    if (!urgent_lane_blocked && self->monsterinfo.strafe_check_time > level.time)
         return false;
 
-    self->monsterinfo.search_time = level.time + (urgent_lane_blocked ? 250_ms : 750_ms);
+    self->monsterinfo.strafe_check_time = level.time + (urgent_lane_blocked ? 250_ms : 650_ms);
     edict_t *better = Actor_FindThreatTarget(self, escort, max_dist);
     if (!better || better == self->enemy)
         return false;
 
     float cur_score = self->enemy ? Actor_ScoreThreatTarget(self, escort, self->enemy, max_dist) : -1.0f;
     float new_score = Actor_ScoreThreatTarget(self, escort, better, max_dist);
-    float switch_margin = urgent_lane_blocked ? 100.0f : 250.0f;
+    float switch_margin = urgent_lane_blocked ? 100.0f : 220.0f;
 
     if (new_score > cur_score + switch_margin)
     {
@@ -1220,6 +1518,7 @@ static bool Actor_TrySwitchToClearThreat(edict_t *self, edict_t *escort, float m
         if (!(self->monsterinfo.aiflags & AI_ACTOR_DEFENSIVE_FIRE))
             self->goalentity = better;
         self->monsterinfo.trail_time = level.time;
+        self->monsterinfo.checkattack_time = level.time;
         return true;
     }
 
@@ -1271,13 +1570,17 @@ static bool Actor_FindEnemyTarget(edict_t *self, float max_dist = 0.0f)
         return false;
 
     if (Actor_BeginDefensiveFire(self, escort, best))
+    {
+        Actor_AlertNearbyAllies(self, escort, best);
         return true;
+    }
 
     self->monsterinfo.aiflags &= ~AI_ACTOR_FOLLOW;
     if (self->enemy && self->enemy != best && Actor_IsHostileMonster(self->enemy))
         self->oldenemy = self->enemy;
     self->enemy = best;
     FoundTarget(self);
+    Actor_AlertNearbyAllies(self, escort, best);
     return true;
 }
 
@@ -1311,6 +1614,27 @@ static bool Actor_FindFollowTarget(edict_t *self)
     {
         self->monsterinfo.stand(self);
         return true;
+    }
+
+    bool escort_reachable = visible(self, escort) && !Actor_SegmentHitsLockedDoor(self, escort->s.origin);
+    if (escort_reachable)
+        self->monsterinfo.duck_wait_time = 0_ms;
+
+    if (self->monsterinfo.duck_wait_time > level.time)
+    {
+        self->monsterinfo.stand(self);
+        return true;
+    }
+
+    if (Actor_SegmentHitsLockedDoor(self, goal->s.origin))
+    {
+        float detour_yaw = 0.0f;
+        if (!Actor_FindClearSteerYaw(self, goal->s.origin, goal, detour_yaw))
+        {
+            self->monsterinfo.duck_wait_time = level.time + 2_sec;
+            self->monsterinfo.stand(self);
+            return true;
+        }
     }
 
     vec3_t dir = goal->s.origin - self->s.origin;
@@ -1361,7 +1685,7 @@ static bool Actor_FindFollowTarget(edict_t *self)
 
 static void Actor_RunFollow(edict_t *self, float dist)
 {
-    if ((self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY) &&
+    if (Actor_IsCompanion(self) &&
         Actor_FindEnemyTarget(self, ACTOR_PLAYER_PROTECT_RANGE))
     {
         return;
@@ -1414,13 +1738,17 @@ bool Actor_ReactToDamage(edict_t *self, edict_t *attacker, edict_t *inflictor)
         self->oldenemy = self->enemy;
 
     if (Actor_BeginDefensiveFire(self, escort, threat))
+    {
+        Actor_AlertNearbyAllies(self, escort, threat);
         return true;
+    }
 
     self->enemy = threat;
 
     if (!(self->monsterinfo.aiflags & AI_DUCKED))
         FoundTarget(self);
 
+    Actor_AlertNearbyAllies(self, escort, threat);
     return true;
 }
 
@@ -1512,6 +1840,15 @@ static void Actor_RunDefensiveFollow(edict_t *self, float dist)
         self->monsterinfo.attack_state = AS_SLIDING;
         ai_run_slide(self, dist);
         if (self->monsterinfo.attack_state == AS_SLIDING)
+            return;
+    }
+
+    // Advance around partial cover when our view is blocked by world geometry and flanking couldn't clear it.
+    if (enemy_vis && shot_status == actor_shot_status_t::BLOCKED_WORLD &&
+        !Actor_CheckFriendlyAhead(self, enemy_yaw, 48.0f))
+    {
+        self->ideal_yaw = enemy_yaw;
+        if (M_walkmove(self, enemy_yaw, dist))
             return;
     }
 
@@ -1644,7 +1981,12 @@ static void ai_stand_tail(edict_t *self)
         v = self->enemy->s.origin - self->s.origin;
         self->ideal_yaw = vectoyaw(v);
         M_ChangeYaw(self);
-        ai_checkattack(self, 0);
+        bool attacking = ai_checkattack(self, 0);
+        if (!attacking && self->enemy && self->enemy->inuse &&
+            !(self->monsterinfo.aiflags & AI_STAND_GROUND))
+        {
+            self->monsterinfo.run(self);
+        }
         return;
     }
 
@@ -2346,20 +2688,22 @@ bool FindTarget(edict_t *self)
 
     if (self->monsterinfo.aiflags & AI_GOOD_GUY)
     {
-		if (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE)
-		{
-			if ((self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY) && Actor_FindEnemyTarget(self, ACTOR_PLAYER_PROTECT_RANGE))
-				return true;
+        if (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE)
+        {
+            if (Actor_IsCompanion(self) && Actor_FindEnemyTarget(self, ACTOR_PLAYER_PROTECT_RANGE))
+                return true;
 
             return Actor_FindFollowTarget(self);
         }
 
-        if (Actor_IsMiscActor(self) &&
-            (self->monsterinfo.aiflags & AI_ACTOR_FRIENDLY) &&
+        if (Actor_IsCompanion(self) &&
             (Actor_IsPathNode(self->goalentity) || Actor_IsPathNode(self->movetarget)))
         {
             return Actor_FindEnemyTarget(self, ACTOR_PATH_COMBAT_RANGE);
         }
+
+        if (Actor_IsCompanion(self) && Actor_FindEnemyTarget(self, ACTOR_PATH_COMBAT_RANGE))
+            return true;
 
         if (self->goalentity && self->goalentity->inuse && self->goalentity->classname)
         {
@@ -2367,7 +2711,6 @@ bool FindTarget(edict_t *self)
                 return false;
         }
 
-        // FIXME look for monsters?
         return false;
     }
 
@@ -3026,6 +3369,13 @@ bool ai_checkattack(edict_t *self, float dist)
         // ROGUE
         else
         {
+            // Immediately chain to the next nearby visible hostile instead of dropping out of combat.
+            if (Actor_IsCompanion(self) &&
+                Actor_FindEnemyTarget(self, (self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE) ? ACTOR_PLAYER_PROTECT_RANGE : ACTOR_PATH_COMBAT_RANGE))
+            {
+                return true;
+            }
+
             if (self->movetarget && !(self->monsterinfo.aiflags & AI_STAND_GROUND))
             {
                 self->goalentity = self->movetarget;
@@ -3568,5 +3918,9 @@ void ai_run(edict_t *self, float dist)
         return; // PGM - g_touchtrigger free problem
 
     if (self)
+    {
         self->goalentity = save;
+        if (Actor_IsCompanion(self))
+            Actor_UpdateProgressAndRecover(self, self->enemy);
+    }
 }
