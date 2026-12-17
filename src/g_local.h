@@ -2344,6 +2344,11 @@ bool FacingIdeal(edict_t *self);
 bool Actor_SanitizeEnemy(edict_t *self);
 bool Actor_ReactToDamage(edict_t *self, edict_t *attacker, edict_t *inflictor);
 bool Actor_ResumeScriptedPath(edict_t *self);
+bool Actor_IsFriendlyEntity(const edict_t *ent);
+bool Actor_HasClearShot(edict_t *self, const vec3_t &start, const vec3_t &target);
+void Actor_RestoreRenderModels();
+void Actor_OnTriggeredSpawn(edict_t *self);
+void G_InitVwepModels();
 // [Paril-KEX] generic function
 bool M_CheckAttack_Base(edict_t *self, float stand_ground_chance, float melee_chance, float near_chance, float mid_chance, float far_chance, float strafe_scalar);
 

@@ -2601,6 +2601,8 @@ void ReadLevelJson(const char *jsonString)
 	}
 
 	G_PrecacheInventoryItems();
+	G_InitVwepModels();
+	Actor_RestoreRenderModels();
 
 	// clear cached indices
 	cached_soundindex::reset_all();

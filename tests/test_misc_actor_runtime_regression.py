@@ -235,6 +235,97 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		self.assertIn("scripted_pause_waiting", block)
 		self.assertIn("Actor_ResumeScriptedPath(self)", block)
 
+	def test_actor_weapon_model_uses_vwep_clears_on_corpse_and_restores_on_load(self) -> None:
+		setup_block = extract_function_block(self.actor_source, "Actor_SetupRenderModel")
+		self.assertIn("self->s.modelindex = MODELINDEX_PLAYER;", setup_block)
+		self.assertIn("gi.configstring(CS_PLAYERSKINS + ACTOR_PLAYER_SKIN_SLOT, ACTOR_PLAYER_SKIN);", setup_block)
+		self.assertIn("self->s.modelindex2 = MODELINDEX_PLAYER;", setup_block)
+		self.assertIn("packed.vwep_index = vwep_index;", setup_block)
+		self.assertIn("self->s.modelindex2 = 0;", setup_block)
+
+		spawn_block = extract_function_block(self.actor_source, "SP_misc_actor")
+		self.assertIn("Actor_SetupRenderModel(self, false);", spawn_block)
+		self.assertIn("Actor_SetupRenderModel(self, true);", spawn_block)
+
+		die_block = extract_function_block(self.actor_source, "DIE(actor_die)")
+		self.assertGreaterEqual(die_block.count("Actor_ClearWeaponModel(self);"), 2)
+
+		save_source = (REPO_ROOT / "src" / "g_save.cpp").read_text(encoding="utf-8")
+		read_level_block = extract_function_block(save_source, "ReadLevelJson")
+		self.assertIn("G_InitVwepModels();", read_level_block)
+		self.assertIn("Actor_RestoreRenderModels();", read_level_block)
+
+	def test_actor_friendly_fire_safety_and_burst_discipline(self) -> None:
+		clear_block = extract_function_block(self.ai_source, "Actor_HasClearShot")
+		self.assertIn("Actor_IsFriendlyEntity(self->enemy)", clear_block)
+		self.assertIn("Actor_IsFriendlyEntity(tr.ent)", clear_block)
+		self.assertIn("Actor_IsFriendlyEntity(safe_tr.ent)", clear_block)
+
+		monster_source = (REPO_ROOT / "src" / "g_monster.cpp").read_text(encoding="utf-8")
+		monster_clear_block = extract_function_block(monster_source, "M_CheckClearShot")
+		self.assertIn("Actor_IsFriendlyEntity(tr.ent)", monster_clear_block)
+		self.assertIn("!is_good_guy && tr.ent && tr.ent->client", monster_clear_block)
+
+		check_base_block = extract_function_block(self.ai_source, "M_CheckAttack_Base")
+		self.assertIn("!(self->monsterinfo.aiflags & AI_GOOD_GUY) && (tr.ent->svflags & SVF_PLAYER)", check_base_block)
+
+		fire_block = extract_function_block(self.actor_source, "actor_fire")
+		self.assertIn("!visible(self, self->enemy)", fire_block)
+		self.assertIn("!Actor_TryFireMachineGun(self)", fire_block)
+
+	def test_actor_navigation_avoids_run_thrashing_and_supports_obstacles_and_trails(self) -> None:
+		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
+		self.assertIn("Actor_RunFollow(self, dist);", run_block)
+
+		follow_block = extract_function_block(self.ai_source, "Actor_FindFollowTarget")
+		self.assertIn("bad_move_time > level.time", follow_block)
+		self.assertIn("random_change_time > level.time", follow_block)
+
+		move_follow_block = extract_function_block(self.ai_source, "Actor_MoveFollowGoal")
+		self.assertIn("Actor_FindClearSteerYaw", move_follow_block)
+		self.assertIn("Actor_ComputeFormationGoal", move_follow_block)
+		self.assertNotIn("G_Spawn()", move_follow_block)
+
+		blocked_block = extract_function_block(self.actor_source, "MONSTERINFO_BLOCKED(actor_blocked)")
+		self.assertIn("Actor_BlockedCheckDoor(self, dist)", blocked_block)
+		self.assertIn("Actor_BlockedCheckPlat(self, goal, dist)", blocked_block)
+		self.assertIn("Actor_BlockedCheckJump(self, goal, dist)", blocked_block)
+
+		spawn_block = extract_function_block(self.actor_source, "SP_misc_actor")
+		self.assertIn("self->monsterinfo.blocked = actor_blocked;", spawn_block)
+		self.assertIn("self->monsterinfo.dodge = actor_dodge;", spawn_block)
+		self.assertIn("self->monsterinfo.can_jump = true;", spawn_block)
+
+		move_source = (REPO_ROOT / "src" / "m_move.cpp").read_text(encoding="utf-8")
+		path_block = extract_function_block(move_source, "M_MoveToPath")
+		self.assertIn('"misc_actor"', path_block)
+		goal_block = extract_function_block(move_source, "M_MoveToGoal")
+		self.assertIn('"target_actor"', goal_block)
+
+		self.assertIn("constexpr size_t TRAIL_LENGTH = 32;", self.trail_source)
+
+	def test_actor_intelligence_detects_front_threats_and_guards_target_actor_picktarget(self) -> None:
+		threat_block = extract_function_block(self.ai_source, "Actor_ScoreThreatTarget")
+		self.assertNotIn("|| infront(escort, ent))", threat_block)
+		self.assertIn("Actor_HasClearShot(self, start, target)", threat_block)
+
+		begin_block = extract_function_block(self.ai_source, "Actor_BeginDefensiveFire")
+		self.assertIn("self->monsterinfo.trail_time = level.time;", begin_block)
+
+		defensive_block = extract_function_block(self.ai_source, "Actor_RunDefensiveFollow")
+		self.assertIn("if (retval || self->monsterinfo.attack_state >= AS_MISSILE)", defensive_block)
+		self.assertIn("ai_run_slide(self, dist);", defensive_block)
+
+		touch_block = extract_function_block(self.actor_source, "target_actor_touch")
+		self.assertIn("self->pathtarget ? G_PickTarget(self->pathtarget) : nullptr", touch_block)
+		self.assertIn("self->target ? G_PickTarget(self->target) : nullptr", touch_block)
+
+		pain_block = extract_function_block(self.actor_source, "actor_pain")
+		self.assertIn("(other && other->client)", pain_block)
+
+		dodge_block = extract_function_block(self.actor_source, "actor_dodge")
+		self.assertIn("!Actor_IsFriendlyEntity(attacker)", dodge_block)
+
 
 if __name__ == "__main__":
 	unittest.main()

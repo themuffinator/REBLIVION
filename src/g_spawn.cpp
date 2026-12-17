@@ -1585,6 +1585,36 @@ int32_t G_ResolveCDTrack(int32_t track)
 	return track;
 }
 
+void G_InitVwepModels()
+{
+	// sexed models
+	for (auto &item : itemlist)
+		item.vwep_index = 0;
+
+	for (auto &item : itemlist)
+	{
+		if (!item.vwep_model)
+			continue;
+
+		for (auto &check : itemlist)
+		{
+			if (check.vwep_model && !Q_strcasecmp(item.vwep_model, check.vwep_model) && check.vwep_index)
+			{
+				item.vwep_index = check.vwep_index;
+				break;
+			}
+		}
+
+		if (item.vwep_index)
+			continue;
+
+		item.vwep_index = gi.modelindex(item.vwep_model);
+
+		if (!level.vwep_offset)
+			level.vwep_offset = item.vwep_index;
+	}
+}
+
 /*QUAKED worldspawn (0 0 0) ?
 
 Only used for the world.
@@ -1773,32 +1803,7 @@ void SP_worldspawn(edict_t *ent)
 	gi.soundindex("*pain100_2.wav");
 	gi.soundindex("*drown1.wav"); // [Paril-KEX]
 
-	// sexed models
-	for (auto &item : itemlist)
-		item.vwep_index = 0;
-
-	for (auto &item : itemlist)
-	{
-		if (!item.vwep_model)
-			continue;
-
-		for (auto &check : itemlist)
-		{
-			if (check.vwep_model && !Q_strcasecmp(item.vwep_model, check.vwep_model) && check.vwep_index)
-			{
-				item.vwep_index = check.vwep_index;
-				break;
-			}
-		}
-
-		if (item.vwep_index)
-			continue;
-
-		item.vwep_index = gi.modelindex(item.vwep_model);
-
-		if (!level.vwep_offset)
-			level.vwep_offset = item.vwep_index;
-	}
+	G_InitVwepModels();
 
 	//-------------------
 

@@ -282,9 +282,23 @@ bool M_CheckClearShot(edict_t *self, const vec3_t &offset, vec3_t &start)
 	else
 		target = self->enemy->s.origin + vec3_t{ 0, 0, (float) self->enemy->viewheight };
 
+	bool is_good_guy = (self->monsterinfo.aiflags & AI_GOOD_GUY) != 0;
+	auto is_clear_trace = [self, is_good_guy](const trace_t &tr) -> bool
+	{
+		if (tr.startsolid)
+			return false;
+		if (tr.ent == self->enemy)
+			return true;
+		if (is_good_guy && tr.ent && Actor_IsFriendlyEntity(tr.ent))
+			return false;
+		if (!is_good_guy && tr.ent && tr.ent->client)
+			return true;
+		return tr.fraction > 0.8f;
+	};
+
 	trace_t tr = gi.traceline(start, target, self, MASK_PROJECTILE & ~CONTENTS_DEADMONSTER);
 
-	if (tr.ent == self->enemy || tr.ent->client || (tr.fraction > 0.8f && !tr.startsolid))
+	if (is_clear_trace(tr))
 		return true;
 
 	if (!is_blind)
@@ -293,7 +307,7 @@ bool M_CheckClearShot(edict_t *self, const vec3_t &offset, vec3_t &start)
 
 		trace_t tr = gi.traceline(start, target, self, MASK_PROJECTILE & ~CONTENTS_DEADMONSTER);
 
-		if (tr.ent == self->enemy || tr.ent->client || (tr.fraction > 0.8f && !tr.startsolid))
+		if (is_clear_trace(tr))
 			return true;
 	}
 
@@ -1314,6 +1328,12 @@ THINK(monster_triggered_spawn) (edict_t *self) -> void
 
 	monster_start_go(self);
 
+	if (self->classname && strcmp(self->classname, "misc_actor") == 0)
+	{
+		Actor_OnTriggeredSpawn(self);
+		return;
+	}
+
 	// RAFAEL
 	if (strcmp(self->classname, "monster_fixbot") == 0)
 	{
@@ -1361,7 +1381,7 @@ USE(monster_triggered_spawn_use) (edict_t *self, edict_t *other, edict_t *activa
 	// we have a one frame delay here so we don't telefrag the guy who activated us
 	self->think = monster_triggered_spawn;
 	self->nextthink = level.time + FRAME_TIME_S;
-	if (activator && activator->client && !(self->hackflags & HACKFLAG_END_CUTSCENE))
+	if (activator && activator->client && !(self->hackflags & HACKFLAG_END_CUTSCENE) && !(self->monsterinfo.aiflags & AI_GOOD_GUY))
 		self->enemy = activator;
 	self->use = monster_use;
 
@@ -1630,8 +1650,11 @@ void monster_start_go(edict_t *self)
 		// conveniently leaves only one side not in a solid; this won't fix monsters
 		// stuck in a corner though.
 		bool is_stuck = false;
+		bool skip_ground_drop = ((self->monsterinfo.aiflags & AI_GOOD_GUY) &&
+			!(self->classname && strcmp(self->classname, "misc_actor") == 0)) ||
+			(self->flags & (FL_FLY | FL_SWIM));
 
-		if ((self->monsterinfo.aiflags & AI_GOOD_GUY) || (self->flags & (FL_FLY | FL_SWIM)))
+		if (skip_ground_drop)
 			is_stuck = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin, self, MASK_MONSTERSOLID).startsolid;
 		else
 			is_stuck = !M_droptofloor(self) || !M_walkmove(self, 0, 0);
@@ -1640,7 +1663,7 @@ void monster_start_go(edict_t *self)
 		{
 			if (G_FixStuckObject(self, check) != stuck_result_t::NO_GOOD_POSITION)
 			{
-				if (self->monsterinfo.aiflags & AI_GOOD_GUY)
+				if (skip_ground_drop)
 					is_stuck = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin, self, MASK_MONSTERSOLID).startsolid;
 				else if (!(self->flags & (FL_FLY | FL_SWIM)))
 					M_droptofloor(self);
@@ -1664,7 +1687,7 @@ void monster_start_go(edict_t *self)
 						self->s.origin[1] = check[1] + adjust[y];
 						self->s.origin[2] = check[2] + adjust[z];
 						
-						if (self->monsterinfo.aiflags & AI_GOOD_GUY)
+						if (skip_ground_drop)
 						{
 							is_stuck = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin, self, MASK_MONSTERSOLID).startsolid;
 

@@ -22,7 +22,7 @@ The head node will always have a null "chain", the tail node
 will always have a null "enemy".
 */
 
-constexpr size_t TRAIL_LENGTH = 8;
+constexpr size_t TRAIL_LENGTH = 32;
 
 // places a new entity at the head of the player trail.
 // the tail entity may be moved to the front if the length
@@ -84,13 +84,18 @@ void PlayerTrail_Destroy(edict_t *player)
 // for this player.
 void PlayerTrail_Add(edict_t *player)
 {
-	// if we can still see the head, we don't want a new one.
-	if (player->client->trail_head && visible(player, player->client->trail_head))
-		return;
 	// don't spawn trails in intermission, if we're dead, if we're noclipping or not on ground yet
-	else if (level.intermissiontime || player->health <= 0 || player->movetype == MOVETYPE_NOCLIP ||
+	if (level.intermissiontime || player->health <= 0 || player->movetype == MOVETYPE_NOCLIP ||
 		!player->groundentity)
 		return;
+
+	// keep breadcrumbs spaced along corridors, stairs, and ledges even while the previous head stays visible.
+	if (player->client->trail_head && visible(player, player->client->trail_head))
+	{
+		vec3_t delta = player->s.origin - player->client->trail_head->s.origin;
+		if (delta.lengthSquared() < 144.0f * 144.0f && fabsf(delta[2]) < 36.0f)
+			return;
+	}
 
 	edict_t *trail = PlayerTrail_Spawn(player);
 	trail->s.origin = player->s.old_origin;

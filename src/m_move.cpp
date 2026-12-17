@@ -1293,7 +1293,43 @@ static bool M_MoveToPath(edict_t *self, float dist)
 	else if (self->monsterinfo.path_wait_time > level.time)
 		return false;
 	else if (!self->enemy)
-		return false;
+	{
+		bool is_actor = self->classname && strcmp(self->classname, "misc_actor") == 0;
+		if (!is_actor || !self->goalentity || !self->goalentity->inuse)
+			return false;
+
+		if (self->monsterinfo.attack_state >= AS_MISSILE)
+			return true;
+
+		if (!visible(self, self->goalentity, false) || self->monsterinfo.bad_move_time > level.time)
+		{
+			if (M_NavPathToGoal(self, dist, self->goalentity->s.origin))
+				return true;
+		}
+		else
+		{
+			return false;
+		}
+
+		if (!self->inuse || (self->monsterinfo.aiflags & AI_NO_PATH_FINDING))
+			return false;
+
+		if (self->monsterinfo.nav_path.returnCode > PathReturnCode::StartPathErrors)
+		{
+			self->monsterinfo.path_wait_time = level.time + 10_sec;
+			return false;
+		}
+
+		self->monsterinfo.path_blocked_counter += FRAME_TIME_S * 3;
+		if (self->monsterinfo.path_blocked_counter > 5_sec)
+		{
+			self->monsterinfo.path_blocked_counter = 0_ms;
+			self->monsterinfo.path_wait_time = level.time + 5_sec;
+			return false;
+		}
+
+		return true;
+	}
 	else if (self->enemy->client && self->enemy->client->invisible_time > level.time && self->enemy->client->invisibility_fade_time <= level.time)
 		return false;
 	else if (self->monsterinfo.attack_state >= AS_MISSILE)
@@ -1402,7 +1438,7 @@ void M_MoveToGoal(edict_t *ent, float dist)
 	// [Paril-KEX] dumb hack; in some n64 maps, the corners are way too high and
 	// I'm too lazy to fix them individually in maps, so here's a game fix..
 	if (!(goal->flags & FL_PARTIALGROUND) && !(ent->flags & (FL_FLY | FL_SWIM)) &&
-		goal->classname && (!strcmp(goal->classname, "path_corner") || !strcmp(goal->classname, "point_combat")))
+		goal->classname && (!strcmp(goal->classname, "path_corner") || !strcmp(goal->classname, "point_combat") || !strcmp(goal->classname, "target_actor")))
 	{
 		vec3_t p = goal->s.origin;
 		p.z = ent->s.origin.z;
@@ -1441,7 +1477,7 @@ void M_MoveToGoal(edict_t *ent, float dist)
 
 		// we didn't make a step, so don't try this for a while
 		// *unless* we're going to a path corner
-		if (goal->classname && strcmp(goal->classname, "path_corner") && strcmp(goal->classname, "point_combat"))
+		if (goal->classname && strcmp(goal->classname, "path_corner") && strcmp(goal->classname, "point_combat") && strcmp(goal->classname, "target_actor"))
 		{
 			ent->monsterinfo.bad_move_time = level.time + 5_sec;
 			ent->monsterinfo.aiflags &= ~AI_CHARGING;
