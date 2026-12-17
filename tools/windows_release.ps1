@@ -141,6 +141,7 @@ $editorDefsGeneratorPath = Join-Path $workspacePath "tools\generate_reblivion_en
 $buildScriptPath = Join-Path $workspacePath "tools\build_game.ps1"
 $pakScriptPath = Join-Path $workspacePath "tools\make_pak.py"
 $packSourcePath = Join-Path $workspacePath "pack"
+$packMapDbPath = Join-Path $packSourcePath "mapdb.json"
 $packMusicPath = Join-Path $packSourcePath "music"
 $packVideoPath = Join-Path $packSourcePath "video"
 $binaryPath = Join-Path $workspacePath $BinaryName
@@ -208,6 +209,9 @@ if (-not (Test-Path $pakScriptPath)) {
 }
 if (-not (Test-Path $packSourcePath)) {
     throw "Missing pack source directory: $packSourcePath"
+}
+if (-not (Test-Path $packMapDbPath)) {
+    throw "Missing Oblivion mapdb: $packMapDbPath"
 }
 
 foreach ($musicTrackName in $musicTrackNames) {
@@ -293,6 +297,7 @@ New-Item -ItemType Directory -Force -Path $stageMusicPath | Out-Null
 New-Item -ItemType Directory -Force -Path $stageVideoPath | Out-Null
 
 Copy-Item -Force $binaryPath (Join-Path $stageDir $BinaryName)
+Copy-Item -Force $packMapDbPath (Join-Path $stageDir "mapdb.json")
 Copy-Item -Force $readmePath (Join-Path $stageDir "README.html")
 Copy-Item -Force $releaseBannerPath (Join-Path $stageAssetsPath "reblivion-banner.png")
 foreach ($musicTrackName in $musicTrackNames) {
@@ -367,6 +372,7 @@ New-ZipArchive -SourceDirectory $levelDesignStageRoot -ArchivePath $levelDesignA
 
 $requiredMainEntries = @(
     "$StageFolderName/$BinaryName",
+    "$StageFolderName/mapdb.json",
     "$StageFolderName/pak0.pak",
     "$StageFolderName/README.html",
     "$StageFolderName/VERSION.txt",

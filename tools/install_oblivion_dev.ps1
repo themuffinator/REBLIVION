@@ -4,7 +4,8 @@ param(
     [string]$BinaryName = "game_x64.dll",
     [string]$PdbName = "game_x64.pdb",
     [string]$SteamRereleasePath = "C:\Program Files (x86)\Steam\steamapps\common\Quake 2\rerelease",
-    [string]$SteamModName = "reblivion"
+    [string]$SteamModName = "reblivion",
+    [string]$SavedGamesRoot = (Join-Path $env:USERPROFILE "Saved Games\Nightdive Studios\Quake II")
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,6 +15,7 @@ $stagePath = Join-Path $workspacePath $StageRelativePath
 $binaryPath = Join-Path $workspacePath $BinaryName
 $pdbPath = Join-Path $workspacePath $PdbName
 $packSourcePath = Join-Path $workspacePath "pack"
+$packMapDbPath = Join-Path $packSourcePath "mapdb.json"
 $packBotsPath = Join-Path $packSourcePath "bots"
 $packMusicPath = Join-Path $packSourcePath "music"
 $packVideoPath = Join-Path $packSourcePath "video"
@@ -66,6 +68,10 @@ if (-not (Test-Path $binaryPath)) {
 
 if (-not (Test-Path $packSourcePath)) {
     throw "Pack source directory not found: $packSourcePath"
+}
+
+if (-not (Test-Path $packMapDbPath)) {
+    throw "Required Oblivion mapdb not found: $packMapDbPath"
 }
 
 if (-not (Test-Path $packBotsPath)) {
@@ -128,9 +134,7 @@ foreach ($legacyIntroName in $legacyIntroNames) {
     }
 }
 
-if (Test-Path $stageMapDbPath) {
-    Remove-Item -Force $stageMapDbPath
-}
+Copy-Item -Force $packMapDbPath $stageMapDbPath
 
 if (Test-Path $steamPath) {
     if (Test-Path $legacyBootstrapPakPath) {
@@ -196,9 +200,7 @@ if (Test-Path $steamPath) {
             }
 
             $steamMapDbPath = Join-Path $steamModPath "mapdb.json"
-            if (Test-Path $steamMapDbPath) {
-                Remove-Item -Force $steamMapDbPath
-            }
+            Copy-Item -Force $packMapDbPath $steamMapDbPath
 
             Write-Host "Updated existing Steam mod directory at $steamModPath"
         }
@@ -210,6 +212,13 @@ if (Test-Path $steamPath) {
 }
 else {
     Write-Warning "Steam rerelease path not found: $steamPath"
+}
+
+if ($SavedGamesRoot -and (Test-Path $SavedGamesRoot)) {
+    $savedGamesModPath = Join-Path $SavedGamesRoot $SteamModName
+    New-Item -ItemType Directory -Force -Path $savedGamesModPath | Out-Null
+    Copy-Item -Force $packMapDbPath (Join-Path $savedGamesModPath "mapdb.json")
+    Write-Host "Synced mapdb.json to $savedGamesModPath"
 }
 
 Write-Host "Installed dev stage to $stagePath"

@@ -150,6 +150,7 @@
 
 <ul>
   <li><code>game_x64.dll</code></li>
+  <li><code>mapdb.json</code> (Oblivion campaign and deathmatch map database)</li>
   <li><code>pak0.pak</code></li>
   <li><code>music/track32.ogg</code> through <code>music/track39.ogg</code> (Oblivion soundtrack)</li>
   <li><code>video/obintro.cin</code>, <code>video/obintro.ogv</code>, and subtitle files</li>
@@ -169,6 +170,7 @@
   baseq2/
   reblivion/
     game_x64.dll
+    mapdb.json
     pak0.pak
     README.html
     VERSION.txt

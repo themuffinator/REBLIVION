@@ -230,6 +230,7 @@
         <h2>Package Contents</h2>
         <ul>
           <li><code>game_x64.dll</code></li>
+          <li><code>mapdb.json</code> (Oblivion campaign and deathmatch map database)</li>
           <li><code>pak0.pak</code></li>
           <li><code>music/track32.ogg</code> through <code>music/track39.ogg</code> (Oblivion soundtrack)</li>
           <li><code>video/obintro.cin</code>, <code>video/obintro.ogv</code>, and subtitle files</li>
@@ -254,6 +255,7 @@
       <h2>Expected Layout</h2>
       <pre><code>reblivion/
   game_x64.dll
+  mapdb.json
   pak0.pak
   README.html
   VERSION.txt
@@ -349,6 +351,10 @@
           <tr>
             <td><code>game_x64.dll</code></td>
             <td>Windows x64 game module for the Quake II rerelease runtime.</td>
+          </tr>
+          <tr>
+            <td><code>mapdb.json</code></td>
+            <td>Menu and map database exposing only the Oblivion campaign and Oblivion deathmatch maps (also packed inside <code>pak0.pak</code>). If another mod places a loose <code>baseq2/mapdb.json</code> in the rerelease directory, copy this file to <code>%USERPROFILE%\Saved Games\Nightdive Studios\Quake II\reblivion\mapdb.json</code> so the engine prioritizes it.</td>
           </tr>
           <tr>
             <td><code>pak0.pak</code></td>
