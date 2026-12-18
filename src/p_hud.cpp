@@ -746,7 +746,16 @@ void G_SetStats(edict_t *ent)
 	ent->client->ps.stats[STAT_AMMO_ICON] = 0;
 	ent->client->ps.stats[STAT_AMMO] = 0;
 
-	if (ent->client->pers.weapon && ent->client->pers.weapon->ammo)
+	if (ent->client->remote_view_active &&
+		ent->client->rtdu_turret &&
+		ent->client->rtdu_turret->inuse &&
+		ent->client->remote_view_entity == ent->client->rtdu_turret)
+	{
+		gitem_t *rtdu_item = GetItemByIndex(IT_ITEM_RTDU);
+		ent->client->ps.stats[STAT_AMMO_ICON] = gi.imageindex(rtdu_item ? rtdu_item->icon : "w_rtdu");
+		ent->client->ps.stats[STAT_AMMO] = max(0, ent->client->rtdu_turret->count);
+	}
+	else if (ent->client->pers.weapon && ent->client->pers.weapon->ammo)
 	{
 		item = GetItemByIndex(ent->client->pers.weapon->ammo);
 

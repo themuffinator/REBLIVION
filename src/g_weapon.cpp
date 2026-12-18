@@ -1422,6 +1422,50 @@ static void detpack_enforce_limit(edict_t *charge)
 		detpack_detonate(oldest);
 }
 
+bool G_HasActiveDetpacks(const edict_t *owner, const edict_t *ignore)
+{
+	if (!owner)
+		return false;
+
+	for (uint32_t i = 1; i < globals.num_edicts; i++)
+	{
+		const edict_t *ent = &g_edicts[i];
+
+		if (!ent->inuse || ent == ignore || ent->owner != owner || !ent->classname)
+			continue;
+
+		if (!Q_strcasecmp(ent->classname, "detpack"))
+			return true;
+	}
+
+	return false;
+}
+
+void G_SyncRemoteDetonatorInventory(edict_t *owner, const edict_t *ignore)
+{
+	if (!owner || !owner->client)
+		return;
+
+	if (G_HasActiveDetpacks(owner, ignore))
+		return;
+
+	owner->client->pers.inventory[IT_AMMO_TESLA] = 0;
+
+	if (owner->client->pers.lastweapon && owner->client->pers.lastweapon->id == IT_AMMO_TESLA)
+		owner->client->pers.lastweapon = nullptr;
+
+	if (owner->client->newweapon && owner->client->newweapon->id == IT_AMMO_TESLA)
+		owner->client->newweapon = nullptr;
+
+	if (owner->health > 0 && owner->client->pers.weapon && owner->client->pers.weapon->id == IT_AMMO_TESLA)
+	{
+		if (owner->client->pers.inventory[IT_AMMO_TRAP] > 0)
+			owner->client->newweapon = GetItemByIndex(IT_AMMO_TRAP);
+		else
+			NoAmmoWeaponChange(owner, false);
+	}
+}
+
 THINK(detpack_detonate) (edict_t *self) -> void
 {
 	vec3_t origin;
@@ -1454,7 +1498,9 @@ THINK(detpack_detonate) (edict_t *self) -> void
 	gi.WritePosition(origin);
 	gi.multicast(self->s.origin, MULTICAST_PHS, false);
 
+	edict_t *owner = self->owner;
 	G_FreeEdict(self);
+	G_SyncRemoteDetonatorInventory(owner);
 }
 
 TOUCH(detpack_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
@@ -1464,12 +1510,15 @@ TOUCH(detpack_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool oth
 
 	if (tr.surface && (tr.surface->flags & SURF_SKY))
 	{
+		edict_t *owner = self->owner;
 		G_FreeEdict(self);
+		G_SyncRemoteDetonatorInventory(owner);
 		return;
 	}
 
-	if (other == world)
+	if (other == world || other->solid == SOLID_BSP)
 	{
+		self->enemy = other;
 		self->movetype = MOVETYPE_NONE;
 		self->velocity = vec3_origin;
 		self->avelocity = vec3_origin;
@@ -1500,6 +1549,8 @@ edict_t *fire_detpack(edict_t *self, const vec3_t &start, const vec3_t &aimdir, 
 	if (self->client && !G_ShouldPlayersCollide(true))
 		charge->clipmask &= ~CONTENTS_PLAYER;
 	charge->solid = SOLID_BBOX;
+	charge->mins = { -4.f, -4.f, -4.f };
+	charge->maxs = { 4.f, 4.f, 4.f };
 	charge->flags |= FL_NO_KNOCKBACK;
 	charge->avelocity[0] = -180.0f;
 	charge->s.modelindex = gi.modelindex("models/objects/detpack/tris.md2");
@@ -1570,8 +1621,9 @@ THINK(dod_pulse_think) (edict_t *self) -> void
 
 	if (self->s.frame < 10)
 	{
+		int step = 25 * (self->count > 0 ? self->count : 1);
 		self->s.frame++;
-		self->dmg += 25;
+		self->dmg += step;
 		self->dmg_radius += 32.0f;
 		T_RadiusDamage(self, attacker, (float) self->dmg, self->owner, self->dmg_radius, DAMAGE_NONE, MOD_DONUT);
 		self->nextthink = level.time + 100_ms;
@@ -1585,9 +1637,10 @@ THINK(dod_pulse_think) (edict_t *self) -> void
 		self->owner->client->remote_view_cmd_hook = nullptr;
 }
 
-void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir)
+void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage_mult)
 {
 	edict_t *dod;
+	int mult = max(1, damage_mult);
 
 	(void) dir;
 
@@ -1609,7 +1662,8 @@ void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir)
 	dod->owner = self;
 	dod->nextthink = level.time + 100_ms;
 	dod->think = dod_pulse_think;
-	dod->dmg = 50;
+	dod->count = mult;
+	dod->dmg = 50 * mult;
 	dod->dmg_radius = 64.0f;
 	dod->classname = "dod";
 
@@ -1632,7 +1686,7 @@ static void mine_enforce_limit(edict_t *mine)
 	edict_t *oldest = mine;
 	int count = 0;
 
-	if (!mine || !mine->owner)
+	if (!mine || !mine->owner || mine->owner == world)
 		return;
 
 	for (uint32_t i = 1; i < globals.num_edicts; i++)
@@ -1752,7 +1806,7 @@ THINK(proximity_mine_laser_think) (edict_t *self) -> void
 				source_angles = vectoangles(child->movedir);
 				child->s.angles = source_angles;
 				child->s.origin = self->s.origin;
-				child->dmg = 40;
+				child->dmg = self->style > 0 ? self->style : 40;
 				child->classname = "mine laser";
 				source->chain = child;
 				target_laser_start(child);
@@ -1793,10 +1847,13 @@ THINK(proximity_mine_think) (edict_t *self) -> void
 	{
 		self->nextthink = level.time + 100_ms;
 
-		if (!ent->takedamage || (!(ent->svflags & SVF_MONSTER) && !ent->client))
+		if (!ent->takedamage || ent->health <= 0 || ent->deadflag || (!(ent->svflags & SVF_MONSTER) && !ent->client))
 			continue;
 
 		if (self->owner && OnSameTeam(ent, self->owner))
+			continue;
+
+		if (!CanDamage(ent, self))
 			continue;
 
 		self->think = proximity_mine_laser_start;
@@ -1816,10 +1873,18 @@ TOUCH(proximity_mine_touch) (edict_t *self, edict_t *other, const trace_t &tr, b
 		return;
 	}
 
-	gi.sound(self, CHAN_VOICE, gi.soundindex("weapons/hgrenb1a.wav"), 1, ATTN_NORM, 0);
+	if (self->think != proximity_mine_think)
+		return;
+
+	if (level.time >= self->pain_debounce_time)
+	{
+		gi.sound(self, CHAN_VOICE, gi.soundindex("weapons/hgrenb1a.wav"), 1, ATTN_NORM, 0);
+		self->pain_debounce_time = level.time + 200_ms;
+	}
 	self->nextthink = level.time + 100_ms;
 
-	if (other->takedamage && ((other->svflags & SVF_MONSTER) || (other->client && (!self->owner || !OnSameTeam(other, self->owner)))))
+	if (other->takedamage && other->health > 0 && !other->deadflag &&
+		((other->svflags & SVF_MONSTER) || (other->client && (!self->owner || !OnSameTeam(other, self->owner)))))
 	{
 		self->think = proximity_mine_explode;
 		self->velocity = vec3_origin;
@@ -1827,11 +1892,12 @@ TOUCH(proximity_mine_touch) (edict_t *self, edict_t *other, const trace_t &tr, b
 	}
 }
 
-edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int speed)
+edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int speed, int damage_mult)
 {
 	edict_t *mine = G_Spawn();
 	vec3_t angles;
 	vec3_t forward, right, up;
+	int mult = max(1, damage_mult);
 
 	angles = vectoangles(aimdir);
 	AngleVectors(angles, forward, right, up);
@@ -1861,7 +1927,8 @@ edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &a
 	mine->die = proximity_mine_die;
 	mine->health = 10;
 	mine->max_health = 10;
-	mine->dmg = 150;
+	mine->dmg = 150 * mult;
+	mine->style = 40 * mult;
 	mine->radius_dmg = 100;
 	mine->dmg_radius = 180.0f;
 	mine->timestamp = level.time;

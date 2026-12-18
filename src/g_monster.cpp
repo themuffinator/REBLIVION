@@ -154,7 +154,7 @@ TOUCH(deatom_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool othe
 		vec3_t normal = tr.plane.normal ? tr.plane.normal : vec3_origin;
 		T_Damage(other, self, self->owner, self->velocity, self->s.origin, normal, self->dmg, 1, DAMAGE_ENERGY, MOD_DISINTEGRATOR);
 	}
-	else if (other == world)
+	else
 	{
 		gi.WriteByte(svc_temp_entity);
 		gi.WriteByte(TE_FLECHETTE);
@@ -242,6 +242,7 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 		if (dot > best_dot)
 		{
 			best_dot = dot;
+			best_dist = dist;
 			best_ent = ent;
 		}
 	}
@@ -902,6 +903,10 @@ void boss2_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage,
 void jorg_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
 void makron_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
 void supertank_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void carrier_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void widow_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void widow2_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
+void guardian_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod);
 
 static bool M_CanDisintegrate(const edict_t *e)
 {
@@ -912,7 +917,11 @@ static bool M_CanDisintegrate(const edict_t *e)
 		e->die != boss2_die &&
 		e->die != jorg_die &&
 		e->die != makron_die &&
-		e->die != supertank_die;
+		e->die != supertank_die &&
+		e->die != carrier_die &&
+		e->die != widow_die &&
+		e->die != widow2_die &&
+		e->die != guardian_die;
 }
 
 static void M_DeatomizeMonster(edict_t *self)

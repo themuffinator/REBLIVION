@@ -2218,7 +2218,7 @@ void monster_fire_railgun(edict_t *self, const vec3_t &start, const vec3_t &aimd
 void monster_fire_bfg(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, int speed, int kick,
 					  float damage_radius, monster_muzzleflash_id_t flashtype);
 void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed);
-void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir);
+void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage_mult = 1);
 void monster_fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed,
 						 monster_muzzleflash_id_t flashtype);
 bool M_CheckClearShot(edict_t *self, const vec3_t &offset);
@@ -2408,6 +2408,8 @@ void fire_trap(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int spe
 void fire_disintegrator(edict_t *self, const vec3_t &start, const vec3_t &dir, int speed);
 void fire_obliterator_projectile(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed, float damage_radius, int splash_damage);
 void detpack_detonate(edict_t *self);
+bool G_HasActiveDetpacks(const edict_t *owner, const edict_t *ignore = nullptr);
+void G_SyncRemoteDetonatorInventory(edict_t *owner, const edict_t *ignore = nullptr);
 edict_t *fire_detpack(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, float damage_radius, float speed, float timer);
 constexpr int32_t RTDU_PICKUP_COUNT = 200;
 vec3_t P_CurrentKickAngles(edict_t *ent);
@@ -2606,7 +2608,7 @@ void GetChaseTarget(edict_t *ent);
 //
 void fire_flechette(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed, int kick);
 void fire_prox(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, int speed);
-edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int speed);
+edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int speed, int damage_mult = 1);
 void fire_nuke(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int speed);
 bool fire_player_melee(edict_t *self, const vec3_t &start, const vec3_t &aim, int reach, int damage, int kick, mod_t mod);
 void fire_tesla(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, int speed);

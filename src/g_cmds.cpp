@@ -177,6 +177,8 @@ void Cmd_Give_f(edict_t *ent)
 			if (!(it->flags & IF_WEAPON))
 				continue;
 			ent->client->pers.inventory[i] += 1;
+			if (i == IT_WEAPON_PHALANX && ent->client->pers.plasma_rifle_regen_divisor < 1)
+				ent->client->pers.plasma_rifle_regen_divisor = 1;
 		}
 		if (!give_all)
 			return;

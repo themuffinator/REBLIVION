@@ -2444,6 +2444,13 @@ void PutClientInServer(edict_t *ent)
 	// copy some data from the client to the entity
 	FetchClientEntData(ent);
 
+	G_SyncRemoteDetonatorInventory(ent);
+	if (client->newweapon)
+	{
+		client->pers.weapon = client->newweapon;
+		client->newweapon = nullptr;
+	}
+
 	// clear entity values
 	ent->groundentity = nullptr;
 	ent->client = &game.clients[index];

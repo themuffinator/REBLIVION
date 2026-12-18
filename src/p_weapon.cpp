@@ -255,6 +255,9 @@ bool Pickup_Weapon(edict_t *ent, edict_t *other)
 
 	other->client->pers.inventory[index]++;
 
+	if (index == IT_WEAPON_PHALANX && other->client->pers.plasma_rifle_regen_divisor < 1)
+		other->client->pers.plasma_rifle_regen_divisor = 1;
+
 	if (!(ent->spawnflags & SPAWNFLAG_ITEM_DROPPED))
 	{
 		// give them some ammo with it
@@ -416,6 +419,8 @@ void NoAmmoWeaponChange(edict_t *ent, bool sound)
 			continue;
 		if (!ent->client->pers.inventory[item->id])
 			continue;
+		if (item->id == IT_AMMO_TESLA && !G_HasActiveDetpacks(ent))
+			continue;
 		if (item->ammo && ent->client->pers.inventory[item->ammo] < ammo_required)
 			continue;
 		if (priority >= best_priority)
@@ -495,7 +500,7 @@ void Oblivion_UpdateWeaponRegen(edict_t *ent)
 	if (!cl)
 		return;
 
-	if (cl->plasma_pistol_next_regen + 1_sec < level.time)
+	if (cl->plasma_pistol_next_regen + 1_sec <= level.time)
 	{
 		if (cl->pers.inventory[IT_AMMO_FLECHETTES] < cl->pers.max_ammo[AMMO_FLECHETTES])
 			cl->pers.inventory[IT_AMMO_FLECHETTES]++;
@@ -507,7 +512,7 @@ void Oblivion_UpdateWeaponRegen(edict_t *ent)
 	{
 		gtime_t regen_interval = gtime_t::from_sec(1.f / cl->pers.plasma_rifle_regen_divisor);
 
-		if (cl->plasma_rifle_next_regen + regen_interval < level.time)
+		if (cl->plasma_rifle_next_regen + regen_interval <= level.time)
 		{
 			if (cl->pers.inventory[IT_AMMO_MAGSLUG] < cl->pers.max_ammo[AMMO_MAGSLUG])
 				cl->pers.inventory[IT_AMMO_MAGSLUG]++;
@@ -1274,7 +1279,7 @@ static void Weapon_ProximityMines_Fire(edict_t *ent)
 			((GRENADE_MAXSPEED - GRENADE_MINSPEED) / GRENADE_TIMER.seconds()), GRENADE_MAXSPEED);
 
 	ent->client->grenade_time = 0_ms;
-	fire_proximity_mine(ent, start, dir, speed);
+	fire_proximity_mine(ent, start, dir, speed, is_quad ? damage_multiplier : 1);
 	G_RemoveAmmo(ent, 1);
 }
 
@@ -2177,10 +2182,12 @@ static void weapon_dod_fire(edict_t *ent)
 	vec3_t forward;
 
 	AngleVectors(ent->s.angles, forward, nullptr, nullptr);
-	fire_dod(ent, ent->s.origin, forward);
+	fire_dod(ent, ent->s.origin, forward, is_quad ? damage_multiplier : 1);
+	PlayerNoise(ent, ent->s.origin, PNOISE_WEAPON);
+	G_RemoveAmmo(ent, 1);
 
-	if (!G_CheckInfiniteAmmo(ent->client->pers.weapon))
-		ent->client->pers.inventory[IT_AMMO_DOD]--;
+	if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) && !ent->client->pers.inventory[IT_AMMO_DOD])
+		NoAmmoWeaponChange(ent, false);
 }
 
 void Weapon_DOD(edict_t *ent)
@@ -2291,22 +2298,32 @@ static void weapon_detonation_pack_fire(edict_t *ent)
 {
 	if (ent->client->ps.gunframe == 14)
 	{
-		gitem_t *remote = GetItemByIndex(IT_AMMO_TESLA);
-		ent->client->pers.inventory[remote->id] = 1;
-		ent->client->newweapon = remote;
-		ChangeWeapon(ent);
+		if (G_HasActiveDetpacks(ent))
+		{
+			gitem_t *remote = GetItemByIndex(IT_AMMO_TESLA);
+			ent->client->pers.inventory[remote->id] = 1;
+			ent->client->newweapon = remote;
+			ChangeWeapon(ent);
+		}
+		else if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) && !ent->client->pers.inventory[IT_AMMO_TRAP])
+		{
+			NoAmmoWeaponChange(ent, false);
+			ChangeWeapon(ent);
+		}
 		return;
 	}
 
-	int damage = is_quad ? 800 : 400;
+	int damage = 400;
 	float damage_radius = is_quad ? 600.f : 300.f;
+	if (is_quad)
+		damage *= damage_multiplier;
 
 	vec3_t start, dir;
 	P_ProjectSource(ent, ent->client->v_angle, { 8, -5, 0 }, start, dir);
 	P_AddWeaponKick(ent, ent->client->v_forward * -2, { -1.f, 0.f, 0.f });
 	fire_detpack(ent, start, dir, damage, damage_radius, 400.f, 0.f);
 
-	ent->client->pers.inventory[IT_AMMO_TRAP]--;
+	G_RemoveAmmo(ent, 1);
 }
 
 void Weapon_DetonationPack(edict_t *ent)
