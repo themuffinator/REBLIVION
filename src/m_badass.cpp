@@ -52,11 +52,16 @@ namespace
 	};
 
 	constexpr badass_gib_def_t badass_gib_defs[] = {
-		{ "models/monsters/badass/gib_torso.md2", { -17.0f, -15.0f, -50.0f }, { 41.0f, 22.0f, -29.0f } },
-		{ "models/monsters/badass/gib_lleg.md2", { -35.0f, 1.0f, -46.0f }, { 47.0f, 53.0f, -22.0f } },
-		{ "models/monsters/badass/gib_rleg.md2", { -34.0f, -51.0f, -44.0f }, { 48.0f, -1.0f, -21.0f } },
-		{ "models/monsters/badass/gib_larm.md2", { -29.0f, -12.0f, -33.0f }, { 31.0f, 53.0f, -12.0f } },
-		{ "models/monsters/badass/gib_rarm.md2", { -34.0f, -51.0f, -42.0f }, { 26.0f, -30.0f, -21.0f } }
+		{ "models/monsters/badass/gibs/torso.md2", { -17.0f, -15.0f, -50.0f }, { 41.0f, 22.0f, -29.0f } },
+		{ "models/monsters/badass/gibs/lleg.md2", { -35.0f, 1.0f, -46.0f }, { 47.0f, 53.0f, -22.0f } },
+		{ "models/monsters/badass/gibs/rleg.md2", { -34.0f, -51.0f, -44.0f }, { 48.0f, -1.0f, -21.0f } },
+		{ "models/monsters/badass/gibs/larm.md2", { -29.0f, -12.0f, -33.0f }, { 31.0f, 53.0f, -12.0f } },
+		{ "models/monsters/badass/gibs/rarm.md2", { -34.0f, -51.0f, -42.0f }, { 26.0f, -30.0f, -21.0f } }
+	};
+
+	constexpr std::initializer_list<gib_def_t> badass_debris = {
+		{ 2, "models/monsters/badass/gibs/pipe.md2", GIB_DEBRIS | GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/badass/gibs/coupler.md2", GIB_DEBRIS | GIB_METALLIC }
 	};
 
 	cached_soundindex sound_pain;
@@ -330,6 +335,8 @@ THINK(badass_die_gibs) (edict_t *self) -> void
 		gi.linkentity(gib);
 	}
 
+	ThrowGibs(self, 2, badass_debris);
+
 	const vec3_t original_origin = self->s.origin;
 	self->s.origin = original_origin + right;
 	badass_gib_explosion(self);
@@ -371,9 +378,6 @@ PAIN(badass_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	(void) other;
 	(void) kick;
 	(void) mod;
-
-	if (self->health < (self->max_health / 2))
-		self->s.skinnum |= 1;
 
 	if (damage <= 20 || level.time < self->pain_debounce_time)
 		return;
@@ -422,11 +426,9 @@ void SP_monster_badass(edict_t *self)
 	self->gib_health = BADASS_GIB_HEALTH;
 	self->mass = BADASS_MASS;
 
-	gi.modelindex("models/monsters/badass/gib_larm.md2");
-	gi.modelindex("models/monsters/badass/gib_rarm.md2");
-	gi.modelindex("models/monsters/badass/gib_lleg.md2");
-	gi.modelindex("models/monsters/badass/gib_rleg.md2");
-	gi.modelindex("models/monsters/badass/gib_torso.md2");
+	for (const auto &def : badass_gib_defs)
+		gi.modelindex(def.model);
+	PrecacheGibs(badass_debris);
 
 	if (self->spawnflags.has(SPAWNFLAG_BADASS_DEAD))
 	{
@@ -461,6 +463,7 @@ void SP_monster_badass(edict_t *self)
 	self->die = badass_die;
 
 	self->monsterinfo.stand = badass_stand;
+	self->monsterinfo.setskin = M_SetPainSkin;
 	self->monsterinfo.idle = badass_idle;
 	self->monsterinfo.walk = badass_walk;
 	self->monsterinfo.run = badass_run;

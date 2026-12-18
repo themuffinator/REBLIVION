@@ -923,6 +923,12 @@ static void M_DeatomizeMonster(edict_t *self)
 	gi.linkentity(self);
 }
 
+// Monsters with a single normal/pain skin pair, including after medic healing.
+MONSTERINFO_SETSKIN(M_SetPainSkin) (edict_t *self) -> void
+{
+	self->s.skinnum = self->health < self->max_health / 2 ? 1 : 0;
+}
+
 void M_ProcessPain(edict_t *e)
 {
 	if (!e->monsterinfo.damage_blood)

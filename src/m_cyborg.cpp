@@ -41,6 +41,17 @@ namespace
 	};
 
 	constexpr float MODEL_SCALE = 1.0f;
+	constexpr std::initializer_list<gib_def_t> cyborg_gibs = {
+		{ 2, "models/objects/gibs/sm_meat/tris.md2" },
+		{ "models/objects/gibs/gear/tris.md2", GIB_METALLIC },
+		{ 2, "models/monsters/cyborg/gibs/foot.md2", GIB_METALLIC },
+		{ "models/monsters/cyborg/gibs/blade.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/cyborg/gibs/gun.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/cyborg/gibs/pelvis.md2", GIB_METALLIC },
+		{ "models/monsters/cyborg/gibs/chest.md2" },
+		{ "models/monsters/cyborg/gibs/head.md2", GIB_HEAD }
+	};
+
 	constexpr gtime_t CYBORG_PAIN_COOLDOWN = 3_sec;
 	constexpr gtime_t CYBORG_BACKFLIP_TIMEOUT = 3_sec;
 	constexpr int CYBORG_DEATOM_DAMAGE = 50;
@@ -527,9 +538,6 @@ PAIN(cyborg_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	(void) damage;
 	(void) mod;
 
-	if (self->health < (self->max_health / 2))
-		self->s.skinnum = 1;
-
 	if (level.time < self->pain_debounce_time)
 		return;
 
@@ -559,13 +567,7 @@ DIE(cyborg_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (M_CheckGib(self, mod))
 	{
 		gi.sound(self, CHAN_VOICE, gi.soundindex("misc/udeath.wav"), 1.0f, ATTN_NORM, 0.0f);
-		ThrowGib(self, "models/objects/gibs/bone/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/bone/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/head2/tris.md2", damage, GIB_HEAD, self->s.scale);
+		ThrowGibs(self, damage, cyborg_gibs);
 		self->deadflag = true;
 		return;
 	}
@@ -576,7 +578,6 @@ DIE(cyborg_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	gi.sound(self, CHAN_VOICE, sound_death, 1.0f, ATTN_NORM, 0.0f);
 	self->deadflag = true;
 	self->takedamage = true;
-	self->s.skinnum = 1;
 
 	float r = frandom();
 	if (r < 0.33f)
@@ -621,6 +622,7 @@ void SP_monster_cyborg(edict_t *self)
 	sound_thud.assign("cyborg/thud1.wav");
 
 	self->s.modelindex = gi.modelindex("models/monsters/cyborg/tris.md2");
+	PrecacheGibs(cyborg_gibs);
 	self->mins = { -16.0f, -16.0f, -38.0f };
 	self->maxs = { 16.0f, 16.0f, 27.0f };
 	self->movetype = MOVETYPE_STEP;
@@ -634,6 +636,7 @@ void SP_monster_cyborg(edict_t *self)
 	self->die = cyborg_die;
 
 	self->monsterinfo.stand = cyborg_stand;
+	self->monsterinfo.setskin = M_SetPainSkin;
 	self->monsterinfo.walk = cyborg_walk;
 	self->monsterinfo.run = cyborg_run;
 	self->monsterinfo.dodge = nullptr;

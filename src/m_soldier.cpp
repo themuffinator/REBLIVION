@@ -1659,6 +1659,20 @@ mframe_t soldier_frames_death6[] = {
 };
 MMOVE_T(soldier_move_death6) = { FRAME_death601, FRAME_death610, soldier_frames_death6, soldier_dead };
 
+static constexpr std::initializer_list<gib_def_t> soldier_gibs = {
+	{ "models/monsters/soldier/gibs/arm.md2", GIB_SKINNED },
+	{ "models/monsters/soldier/gibs/gun.md2", GIB_SKINNED | GIB_UPRIGHT },
+	{ "models/monsters/soldier/gibs/chest.md2", GIB_SKINNED },
+	{ "models/monsters/soldier/gibs/head.md2", GIB_HEAD | GIB_SKINNED }
+};
+
+static constexpr std::initializer_list<gib_def_t> soldier_deatom_gibs = {
+	{ "models/monsters/soldier_deatom/gibs/arm.md2" },
+	{ "models/monsters/soldier_deatom/gibs/gun.md2", GIB_UPRIGHT },
+	{ "models/monsters/soldier_deatom/gibs/chest.md2" },
+	{ "models/monsters/soldier_deatom/gibs/head.md2", GIB_HEAD }
+};
+
 DIE(soldier_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod) -> void
 {
 	int n;
@@ -1670,6 +1684,8 @@ DIE(soldier_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int dama
 	{
 		gi.sound(self, CHAN_VOICE, gi.soundindex("misc/udeath.wav"), 1, ATTN_NORM, 0);
 
+		// Skin pair 6/7 is also used by the Xatrix ripper on the other model.
+		const bool deatom = soldier_uses_deatomizer(self);
 		self->s.skinnum /= 2;
 
 		if (self->beam)
@@ -1681,12 +1697,9 @@ DIE(soldier_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int dama
 		ThrowGibs(self, damage, {
 			{ 3, "models/objects/gibs/sm_meat/tris.md2" },
 			{ "models/objects/gibs/bone2/tris.md2" },
-			{ "models/objects/gibs/bone/tris.md2" },
-			{ "models/monsters/soldier/gibs/arm.md2", GIB_SKINNED },
-			{ "models/monsters/soldier/gibs/gun.md2", GIB_SKINNED | GIB_UPRIGHT },
-			{ "models/monsters/soldier/gibs/chest.md2", GIB_SKINNED },
-			{ "models/monsters/soldier/gibs/head.md2", GIB_HEAD | GIB_SKINNED }
+			{ "models/objects/gibs/bone/tris.md2" }
 		});
+		ThrowGibs(self, damage, deatom ? soldier_deatom_gibs : soldier_gibs);
 		self->deadflag = true;
 		return;
 	}
@@ -1850,9 +1863,9 @@ MONSTERINFO_STAND(soldier_blind) (edict_t *self) -> void
 
 constexpr spawnflags_t SPAWNFLAG_SOLDIER_BLIND = 8_spawnflag;
 
-void SP_monster_soldier_x(edict_t *self)
+void SP_monster_soldier_x(edict_t *self, bool deatom = false)
 {
-	self->s.modelindex = gi.modelindex("models/monsters/soldier/tris.md2");
+	self->s.modelindex = gi.modelindex(deatom ? "models/monsters/soldier_deatom/tris.md2" : "models/monsters/soldier/tris.md2");
 	self->monsterinfo.scale = MODEL_SCALE;
 	self->mins = { -16, -16, -24 };
 	self->maxs = { 16, 16, 32 };
@@ -1864,10 +1877,7 @@ void SP_monster_soldier_x(edict_t *self)
 	sound_sight2.assign("soldier/solsrch1.wav");
 	sound_cock.assign("infantry/infatck3.wav");
 	
-	gi.modelindex("models/monsters/soldier/gibs/head.md2");
-	gi.modelindex("models/monsters/soldier/gibs/gun.md2");
-	gi.modelindex("models/monsters/soldier/gibs/arm.md2");
-	gi.modelindex("models/monsters/soldier/gibs/chest.md2");
+	PrecacheGibs(deatom ? soldier_deatom_gibs : soldier_gibs);
 
 	self->mass = 100;
 
@@ -2017,8 +2027,7 @@ void SP_monster_soldier_deatom(edict_t *self)
 		return;
 	}
 
-	SP_monster_soldier_x(self);
-	self->s.modelindex = gi.modelindex("models/monsters/soldier_deatom/tris.md2");
+	SP_monster_soldier_x(self, true);
 
 	sound_pain_ss.assign("soldier/solpain3.wav");
 	sound_death_ss.assign("soldier/soldeth3.wav");

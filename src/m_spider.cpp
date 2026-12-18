@@ -7,6 +7,16 @@
 namespace
 {
 	constexpr float MODEL_SCALE = 1.0f;
+	constexpr std::initializer_list<gib_def_t> spider_gibs = {
+		{ 2, "models/objects/gibs/sm_meat/tris.md2" },
+		{ 2, "models/objects/gibs/sm_metal/tris.md2", GIB_METALLIC },
+		{ 4, "models/monsters/spider/gibs/leg.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/spider/gibs/pelvis.md2", GIB_METALLIC },
+		{ "models/monsters/spider/gibs/larm.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/spider/gibs/rarm.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/spider/gibs/chest.md2" },
+		{ "models/monsters/spider/gibs/head.md2", GIB_HEAD }
+	};
 
 	constexpr int SPIDER_FRAME_STAND_START = 0;
 	constexpr int SPIDER_FRAME_STAND_END = 54;
@@ -341,9 +351,6 @@ PAIN(spider_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	(void) kick;
 	(void) mod;
 
-	if (self->health < (self->max_health / 2))
-		self->s.skinnum = 1;
-
 	self->pain_debounce_time = level.time + 3_sec;
 
 	int32_t sound_id = (frandom() >= 0.5f) ? (int32_t) sound_pain2 : (int32_t) sound_pain1;
@@ -398,12 +405,7 @@ DIE(spider_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (M_CheckGib(self, mod))
 	{
 		gi.sound(self, CHAN_VOICE, gi.soundindex("misc/udeath.wav"), 1.0f, ATTN_NORM, 0.0f);
-		ThrowGibs(self, damage, {
-			{ 2, "models/objects/gibs/sm_meat/tris.md2" },
-			{ 4, "models/objects/gibs/sm_metal/tris.md2", GIB_METALLIC },
-			{ "models/objects/gibs/chest/tris.md2" },
-			{ "models/objects/gibs/head2/tris.md2", GIB_HEAD }
-		});
+		ThrowGibs(self, damage, spider_gibs);
 		self->deadflag = true;
 		return;
 	}
@@ -496,6 +498,7 @@ void SP_monster_spider(edict_t *self)
 	self->movetype = MOVETYPE_STEP;
 	self->solid = SOLID_BBOX;
 	self->s.modelindex = gi.modelindex("models/monsters/spider/tris.md2");
+	PrecacheGibs(spider_gibs);
 	self->mins = { -32.0f, -32.0f, -35.0f };
 	self->maxs = { 32.0f, 32.0f, 32.0f };
 
@@ -521,6 +524,7 @@ void SP_monster_spider(edict_t *self)
 	self->die = spider_die;
 
 	self->monsterinfo.stand = spider_stand;
+	self->monsterinfo.setskin = M_SetPainSkin;
 	self->monsterinfo.idle = spider_idle;
 	self->monsterinfo.search = spider_search;
 	self->monsterinfo.walk = spider_walk;

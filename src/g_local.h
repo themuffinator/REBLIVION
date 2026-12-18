@@ -2239,6 +2239,7 @@ bool M_CheckAttack(edict_t *self);
 void M_CheckGround(edict_t *ent, contents_t mask);
 void monster_use(edict_t *self, edict_t *other, edict_t *activator);
 void M_ProcessPain(edict_t *e);
+void M_SetPainSkin(edict_t *self);
 void G_DeatomizerTeleportEffect(const vec3_t &origin);
 void G_DeatomizeEntity(edict_t *self, entity_event_t event);
 void G_ScreenFade_Reset();
@@ -3608,6 +3609,12 @@ struct gib_def_t
 	{
 	}
 };
+
+inline void PrecacheGibs(std::initializer_list<gib_def_t> gibs)
+{
+	for (const auto &gib : gibs)
+		gi.modelindex(gib.gibname);
+}
 
 // convenience function to throw different gib types
 // NOTE: always throw the head gib *last* since self's size is used

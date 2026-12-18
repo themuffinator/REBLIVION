@@ -33,6 +33,18 @@ namespace
 	};
 
 	constexpr float MODEL_SCALE = 1.0f;
+	constexpr std::initializer_list<gib_def_t> kigrax_debris = {
+		{ "models/monsters/kigrax/gibs/lclaw.md2", GIB_METALLIC },
+		{ "models/monsters/kigrax/gibs/rclaw.md2", GIB_METALLIC },
+		{ "models/monsters/kigrax/gibs/lshell.md2", GIB_METALLIC | GIB_UPRIGHT },
+		{ "models/monsters/kigrax/gibs/rshell.md2", GIB_METALLIC | GIB_UPRIGHT }
+	};
+	constexpr std::initializer_list<gib_def_t> kigrax_gibs = {
+		{ 2, "models/objects/gibs/sm_meat/tris.md2" },
+		{ "models/monsters/kigrax/gibs/core.md2" },
+		{ "models/monsters/kigrax/gibs/head.md2", GIB_HEAD }
+	};
+
 	constexpr float KIGRAX_STAND_SELECT_CHANCE = 0.3f;
 	constexpr float KIGRAX_SEARCH_SOUND_CHANCE = 0.5f;
 	constexpr float KIGRAX_MELEE_SKIP_CHANCE = 0.1f;
@@ -429,6 +441,8 @@ static void kigrax_dead(edict_t *self)
 
 static void kigrax_explode(edict_t *self)
 {
+	// BecomeExplosion1 frees self, so only throw pieces that spawn new edicts.
+	ThrowGibs(self, 100, kigrax_debris);
 	BecomeExplosion1(self);
 }
 
@@ -441,11 +455,8 @@ DIE(kigrax_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (M_CheckGib(self, mod))
 	{
 		gi.sound(self, CHAN_VOICE, gi.soundindex("misc/udeath.wav"), 1, ATTN_NORM, 0);
-		ThrowGib(self, "models/objects/gibs/bone/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/bone/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_NONE, self->s.scale);
-		ThrowGib(self, "models/objects/gibs/sm_meat/tris.md2", damage, GIB_HEAD, self->s.scale);
+		ThrowGibs(self, damage, kigrax_debris);
+		ThrowGibs(self, damage, kigrax_gibs);
 		self->deadflag = true;
 		return;
 	}
@@ -480,6 +491,8 @@ void SP_monster_kigrax(edict_t *self)
 	self->movetype = MOVETYPE_STEP;
 	self->solid = SOLID_BBOX;
 	self->s.modelindex = gi.modelindex("models/monsters/kigrax/tris.md2");
+	PrecacheGibs(kigrax_debris);
+	PrecacheGibs(kigrax_gibs);
 	self->mins = { -20, -20, -32 };
 	self->maxs = { 20, 20, 12 };
 
@@ -495,6 +508,7 @@ void SP_monster_kigrax(edict_t *self)
 	self->die = kigrax_die;
 
 	self->monsterinfo.stand = kigrax_stand;
+	self->monsterinfo.setskin = M_SetPainSkin;
 	self->monsterinfo.idle = kigrax_idle;
 	self->monsterinfo.walk = kigrax_walk;
 	self->monsterinfo.run = kigrax_run;
