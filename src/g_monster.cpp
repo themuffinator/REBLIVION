@@ -1831,8 +1831,14 @@ void monster_start_go(edict_t *self)
 				self->monsterinfo.stand(self);
 		}
 		else if (strcmp(self->movetarget->classname, "path_corner") == 0 ||
-			strcmp(self->movetarget->classname, "target_actor") == 0)
+			(strcmp(self->movetarget->classname, "target_actor") == 0 &&
+				(!self->classname || strcmp(self->classname, "misc_actor") != 0 || self->spawnflags.has(32_spawnflag))))
 		{
+			if (self->classname && strcmp(self->classname, "misc_actor") == 0)
+			{
+				self->monsterinfo.aiflags &= ~(AI_ACTOR_PATH_IDLE | AI_ACTOR_FOLLOW | AI_ACTOR_DEFENSIVE_FIRE);
+				self->target_ent = nullptr;
+			}
 			v = self->goalentity->s.origin - self->s.origin;
 			self->ideal_yaw = self->s.angles[YAW] = vectoyaw(v);
 			if (!spawn_dead)

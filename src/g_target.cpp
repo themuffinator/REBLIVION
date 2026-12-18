@@ -562,6 +562,9 @@ USE(use_target_spawner) (edict_t *self, edict_t *other, edict_t *activator) -> v
 	ent->monsterinfo.aiflags |= AI_DO_NOT_COUNT;
 
 	ED_CallSpawn(ent);
+	if (!ent->inuse)
+		return;
+
 	gi.linkentity(ent);
 
 	KillBox(ent, false);
@@ -599,7 +602,7 @@ void SP_target_railgun(edict_t *self)
 	G_SetMovedir(self->s.angles, self->movedir);
 	self->noise_index = gi.soundindex("weapons/railgf1a.wav");
 
-	if (!self->dmg)
+	if (self->dmg <= 0)
 		self->dmg = 150;
 
 	self->svflags = SVF_NOCLIENT;
@@ -663,14 +666,19 @@ void SP_target_rocket(edict_t *self)
 	G_SetMovedir(self->s.angles, self->movedir);
 	self->noise_index = gi.soundindex("weapons/rocklf1a.wav");
 
-	if (!self->dmg)
+	if (self->dmg <= 0)
 		self->dmg = 100 + irandom(20);
-	if (!self->speed)
+	if (self->speed <= 0.0f)
 		self->speed = 650;
-	if (!self->delay)
-		self->delay = 120.0f;
-	if (!self->count)
-		self->count = 120;
+	if (self->delay <= 0.0f)
+	{
+		if (self->dmg_radius > 0.0f)
+			self->delay = self->dmg_radius;
+		else
+			self->delay = 120.0f;
+	}
+	if (self->count <= 0)
+		self->count = self->radius_dmg > 0 ? self->radius_dmg : 120;
 
 	self->svflags = SVF_NOCLIENT;
 }

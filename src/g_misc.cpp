@@ -53,6 +53,18 @@ static bool ScreenFader_ParseColor(const char *string, vec3_t &rgb, float &alpha
 	if (sscanf_s(string, "%f %f %f %f", &r, &g, &b, &a) != 4)
 		return false;
 
+	if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b) || !std::isfinite(a))
+		return false;
+
+	if (r > 1.0f || g > 1.0f || b > 1.0f)
+	{
+		r /= 255.0f;
+		g /= 255.0f;
+		b /= 255.0f;
+	}
+	if (a > 1.0f)
+		a /= 255.0f;
+
 	rgb[0] = ScreenFader_Clamp01(r);
 	rgb[1] = ScreenFader_Clamp01(g);
 	rgb[2] = ScreenFader_Clamp01(b);
@@ -110,6 +122,7 @@ THINK(ScreenFader_Begin) (edict_t *self) -> void
 static void ScreenFader_Finish(edict_t *self)
 {
 	const float hold = max(self->random, 0.0f);
+	edict_t *activator = (self->activator && self->activator->inuse) ? self->activator : self;
 
 	self->count = hold > 0.0f ? SCREENFADER_STATE_HOLD : SCREENFADER_STATE_IDLE;
 
@@ -125,17 +138,22 @@ static void ScreenFader_Finish(edict_t *self)
 		self->nextthink = 0_ms;
 	}
 
-	if (self->activator)
-		G_UseTargets(self, self->activator);
 	self->activator = nullptr;
+
+	const float saved_delay = self->delay;
+	self->delay = 0.0f;
+	G_UseTargets(self, activator);
+	if (self->inuse)
+		self->delay = saved_delay;
 }
 
 USE(misc_screenfader_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 {
-	self->activator = activator ? activator : self;
+	self->activator = (activator && activator->inuse) ? activator : self;
 
 	if (self->delay > 0.0f)
 	{
+		ScreenFader_RemoveActive(self);
 		self->count = SCREENFADER_STATE_PENDING;
 		self->think = ScreenFader_Begin;
 		self->nextthink = level.time + gtime_t::from_sec(self->delay);
@@ -147,6 +165,14 @@ USE(misc_screenfader_use) (edict_t *self, edict_t *other, edict_t *activator) ->
 void G_ScreenFade_Reset()
 {
 	screenfader_active_list = nullptr;
+}
+
+void G_ScreenFade_Remove(edict_t *ent)
+{
+	if (!ent)
+		return;
+
+	ScreenFader_RemoveActive(ent);
 }
 
 void G_ScreenFade_RebuildActive()
@@ -177,7 +203,7 @@ void G_ScreenFade_AddBlend(edict_t *ent)
 		float alpha;
 		vec3_t color;
 
-		if (!fader->inuse)
+		if (!fader->inuse || !fader->classname || Q_strcasecmp(fader->classname, "misc_screenfader") != 0)
 			continue;
 
 		if (fader->count == SCREENFADER_STATE_ACTIVE)
@@ -207,6 +233,7 @@ void SP_misc_screenfader(edict_t *self)
 {
 	vec3_t start_rgb, end_rgb;
 	float start_alpha, end_alpha;
+	const bool start_from_message = !self->pathtarget;
 	const char *start_string = self->pathtarget ? self->pathtarget : self->message;
 	const char *end_string = self->deathtarget;
 
@@ -224,6 +251,9 @@ void SP_misc_screenfader(edict_t *self)
 		return;
 	}
 
+	if (start_from_message)
+		self->message = nullptr;
+
 	self->move_origin = start_rgb;
 	self->move_angles = end_rgb;
 	self->speed = start_alpha;
@@ -231,6 +261,8 @@ void SP_misc_screenfader(edict_t *self)
 
 	if (self->count > 0)
 		self->wait = (float) self->count;
+	self->wait = max(self->wait, 0.0f);
+	self->delay = max(self->delay, 0.0f);
 	self->random = max(self->random, 0.0f);
 
 	self->movetype = MOVETYPE_NONE;
@@ -243,7 +275,17 @@ void SP_misc_screenfader(edict_t *self)
 	gi.linkentity(self);
 
 	if (self->spawnflags.has(SPAWNFLAG_SCREENFADER_START_ON))
-		misc_screenfader_use(self, self, self);
+	{
+		if (self->delay <= 0.0f && self->wait <= 0.0f)
+		{
+			self->activator = self;
+			self->count = SCREENFADER_STATE_PENDING;
+			self->think = ScreenFader_Begin;
+			self->nextthink = level.time + FRAME_TIME_S;
+		}
+		else
+			misc_screenfader_use(self, self, self);
+	}
 }
 
 /*QUAKED func_group (0 0 0) ?
@@ -1380,9 +1422,11 @@ void SP_func_explosive(edict_t *self)
 	if (self->spawnflags.has(SPAWNFLAGS_EXPLOSIVE_ANIMATED_FAST))
 		self->s.effects |= EF_ANIM_ALLFAST;
 
-	if (!self->count)
+	if (self->dmg < 0)
+		self->dmg = 0;
+	if (self->count <= 0)
 		self->count = 1;
-	if (!self->wait)
+	if (self->wait <= 0.0f)
 		self->wait = (float) (self->dmg * self->count + 40);
 
 	// PGM

@@ -392,6 +392,21 @@ THINK(G_FreeEdict) (edict_t *ed) -> void
 		return;
 	}
 
+	if (ed->classname)
+	{
+		if (!Q_strcasecmp(ed->classname, "misc_screenfader"))
+			G_ScreenFade_Remove(ed);
+		else if (!Q_strcasecmp(ed->classname, "misc_camera") || !Q_strcasecmp(ed->classname, "misc_deatomizer_control"))
+		{
+			for (uint32_t i = 1; i <= game.maxclients; i++)
+			{
+				edict_t *player = &g_edicts[i];
+				if (player->inuse && player->client && player->client->remote_view_entity == ed)
+					RemoteView_DetachController(player, ed);
+			}
+		}
+	}
+
 	gi.Bot_UnRegisterEdict( ed );
 
 	int32_t id = ed->spawn_count + 1;

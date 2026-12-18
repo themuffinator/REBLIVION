@@ -897,6 +897,8 @@ static bool Actor_BlockedCheckDoor(edict_t *self, float dist)
 		return false;
 
 	edict_t *door = tr.ent->teammaster ? tr.ent->teammaster : tr.ent;
+	if (!door || !door->inuse)
+		return false;
 
 	// If the door is already sliding open, wait briefly (capped at 2s so a jammed door cannot freeze us).
 	if (door->moveinfo.state == STATE_UP)
@@ -917,6 +919,9 @@ static bool Actor_BlockedCheckDoor(edict_t *self, float dist)
 			self->monsterinfo.next_duck_time = level.time + 500_ms;
 			door->use(door, self, self);
 		}
+
+		if (!self->inuse || !door->inuse)
+			return false;
 
 		if (door->moveinfo.state == STATE_UP)
 		{
@@ -946,7 +951,7 @@ static bool Actor_BlockedCheckPlat(edict_t *self, edict_t *goal, float dist)
 		return false;
 
 	edict_t *plat = nullptr;
-	if (self->groundentity && self->groundentity != world &&
+	if (self->groundentity && self->groundentity != world && self->groundentity->inuse &&
 		self->groundentity->classname && !strncmp(self->groundentity->classname, "func_plat", 9))
 	{
 		plat = self->groundentity;
@@ -962,13 +967,13 @@ static bool Actor_BlockedCheckPlat(edict_t *self, edict_t *goal, float dist)
 
 		trace_t tr = gi.traceline(pt1, pt2, self, MASK_MONSTERSOLID);
 		if (tr.fraction < 1.f && !tr.allsolid && !tr.startsolid &&
-			tr.ent && tr.ent->classname && !strncmp(tr.ent->classname, "func_plat", 9))
+			tr.ent && tr.ent->inuse && tr.ent->classname && !strncmp(tr.ent->classname, "func_plat", 9))
 		{
 			plat = tr.ent;
 		}
 	}
 
-	if (plat && plat->use)
+	if (plat && plat->inuse && plat->use)
 	{
 		if (goal_pos == 1)
 		{
@@ -2307,6 +2312,12 @@ USE(actor_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 {
 	vec3_t v;
 
+	if (!self || !self->inuse || self->health <= 0 || self->deadflag)
+		return;
+
+	if (Actor_IsOnLadder(self))
+		Actor_CancelLadder(self);
+
 	self->timestamp = 0_ms;
 	self->monsterinfo.aiflags &= ~(AI_ACTOR_SHOOT_ONCE | AI_ACTOR_TEMP_HOLD | AI_BRUTAL | AI_ACTOR_DEFENSIVE_FIRE);
 	self->monsterinfo.aiflags &= ~AI_STAND_GROUND;
@@ -2324,7 +2335,11 @@ USE(actor_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 	self->goalentity = self->movetarget = G_PickTarget(self->target);
 	if ((!self->movetarget) || (strcmp(self->movetarget->classname, "target_actor") != 0))
 	{
-		self->target = nullptr;
+		// START_ON actors may run before a later-spawned target_actor exists;
+		// keep self->target until monster_start_go() resolves the initial path.
+		if (self->monsterinfo.aiflags & AI_SPAWNED_ALIVE)
+			self->target = nullptr;
+		self->goalentity = self->movetarget = nullptr;
 		Actor_EnterIdlePath(self);
 		self->monsterinfo.pausetime = ACTOR_IDLE_PAUSE;
 		self->monsterinfo.stand(self);
@@ -2445,11 +2460,14 @@ void SP_misc_actor(edict_t *self)
 
 	walkmonster_start(self);
 
-	// walkmonster_start rewires use to monster_use; scripted actors keep actor_use.
-	self->use = actor_use;
+	if (!self->spawnflags.has(SPAWNFLAG_MONSTER_TRIGGER_SPAWN))
+	{
+		// walkmonster_start rewires use to monster_use; scripted actors keep actor_use.
+		self->use = actor_use;
 
-	if (self->spawnflags.has(SPAWNFLAG_ACTOR_START_ON) && !self->spawnflags.has(SPAWNFLAG_MONSTER_TRIGGER_SPAWN))
-		self->use(self, world, world);
+		if (self->spawnflags.has(SPAWNFLAG_ACTOR_START_ON))
+			self->use(self, world, world);
+	}
 }
 
 /*QUAKED target_actor (.5 .3 0) (-8 -8 -8) (8 8 8) JUMP SHOOT ATTACK x HOLD BRUTAL
@@ -2476,6 +2494,9 @@ constexpr spawnflags_t SPAWNFLAG_TARGET_ACTOR_BRUTAL = 32_spawnflag;
 TOUCH(target_actor_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
 {
 	vec3_t v;
+
+	if (!other || !other->inuse || other->health <= 0 || other->deadflag)
+		return;
 
 	if (other->movetarget != self)
 		return;
@@ -2517,6 +2538,8 @@ TOUCH(target_actor_touch) (edict_t *self, edict_t *other, const trace_t &tr, boo
 	if (self->spawnflags.has(SPAWNFLAG_TARGET_ACTOR_SHOOT) || self->spawnflags.has(SPAWNFLAG_TARGET_ACTOR_ATTACK))
 	{
 		other->enemy = self->pathtarget ? G_PickTarget(self->pathtarget) : nullptr;
+		if (other->enemy && (other->enemy == other || !other->enemy->inuse))
+			other->enemy = nullptr;
 		if (other->enemy)
 		{
 			other->goalentity = other->enemy;
@@ -2541,12 +2564,20 @@ TOUCH(target_actor_touch) (edict_t *self, edict_t *other, const trace_t &tr, boo
 
 	if (self->pathtarget)
 	{
-		const char *savetarget;
+		const char *savetarget = self->target;
+		const char *savemessage = self->message;
 
-		savetarget = self->target;
 		self->target = self->pathtarget;
+		self->message = nullptr;
 		G_UseTargets(self, other);
-		self->target = savetarget;
+		if (self->inuse)
+		{
+			self->target = savetarget;
+			self->message = savemessage;
+		}
+
+		if (!self->inuse || !other->inuse || other->health <= 0 || other->deadflag)
+			return;
 	}
 
 	other->movetarget = self->target ? G_PickTarget(self->target) : nullptr;
@@ -2558,7 +2589,7 @@ TOUCH(target_actor_touch) (edict_t *self, edict_t *other, const trace_t &tr, boo
 	{
 		other->timestamp = 0_ms;
 		other->monsterinfo.pausetime = level.time + ACTOR_IDLE_PAUSE;
-		if (other->monsterinfo.active_move != &actor_move_jump)
+		if (other->monsterinfo.active_move != &actor_move_jump && other->monsterinfo.stand)
 			other->monsterinfo.stand(other);
 		Actor_EnterIdlePath(other);
 		return;
@@ -2578,7 +2609,7 @@ TOUCH(target_actor_touch) (edict_t *self, edict_t *other, const trace_t &tr, boo
 	if (!other->enemy && other->timestamp > level.time)
 	{
 		other->monsterinfo.pausetime = other->timestamp;
-		if (other->monsterinfo.active_move != &actor_move_jump)
+		if (other->monsterinfo.active_move != &actor_move_jump && other->monsterinfo.stand)
 			other->monsterinfo.stand(other);
 	}
 }
@@ -2596,7 +2627,7 @@ void SP_target_actor(edict_t *self)
 
 	if (self->spawnflags.has(SPAWNFLAG_TARGET_ACTOR_JUMP))
 	{
-		if (!self->speed)
+		if (self->speed <= 0.0f)
 			self->speed = 200;
 		if (!st.height)
 			st.height = 200;

@@ -747,6 +747,8 @@ static const std::initializer_list<field_t> entity_fields = {
 	FIELD_AUTO(sounds),
 	{ "light" },
 	FIELD_AUTO(dmg),
+	FIELD_AUTO(dmg_radius),
+	FIELD_AUTO(radius_dmg),
 	FIELD_AUTO(mass),
 	FIELD_AUTO(volume),
 	FIELD_AUTO(attenuation),

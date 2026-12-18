@@ -2798,7 +2798,7 @@ void ClientBegin(edict_t *ent)
 		// connecting to the server, which is different than the
 		// state when the game is saved, so we need to compensate
 		// with deltaangles
-		ent->client->ps.pmove.delta_angles = ent->client->ps.viewangles;
+		ent->client->ps.pmove.delta_angles = ent->client->remote_view_active ? ent->client->v_angle : ent->client->ps.viewangles;
 	}
 	else
 	{

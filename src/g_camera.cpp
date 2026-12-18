@@ -2,7 +2,6 @@
 
 void InitTrigger(edict_t *self);
 void multi_wait(edict_t *self);
-void trigger_enable(edict_t *self, edict_t *other, edict_t *activator);
 
 constexpr float CAMERA_DEFAULT_WAIT = 3.0f;
 constexpr float CAMERA_PATH_DEFAULT_SPEED = 100.0f;
@@ -10,6 +9,45 @@ constexpr float CAMERA_PATH_STOPPED = -1.0f;
 constexpr int32_t CAMERA_MAX_STEPS_PER_THINK = 64;
 
 static void Camera_MoveStep(edict_t *self);
+
+static bool Camera_IsCameraClass(const edict_t *ent)
+{
+	return ent && ent->classname &&
+		(!Q_strcasecmp(ent->classname, "misc_camera") || !Q_strcasecmp(ent->classname, "misc_deatomizer_control"));
+}
+
+static float Camera_NormalizeWait(float wait)
+{
+	if (wait == 0.0f)
+		return CAMERA_DEFAULT_WAIT;
+	if (wait < 0.0f && wait != CAMERA_PATH_STOPPED)
+		return CAMERA_DEFAULT_WAIT;
+
+	return wait;
+}
+
+static void Camera_UpdateAim(edict_t *self, const vec3_t &lead_offset)
+{
+	if (!self->enemy)
+		return;
+	if (!self->enemy->inuse)
+	{
+		self->enemy = nullptr;
+		return;
+	}
+
+	vec3_t target = self->enemy->absmin + (self->enemy->size * 0.5f);
+	vec3_t target_dir = target - self->s.origin;
+	target_dir += lead_offset;
+	target_dir[2] += self->enemy->viewheight;
+
+	if (target_dir != vec3_origin)
+	{
+		target_dir.normalize();
+		self->s.angles = vectoangles(target_dir);
+		gi.linkentity(self);
+	}
+}
 
 static float Camera_ResolvePathSpeed(const edict_t *node, float fallback_speed)
 {
@@ -54,6 +92,7 @@ static void Camera_ResetPathState(edict_t *self, bool clear_enemy)
 {
 	self->velocity = vec3_origin;
 	self->avelocity = vec3_origin;
+	self->groundentity = nullptr;
 	self->delay = 0.0f;
 	self->camera_path_remaining = 0.0f;
 	self->camera_path_tail_speed = 0.0f;
@@ -70,11 +109,16 @@ static void Camera_ResetPathState(edict_t *self, bool clear_enemy)
 static bool Camera_RunReadySteps(edict_t *self)
 {
 	for (int32_t i = 0; i < CAMERA_MAX_STEPS_PER_THINK &&
+		self->inuse &&
+		self->count != 0 &&
 		self->camera_path_time != 0_ms &&
 		self->camera_path_time <= level.time; i++)
 	{
 		Camera_MoveStep(self);
 	}
+
+	if (!self->inuse || self->count == 0)
+		return false;
 
 	if (self->camera_path_time != 0_ms && self->camera_path_time <= level.time)
 	{
@@ -91,6 +135,7 @@ static void Camera_StartPath(edict_t *self, edict_t *start, float speed)
 	self->movetarget = start;
 	self->camera_path_speed = Camera_ResolvePathSpeed(start, speed);
 	self->camera_path_state = 0;
+	self->groundentity = nullptr;
 	self->s.origin = start->s.origin;
 	self->s.old_origin = self->s.origin;
 	self->camera_path_time = level.time;
@@ -170,7 +215,8 @@ static void DummyBody_Teardown(edict_t *player)
 	body = DummyBody_Find(player);
 	player->client->remote_view_body = nullptr;
 	player->client->remote_view_active = false;
-	player->svflags &= ~SVF_NOCLIENT;
+	if (!player->client->resp.spectator && !level.intermissiontime)
+		player->svflags &= ~SVF_NOCLIENT;
 	gi.linkentity(player);
 
 	if (body)
@@ -261,6 +307,12 @@ void RemoteView_End(edict_t *ent)
 	if (!ent || !ent->client)
 		return;
 
+	if (ent->client->rtdu_turret && ent->client->rtdu_turret->inuse &&
+		ent->client->remote_view_entity == ent->client->rtdu_turret)
+	{
+		ent->client->rtdu_turret->timestamp = 0_ms;
+	}
+
 	DummyBody_Teardown(ent);
 	ent->client->remote_view_cmd_hook = nullptr;
 	ent->client->remote_view_entity = nullptr;
@@ -348,12 +400,16 @@ static void Camera_MoveStep(edict_t *self)
 	float remaining_speed;
 	int32_t full_frames;
 
+	self->groundentity = nullptr;
+
 	switch (self->camera_path_state)
 	{
 	case 0:
 	case 1:
-		if (!self->movetarget)
+		if (!self->movetarget || !self->movetarget->inuse)
 		{
+			self->movetarget = nullptr;
+			self->goalentity = nullptr;
 			self->camera_path_time = 0_ms;
 			self->delay = CAMERA_PATH_STOPPED;
 			return;
@@ -414,6 +470,11 @@ static void Camera_MoveStep(edict_t *self)
 
 		self->camera_path_time = 0_ms;
 		next_path_speed = self->camera_path_speed;
+		if (self->movetarget && !self->movetarget->inuse)
+		{
+			self->movetarget = nullptr;
+			self->goalentity = nullptr;
+		}
 		if (self->movetarget)
 		{
 			// Preserve the save layout by reusing delay as the cached path_corner wait.
@@ -447,9 +508,12 @@ static void Camera_MoveStep(edict_t *self)
 		edict_t *next;
 
 		current = self->movetarget;
-		if (self->movetarget)
+		if (current && !current->inuse)
+			current = nullptr;
+
+		if (current)
 		{
-			self->s.origin = self->movetarget->s.origin;
+			self->s.origin = current->s.origin;
 			self->s.old_origin = self->s.origin;
 			gi.linkentity(self);
 		}
@@ -458,7 +522,8 @@ static void Camera_MoveStep(edict_t *self)
 
 		if (self->delay != CAMERA_PATH_STOPPED && next)
 		{
-			self->camera_path_time = level.time + gtime_t::from_sec(self->delay);
+			const float corner_wait = max(self->delay, 0.0f);
+			self->camera_path_time = level.time + gtime_t::from_sec(corner_wait);
 			self->camera_path_state = 1;
 			self->delay = 0.0f;
 		}
@@ -475,6 +540,15 @@ static void Camera_MoveStep(edict_t *self)
 
 		self->velocity = vec3_origin;
 		self->avelocity = vec3_origin;
+
+		if (current && current->inuse && current->pathtarget)
+		{
+			const char *savetarget = current->target;
+			current->target = current->pathtarget;
+			G_UseTargets(current, self);
+			if (current->inuse)
+				current->target = savetarget;
+		}
 		return;
 	}
 	}
@@ -498,6 +572,33 @@ static void Camera_Deactivate(edict_t *self)
 	self->nextthink = 0_ms;
 }
 
+static void Camera_AttachEligibleClients(edict_t *self)
+{
+	for (size_t i = 1; i <= game.maxclients; i++)
+	{
+		edict_t *player = &g_edicts[i];
+		if (!player->inuse || !player->client)
+			continue;
+		if (player->deadflag || player->health <= 0 || player->client->resp.spectator || player->client->awaiting_respawn)
+			continue;
+		Camera_AttachClient(player, self);
+	}
+}
+
+static bool Camera_HasAttachedClients(const edict_t *self)
+{
+	for (size_t i = 1; i <= game.maxclients; i++)
+	{
+		const edict_t *player = &g_edicts[i];
+		if (!player->inuse || !player->client)
+			continue;
+		if (player->client->remote_view_active && player->client->remote_view_entity == self)
+			return true;
+	}
+
+	return false;
+}
+
 static void Camera_Activate(edict_t *self)
 {
 	edict_t *player;
@@ -517,6 +618,9 @@ static void Camera_Activate(edict_t *self)
 	{
 		Camera_StartPath(self, path_start, self->speed);
 	}
+
+	if (self->enemy)
+		Camera_UpdateAim(self, self->enemy->velocity * 0.1f);
 
 	for (size_t i = 1; i <= game.maxclients; i++)
 	{
@@ -549,10 +653,15 @@ USE(Camera_Use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 
 THINK(Camera_Think) (edict_t *self) -> void
 {
-	vec3_t target;
-	vec3_t target_dir;
+	self->groundentity = nullptr;
 
 	if (self->wait != CAMERA_PATH_STOPPED && self->timestamp + gtime_t::from_sec(self->wait) <= level.time)
+	{
+		Camera_Deactivate(self);
+		return;
+	}
+
+	if (self->wait == CAMERA_PATH_STOPPED && level.time > self->timestamp && !Camera_HasAttachedClients(self))
 	{
 		Camera_Deactivate(self);
 		return;
@@ -564,8 +673,17 @@ THINK(Camera_Think) (edict_t *self) -> void
 		return;
 	}
 
+	if (self->movetarget && !self->movetarget->inuse)
+	{
+		self->movetarget = nullptr;
+		self->goalentity = nullptr;
+	}
+
 	if (self->movetarget)
 		Camera_RunReadySteps(self);
+
+	if (!self->inuse || self->count == 0)
+		return;
 
 	if (self->delay == CAMERA_PATH_STOPPED)
 	{
@@ -576,23 +694,21 @@ THINK(Camera_Think) (edict_t *self) -> void
 	if (self->enemy && !self->enemy->inuse)
 		self->enemy = nullptr;
 	else if (self->enemy)
-	{
-		target = self->enemy->absmin + (self->enemy->size * 0.5f);
-		target_dir = target - self->s.origin;
-		target_dir += self->enemy->velocity * 0.1f;
-		target_dir[2] += self->enemy->viewheight;
-
-		if (target_dir != vec3_origin)
-		{
-			target_dir.normalize();
-			self->s.angles = vectoangles(target_dir);
-			gi.linkentity(self);
-		}
-	}
+		Camera_UpdateAim(self, self->enemy->velocity * 0.1f);
 
 	if (self->enemy)
 	{
 		self->nextthink = level.time + FRAME_TIME_S;
+		return;
+	}
+
+	if (self->wait == CAMERA_PATH_STOPPED)
+	{
+		const gtime_t orphan_check = level.time + 250_ms;
+		if (self->camera_path_time != 0_ms && self->camera_path_time < orphan_check)
+			self->nextthink = self->camera_path_time;
+		else
+			self->nextthink = orphan_check;
 		return;
 	}
 
@@ -621,8 +737,7 @@ void SP_misc_camera(edict_t *self)
 		self->targetname = "unused";
 	}
 
-	if (self->wait == 0.0f)
-		self->wait = CAMERA_DEFAULT_WAIT;
+	self->wait = Camera_NormalizeWait(self->wait);
 
 	self->use = Camera_Use;
 	self->think = Camera_Think;
@@ -661,21 +776,35 @@ static void TriggerCamera_Fire(edict_t *self)
 		for (camera = G_FindByString<&edict_t::targetname>(nullptr, self->target); camera;
 			camera = G_FindByString<&edict_t::targetname>(camera, self->target))
 		{
-			if (!camera->classname || Q_strcasecmp(camera->classname, "misc_camera"))
+			if (!Camera_IsCameraClass(camera))
 				continue;
 
 			if (self->wait != 0.0f)
-				camera->wait = self->wait;
+				camera->wait = Camera_NormalizeWait(self->wait);
 
 			if (self->pathtarget)
+			{
 				camera->target = self->pathtarget;
+				if (camera->count != 0)
+				{
+					camera->enemy = G_PickTarget(camera->target);
+					if (!camera->enemy)
+						gi.Com_PrintFmt("{} target {} not found\n", camera->classname, camera->target);
+				}
+			}
 			else
-				camera->enemy = self->activator;
+				camera->enemy = (self->activator && self->activator->inuse) ? self->activator : nullptr;
 
 			if (camera->count == 0)
 				Camera_Use(camera, self, self->activator);
 			else
+			{
 				camera->timestamp = level.time;
+				if (camera->enemy)
+					Camera_UpdateAim(camera, camera->enemy->velocity * 0.1f);
+				Camera_AttachEligibleClients(camera);
+				camera->nextthink = level.time + FRAME_TIME_S;
+			}
 			break;
 		}
 
@@ -701,6 +830,16 @@ USE(TriggerCamera_Use) (edict_t *self, edict_t *other, edict_t *activator) -> vo
 
 	self->activator = activator;
 	TriggerCamera_Fire(self);
+}
+
+USE(TriggerCamera_Enable) (edict_t *self, edict_t *other, edict_t *activator) -> void
+{
+	(void) other;
+	(void) activator;
+
+	self->solid = SOLID_TRIGGER;
+	self->use = TriggerCamera_Use;
+	gi.linkentity(self);
 }
 
 TOUCH(TriggerCamera_Touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
@@ -756,7 +895,7 @@ void SP_trigger_misc_camera(edict_t *self)
 	if (self->spawnflags.has(4_spawnflag))
 	{
 		self->solid = SOLID_NOT;
-		self->use = trigger_enable;
+		self->use = TriggerCamera_Enable;
 	}
 	else
 	{
@@ -799,8 +938,11 @@ USE(Camera_TargetUse) (edict_t *self, edict_t *other, edict_t *activator) -> voi
 
 THINK(Camera_TargetThink) (edict_t *self) -> void
 {
-	if (!self->movetarget)
+	self->groundentity = nullptr;
+
+	if (!self->movetarget || !self->movetarget->inuse)
 	{
+		Camera_ResetPathState(self, false);
 		self->count = 0;
 		self->nextthink = 0_ms;
 		return;
@@ -815,6 +957,9 @@ THINK(Camera_TargetThink) (edict_t *self) -> void
 	}
 
 	Camera_RunReadySteps(self);
+
+	if (!self->inuse || self->count == 0)
+		return;
 
 	if (self->delay == CAMERA_PATH_STOPPED)
 	{

@@ -645,7 +645,8 @@ static edict_t *Actor_ResolveDamageThreat(edict_t *attacker, edict_t *inflictor)
 
 static bool Actor_ClearPlayerEnemy(edict_t *self)
 {
-    if (!Actor_IsCompanion(self) || !self->enemy || !self->enemy->client)
+    if (!Actor_IsCompanion(self) || !self->enemy ||
+        (!self->enemy->client && !Actor_IsFriendlyEntity(self->enemy)))
         return false;
 
     self->enemy = nullptr;
@@ -659,7 +660,8 @@ static bool Actor_ClearPlayerEnemy(edict_t *self)
 
 bool Actor_SanitizeEnemy(edict_t *self)
 {
-    if (!Actor_IsCompanion(self) || !self->enemy || !self->enemy->client)
+    if (!Actor_IsCompanion(self) || !self->enemy ||
+        (!self->enemy->client && !Actor_IsFriendlyEntity(self->enemy)))
         return false;
 
     edict_t *threat = Actor_ResolveDamageThreat(self->monsterinfo.damage_attacker, self->monsterinfo.damage_inflictor);

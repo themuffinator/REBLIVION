@@ -12,7 +12,26 @@ static void rotate_train_resume(edict_t *self);
 
 static float RotateTrain_WrapAngle(float angle)
 {
-	return static_cast<float>(static_cast<int>(angle) % 360);
+	angle = fmodf(angle, 360.0f);
+	if (angle == 0.0f)
+		angle = 0.0f; // normalize -0.0f
+	return angle;
+}
+
+static void RotateTrain_Stop(edict_t *self, bool play_end_sound)
+{
+	self->spawnflags &= ~SPAWNFLAG_TRAIN_START_ON;
+	self->velocity = {};
+	self->avelocity = {};
+	self->think = nullptr;
+	self->nextthink = 0_ms;
+
+	if (!(self->flags & FL_TEAMSLAVE))
+	{
+		if (play_end_sound && self->moveinfo.sound_end)
+			gi.sound(self, CHAN_NO_PHS_ADD | CHAN_VOICE, self->moveinfo.sound_end, 1, ATTN_STATIC, 0);
+		self->s.sound = 0;
+	}
 }
 
 THINK(RotateTrain_MoveDone) (edict_t *self) -> void
@@ -20,31 +39,39 @@ THINK(RotateTrain_MoveDone) (edict_t *self) -> void
 	self->velocity = {};
 	self->avelocity = {};
 
+	if (self->rotate)
+		self->s.angles = self->moveinfo.end_angles;
+
 	self->s.angles[0] = RotateTrain_WrapAngle(self->s.angles[0]);
 	self->s.angles[1] = RotateTrain_WrapAngle(self->s.angles[1]);
 	self->s.angles[2] = RotateTrain_WrapAngle(self->s.angles[2]);
 
-	self->moveinfo.endfunc(self);
+	if (self->moveinfo.endfunc)
+		self->moveinfo.endfunc(self);
 }
 
 THINK(RotateTrain_MoveFinal) (edict_t *self) -> void
 {
-	if (self->moveinfo.remaining_distance == 0)
+	const vec3_t angle_delta = self->rotate ? (self->moveinfo.end_angles - self->s.angles) : vec3_origin;
+	const bool has_angle_delta = angle_delta.lengthSquared() >= 1e-4f;
+
+	if (self->moveinfo.remaining_distance <= 0.0f && !has_angle_delta)
 	{
 		RotateTrain_MoveDone(self);
 		return;
 	}
 
-	self->velocity = self->moveinfo.dir * (self->moveinfo.remaining_distance * (1.f / gi.frame_time_s));
+	if (self->moveinfo.remaining_distance > 0.0f)
+		self->velocity = self->moveinfo.dir * (self->moveinfo.remaining_distance * (1.f / gi.frame_time_s));
+	else
+		self->velocity = {};
 
 	if (self->rotate)
 	{
-		vec3_t delta = self->moveinfo.end_angles - self->s.angles;
-
-		if (!delta)
+		if (!has_angle_delta)
 			self->avelocity = {};
 		else
-			self->avelocity = delta * (1.f / gi.frame_time_s);
+			self->avelocity = angle_delta * (1.f / gi.frame_time_s);
 	}
 
 	self->think = RotateTrain_MoveDone;
@@ -53,64 +80,107 @@ THINK(RotateTrain_MoveFinal) (edict_t *self) -> void
 
 THINK(RotateTrain_MoveBegin) (edict_t *self) -> void
 {
-	float travel_time;
+	float travel_time = 0.0f;
 	float frames;
+	const vec3_t angle_delta = self->rotate ? (self->moveinfo.end_angles - self->s.angles) : vec3_origin;
+	const bool has_angle_delta = angle_delta.lengthSquared() >= 1e-4f;
 
-	if ((self->moveinfo.speed * gi.frame_time_s) >= self->moveinfo.remaining_distance)
+	if (self->moveinfo.remaining_distance > 0.0f)
+	{
+		const float speed = (self->moveinfo.speed > 0.0f) ? self->moveinfo.speed : 100.0f;
+		self->moveinfo.speed = speed;
+
+		if ((speed * gi.frame_time_s) >= self->moveinfo.remaining_distance)
+		{
+			RotateTrain_MoveFinal(self);
+			return;
+		}
+
+		self->velocity = self->moveinfo.dir * speed;
+		travel_time = self->moveinfo.remaining_distance / speed;
+		frames = floor(travel_time / gi.frame_time_s);
+		self->moveinfo.remaining_distance -= frames * speed * gi.frame_time_s;
+
+		if (self->rotate)
+		{
+			if (!has_angle_delta)
+				self->avelocity = {};
+			else
+				self->avelocity = angle_delta * (1.f / travel_time);
+		}
+
+		self->think = RotateTrain_MoveFinal;
+		self->nextthink = level.time + (FRAME_TIME_S * frames);
+		return;
+	}
+
+	// Zero-distance leg: support in-place rotation or timed duration hold.
+	if (self->duration > 0.0f)
+		travel_time = self->duration;
+	else if (has_angle_delta)
+	{
+		const float speed = (self->moveinfo.speed > 0.0f) ? self->moveinfo.speed : 100.0f;
+		travel_time = angle_delta.length() / speed;
+	}
+
+	if (travel_time <= 0.0f)
+	{
+		RotateTrain_MoveDone(self);
+		return;
+	}
+
+	if (travel_time <= gi.frame_time_s)
 	{
 		RotateTrain_MoveFinal(self);
 		return;
 	}
 
-	self->velocity = self->moveinfo.dir * self->moveinfo.speed;
-
-	travel_time = self->moveinfo.remaining_distance / self->moveinfo.speed;
 	frames = floor(travel_time / gi.frame_time_s);
-	self->moveinfo.remaining_distance -= frames * self->moveinfo.speed * gi.frame_time_s;
-
 	if (self->rotate)
 	{
-		vec3_t delta = self->moveinfo.end_angles - self->moveinfo.start_angles;
-
-		if (!delta)
-		{
+		if (!has_angle_delta)
 			self->avelocity = {};
-		}
 		else
-		{
-			if (self->duration > 0)
-				travel_time = self->duration;
-			else
-				travel_time = delta.length() / self->moveinfo.speed;
-
-			frames = floor(travel_time / gi.frame_time_s);
-			self->avelocity = delta * (1.f / travel_time);
-		}
+			self->avelocity = angle_delta * (1.f / travel_time);
 	}
 
 	self->think = RotateTrain_MoveFinal;
 	self->nextthink = level.time + (FRAME_TIME_S * frames);
 }
 
-static void RotateTrain_MoveCalc(edict_t *self, const vec3_t &dest, void (*endfunc)(edict_t *self))
+static void RotateTrain_MoveCalc(edict_t *self, const vec3_t &dest, void (*endfunc)(edict_t *self), bool resuming = false)
 {
 	self->velocity = {};
 	self->moveinfo.dir = dest - self->s.origin;
 	self->moveinfo.remaining_distance = self->moveinfo.dir.normalize();
 	self->moveinfo.endfunc = endfunc;
 
-	if (self->duration > 0)
-		self->moveinfo.speed = self->moveinfo.remaining_distance / self->duration;
-
-	if (self->rotate)
+	if (!resuming)
 	{
-		self->moveinfo.start_angles = self->s.angles;
-		self->moveinfo.end_angles = self->s.angles + self->rotate;
+		if (self->duration > 0.0f && self->moveinfo.remaining_distance > 0.0f)
+			self->moveinfo.speed = self->moveinfo.remaining_distance / self->duration;
+
+		if (self->rotate)
+		{
+			self->moveinfo.start_angles = self->s.angles;
+			self->moveinfo.end_angles = self->s.angles + self->rotate;
+		}
 	}
-	else if (self->rotate_speed)
+	else if (self->moveinfo.remaining_distance <= 0.0f && self->duration > 0.0f && self->rotate)
+	{
+		const float total_rot = self->rotate.length();
+		if (total_rot > 0.0f)
+		{
+			const float remaining_rot = (self->moveinfo.end_angles - self->s.angles).length();
+			self->duration *= clamp(remaining_rot / total_rot, 0.0f, 1.0f);
+		}
+	}
+
+	if (!self->rotate && self->rotate_speed)
 	{
 		self->avelocity = self->rotate_speed;
 	}
+
 	if (level.current_entity == ((self->flags & FL_TEAMSLAVE) ? self->teammaster : self))
 	{
 		RotateTrain_MoveBegin(self);
@@ -124,14 +194,16 @@ static void RotateTrain_MoveCalc(edict_t *self, const vec3_t &dest, void (*endfu
 
 MOVEINFO_ENDFUNC(rotate_train_wait) (edict_t *self) -> void
 {
-	if (self->target_ent->pathtarget)
+	if (self->target_ent && self->target_ent->inuse && self->target_ent->pathtarget)
 	{
 		const char *savetarget = self->target_ent->target;
 		edict_t *ent = self->target_ent;
+		edict_t *activator = (self->activator && self->activator->inuse) ? self->activator : self;
 
 		ent->target = ent->pathtarget;
-		G_UseTargets(ent, self->activator);
-		ent->target = savetarget;
+		G_UseTargets(ent, activator);
+		if (ent->inuse)
+			ent->target = savetarget;
 
 		if (!self->inuse)
 			return;
@@ -141,14 +213,21 @@ MOVEINFO_ENDFUNC(rotate_train_wait) (edict_t *self) -> void
 	{
 		if (self->moveinfo.wait > 0)
 		{
+			self->target_ent = nullptr;
 			self->nextthink = level.time + gtime_t::from_sec(self->moveinfo.wait);
 			self->think = rotate_train_next;
 		}
 		else if (self->spawnflags.has(SPAWNFLAG_ROTATE_TRAIN_TOGGLE))
 		{
-			rotate_train_next(self);
-			self->spawnflags &= ~SPAWNFLAG_TRAIN_START_ON;
+			self->target_ent = nullptr;
+			RotateTrain_Stop(self, true);
+			return;
+		}
+		else
+		{
 			self->velocity = {};
+			self->avelocity = {};
+			self->think = nullptr;
 			self->nextthink = 0_ms;
 		}
 
@@ -171,12 +250,22 @@ THINK(rotate_train_next) (edict_t *self) -> void
 
 again:
 	if (!self->target)
+	{
+		RotateTrain_Stop(self, true);
 		return;
+	}
 
 	edict_t *ent = G_PickTarget(self->target);
 	if (!ent)
 	{
 		gi.Com_PrintFmt("train_next: bad target {}\n", self->target);
+		RotateTrain_Stop(self, true);
+		return;
+	}
+
+	if (ent == self->target_ent)
+	{
+		RotateTrain_Stop(self, true);
 		return;
 	}
 
@@ -187,6 +276,7 @@ again:
 		if (!first)
 		{
 			gi.Com_PrintFmt("connected teleport path_corners, see {} at {}\n", ent->classname ? ent->classname : "<null>", ent->s.origin);
+			RotateTrain_Stop(self, true);
 			return;
 		}
 
@@ -232,13 +322,20 @@ again:
 
 static void rotate_train_resume(edict_t *self)
 {
-	if (!self->target_ent)
+	if (!self->target_ent || !self->target_ent->inuse)
+	{
+		self->target_ent = nullptr;
+		rotate_train_next(self);
 		return;
+	}
+
+	if (!(self->flags & FL_TEAMSLAVE))
+		self->s.sound = self->moveinfo.sound_middle;
 
 	self->moveinfo.start_origin = self->s.origin;
 	self->moveinfo.end_origin = self->target_ent->s.origin;
 
-	RotateTrain_MoveCalc(self, self->target_ent->s.origin, rotate_train_wait);
+	RotateTrain_MoveCalc(self, self->target_ent->s.origin, rotate_train_wait, true);
 	self->spawnflags |= SPAWNFLAG_TRAIN_START_ON;
 }
 
@@ -297,16 +394,17 @@ USE(rotate_train_use) (edict_t *self, edict_t *other, edict_t *activator) -> voi
 		if (!self->spawnflags.has(SPAWNFLAG_ROTATE_TRAIN_TOGGLE))
 			return;
 
-		self->spawnflags &= ~SPAWNFLAG_TRAIN_START_ON;
-		self->velocity = {};
-		self->nextthink = 0_ms;
+		RotateTrain_Stop(self, true);
 		return;
 	}
 
-	if (self->target_ent)
+	if (self->target_ent && self->target_ent->inuse)
 		rotate_train_resume(self);
 	else
+	{
+		self->target_ent = nullptr;
 		rotate_train_next(self);
+	}
 }
 
 /*QUAKED func_rotate_train (0 .5 .8) ? START_ON TOGGLE BLOCK_STOPS
@@ -343,8 +441,8 @@ void SP_func_rotate_train(edict_t *self)
 	if (st.noise)
 		self->moveinfo.sound_middle = gi.soundindex(st.noise);
 
-	if (!self->speed)
-		self->speed = 100;
+	if (self->speed <= 0.0f)
+		self->speed = 100.0f;
 
 	if (self->duration <= 0)
 		self->duration = 0;

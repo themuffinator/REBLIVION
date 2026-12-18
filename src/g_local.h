@@ -2243,6 +2243,7 @@ void M_SetPainSkin(edict_t *self);
 void G_DeatomizerTeleportEffect(const vec3_t &origin);
 void G_DeatomizeEntity(edict_t *self, entity_event_t event);
 void G_ScreenFade_Reset();
+void G_ScreenFade_Remove(edict_t *ent);
 void G_ScreenFade_RebuildActive();
 void G_ScreenFade_AddBlend(edict_t *ent);
 bool M_ShouldReactToPain(edict_t *self, const mod_t &mod);

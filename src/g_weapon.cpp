@@ -1612,18 +1612,42 @@ void SP_grenade(edict_t *self)
 
 void SP_detpack(edict_t *self)
 {
-	vec3_t forward;
+	vec3_t forward, right, up;
 
 	if (self->speed <= 0.0f)
 		self->speed = 400.0f;
-	if (!self->dmg)
+	if (self->dmg <= 0)
 		self->dmg = 240;
 	if (self->dmg_radius <= 0.0f)
 		self->dmg_radius = 200.0f;
 
-	AngleVectors(self->s.angles, forward, nullptr, nullptr);
-	fire_detpack(world, self->s.origin, forward, self->dmg, self->dmg_radius, self->speed, 0.0f);
-	G_FreeEdict(self);
+	AngleVectors(self->s.angles, forward, right, up);
+
+	self->s.old_origin = self->s.origin;
+	self->velocity = forward * self->speed;
+	self->velocity += up * (20.0f + crandom() * 10.0f);
+	self->velocity += right * (crandom() * 10.0f);
+	self->s.angles = vectoangles(-forward);
+	self->s.angles[ROLL] = -40.0f;
+	self->movetype = MOVETYPE_TOSS;
+	self->clipmask = MASK_PROJECTILE;
+	self->solid = SOLID_BBOX;
+	self->mins = { -4.f, -4.f, -4.f };
+	self->maxs = { 4.f, 4.f, 4.f };
+	self->flags |= FL_NO_KNOCKBACK;
+	self->avelocity = { -180.0f, 0.0f, 0.0f };
+	self->s.modelindex = gi.modelindex("models/objects/detpack/tris.md2");
+	self->owner = nullptr;
+	self->touch = detpack_touch;
+	self->think = nullptr;
+	self->nextthink = 0_ms;
+	self->classname = "detpack";
+	self->takedamage = true;
+	self->health = 70;
+	self->die = detpack_die;
+	self->timestamp = level.time;
+
+	gi.linkentity(self);
 }
 
 REMOTE_VIEW_CMD(dod_client_reset) (edict_t *self, usercmd_t *ucmd) -> void
@@ -1971,27 +1995,45 @@ edict_t *fire_proximity_mine(edict_t *self, const vec3_t &start, const vec3_t &a
 
 void SP_mine(edict_t *self)
 {
-	vec3_t forward;
+	vec3_t forward, right, up;
 
 	if (self->speed <= 0.0f)
 		self->speed = 600.0f;
-	if (!self->dmg)
+	if (self->dmg <= 0)
 		self->dmg = 150;
-	if (!self->radius_dmg)
+	if (self->radius_dmg <= 0)
 		self->radius_dmg = 100;
 	if (self->dmg_radius <= 0.0f)
 		self->dmg_radius = 180.0f;
 
-	AngleVectors(self->s.angles, forward, nullptr, nullptr);
+	AngleVectors(self->s.angles, forward, right, up);
 
-	if (edict_t *mine = fire_proximity_mine(world, self->s.origin, forward, (int) self->speed))
-	{
-		mine->dmg = self->dmg;
-		mine->radius_dmg = self->radius_dmg;
-		mine->dmg_radius = self->dmg_radius;
-	}
+	self->s.old_origin = self->s.origin;
+	self->s.angles = vectoangles(forward);
+	self->velocity = forward * self->speed;
+	self->velocity += up * (200.0f + crandom() * 10.0f);
+	self->velocity += right * (crandom() * 10.0f);
+	self->avelocity = { 300.f, 300.f, 300.f };
+	self->movetype = MOVETYPE_TOSS;
+	self->clipmask = MASK_PLAYERSOLID;
+	self->solid = SOLID_BBOX;
+	self->mins = { -2, -2, -2 };
+	self->maxs = { 2, 2, 2 };
+	self->s.effects |= EF_GRENADE;
+	self->s.modelindex = gi.modelindex("models/objects/mine/tris.md2");
+	self->owner = nullptr;
+	self->touch = proximity_mine_touch;
+	self->think = proximity_mine_think;
+	self->nextthink = 0_ms;
+	self->classname = "mine";
+	self->takedamage = true;
+	self->die = proximity_mine_die;
+	self->health = 10;
+	self->max_health = 10;
+	self->style = 40;
+	self->timestamp = level.time;
 
-	G_FreeEdict(self);
+	gi.linkentity(self);
 }
 
 void G_CleanupClientDeployables(edict_t *owner)

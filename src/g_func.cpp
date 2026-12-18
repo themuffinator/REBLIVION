@@ -897,6 +897,7 @@ THINK(rotating_accel) (edict_t *self) -> void
 		if (!rotating_is_oblivion_mode(self))
 			G_UseTargets(self, self);
 		self->think = nullptr;
+		self->nextthink = 0_ms;
 	}
 	else
 	{
@@ -918,6 +919,8 @@ THINK(rotating_decel) (edict_t *self) -> void
 		if (!rotating_is_oblivion_mode(self))
 			G_UseTargets(self, self);
 		self->touch = nullptr;
+		self->think = nullptr;
+		self->nextthink = 0_ms;
 	}
 	else
 	{
@@ -933,17 +936,20 @@ THINK(rotating_decel) (edict_t *self) -> void
 THINK(rotating_loop_wait) (edict_t *self) -> void
 {
 	self->moveinfo.state = STATE_UP;
+	self->s.sound = self->moveinfo.sound_middle;
 	AngleMove_Calc(self, rotating_done);
 }
 
 MOVEINFO_ENDFUNC(rotating_done) (edict_t *self) -> void
 {
 	self->moveinfo.state = STATE_TOP;
+	self->s.sound = 0;
 	if (!rotating_is_oblivion_mode(self))
 		G_UseTargets(self, self);
 
 	if (rotating_loop_enabled(self))
 	{
+		self->s.angles = self->moveinfo.end_angles;
 		for (int i = 0; i < 3; i++)
 			self->s.angles[i] = (float) ((int) self->s.angles[i] % 360);
 		self->moveinfo.start_angles = self->s.angles;
@@ -984,6 +990,7 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 	{
 		self->use = nullptr;
 		self->moveinfo.state = STATE_UP;
+		self->s.sound = self->moveinfo.sound_middle;
 		if (rotating_touch_pain_enabled(self))
 			self->touch = rotating_touch;
 		AngleMove_Calc(self, rotating_done);
@@ -999,6 +1006,8 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 		else
 		{
 			self->avelocity = {};
+			self->think = nullptr;
+			self->nextthink = 0_ms;
 			if (!rotating_is_oblivion_mode(self))
 				G_UseTargets(self, self);
 			self->touch = nullptr;
@@ -1024,6 +1033,8 @@ USE(rotating_use) (edict_t *self, edict_t *other, edict_t *activator) -> void
 		else
 		{
 			self->avelocity = self->movedir * self->speed;
+			self->think = nullptr;
+			self->nextthink = 0_ms;
 			if (!rotating_is_oblivion_mode(self))
 				G_UseTargets(self, self);
 		}
@@ -1105,12 +1116,15 @@ void SP_func_rotating(edict_t *ent)
 			ent->moveinfo.endfunc = rotating_done;
 
 			dist = ent->rotate.length();
-			ent->moveinfo.speed = ent->duration > 0 ? dist / ent->duration : ent->speed;
+			ent->moveinfo.speed = ent->duration > 0.f ? dist / ent->duration : fabsf(ent->speed);
+			if (ent->moveinfo.speed <= 0.f)
+				ent->moveinfo.speed = 100.f;
+			ent->speed = ent->moveinfo.speed;
 
-			if (!st.was_key_specified("accel"))
-				ent->accel = ent->moveinfo.speed;
-			if (!st.was_key_specified("decel"))
-				ent->decel = ent->moveinfo.speed;
+			if (!st.was_key_specified("accel") || ent->accel <= 0.f)
+				ent->accel = ent->speed;
+			if (!st.was_key_specified("decel") || ent->decel <= 0.f)
+				ent->decel = ent->speed;
 		}
 		else
 		{
