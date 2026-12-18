@@ -333,7 +333,9 @@ $pakExitCode = Invoke-PythonScript -WorkspacePath $workspacePath -ScriptArgument
     $packSourcePath,
     $pakPath,
     "--exclude",
-    "music"
+    "music",
+    "--exclude",
+    "video"
 )
 if ($pakExitCode -ne 0) {
     exit $pakExitCode

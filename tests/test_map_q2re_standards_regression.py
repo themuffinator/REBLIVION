@@ -3,7 +3,6 @@ Regression tests verifying Quake II Rerelease (Q2RE) standards and features acro
 """
 from __future__ import annotations
 
-import os
 import pathlib
 import re
 import struct

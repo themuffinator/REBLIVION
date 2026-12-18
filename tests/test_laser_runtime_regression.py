@@ -12,9 +12,7 @@ XATRIX_TARGET_SOURCE = SRC / "xatrix" / "g_xatrix_target.cpp"
 XATRIX_MONSTER_SOURCE = SRC / "xatrix" / "g_xatrix_monster.cpp"
 FGD_FILES = (
 	REPO_ROOT / "editor" / "trenchbroom" / "games" / "REBLIVION" / "Quake2.fgd",
-	REPO_ROOT / "editor" / "trenchbroom" / "games" / "REBLIVION" / "REBLIVION.fgd",
 	REPO_ROOT / "editor" / "netradiant-custom" / "gamepacks" / "reblivion.game" / "baseq2" / "Quake2.fgd",
-	REPO_ROOT / "editor" / "netradiant-custom" / "gamepacks" / "reblivion.game" / "reblivion" / "Quake2.fgd",
 	REPO_ROOT / "editor" / "viberadiant" / "gamepacks" / "reblivion.game" / "baseq2" / "Quake2.fgd",
 )
 

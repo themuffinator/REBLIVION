@@ -260,7 +260,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 </p>
 
 <p>
-  Both editor packs start from the stock Quake II rerelease definitions and append a generated runtime delta from the
+  All three editor packs start from the stock Quake II rerelease definitions and append a generated runtime delta from the
   current <code>src/</code> tree, using <code>references/Oblivion-reverse/pack/oblivion.c</code> only as a metadata fallback.
   That keeps the full retail q2re surface available while also documenting the extra rerelease/runtime and REBLIVION-specific
   entities level designers can actually use in this project.
@@ -310,7 +310,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
     </tr>
     <tr>
       <td><code>.github/workflows/</code></td>
-      <td>Manual Windows x64 packaging and release publication workflow.</td>
+      <td>Automated regression test workflow and manual Windows x64 packaging and release publication workflow.</td>
     </tr>
     <tr>
       <td><code>.install/</code> and <code>dist/</code></td>

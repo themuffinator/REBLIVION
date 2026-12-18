@@ -94,7 +94,7 @@
 
 @PointClass base(info_notnull, Angleable) color(0.5 0.5 0.5) size(-16 -16 -24, 16 16 32) = info_ctf_teleport_destination : "CTF Teleport Destination" []
 
-@PointClass base(info_notnull, Angleable) color(1 0 0) size(-64 -64 -96, 32 32 64) = info_teleport_dest : "Teleport Destination" []
+@PointClass base(info_notnull, Angleable) color(1 0 0) size(-32 -32 -24, 32 32 16) = info_teleport_dest : "Teleport Destination" []
 
 @PointClass base(Items) color(.3 .3 1) size(-16 -16 -16, 16 16 16) = item_compass : "Compass" []
 
@@ -358,7 +358,7 @@
     ]
 ]
 
-@PointClass base(info_notnull, Angleable) color(1 0 0) size(-64 -64 -96, 32 32 64) = info_teleporter_dest : "Teleport Destination (Alias)" []
+@PointClass base(info_notnull, Angleable) color(1 0 0) size(-32 -32 -24, 32 32 16) = info_teleporter_dest : "Teleport Destination (Alias)" []
 
 @PointClass base(EditorFlags, Targetable, Angleable) color(1 0 0) size(-8 -8 -8, 8 8 8) = misc_deatomizer_control : "Deatomizer Camera"
 [

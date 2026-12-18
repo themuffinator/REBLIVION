@@ -77,11 +77,11 @@
         2 : "Toggle" : 0
         4 : "Block Stops" : 0
     ]
-    pathtarget(target) : "Path Target"
-    target(target) : "First Corner"
+    pathtarget(target_destination) : "Path Target"
+    target(target_destination) : "First Corner"
     speed(float) : "Speed" : 100
     dmg(float) : "Blocked Damage" : 100
-    noise(sound) : "Travel Noise"
+    noise(string) : "Travel Noise"
 ]
 
 @SolidClass base(EditorFlags, EWT_base_BModel) color(0 .5 .8) = func_spinning : "Spinning Brush"
@@ -94,7 +94,7 @@
 
 @PointClass base(info_notnull, Angleable) color(0.5 0.5 0.5) size(-16 -16 -24, 16 16 32) = info_ctf_teleport_destination : "CTF Teleport Destination" []
 
-@PointClass base(info_notnull, Angleable) color(1 0 0) size(-64 -64 -96, 32 32 64) = info_teleport_dest : "Teleport Destination" []
+@PointClass base(info_notnull, Angleable) color(1 0 0) size(-32 -32 -24, 32 32 16) = info_teleport_dest : "Teleport Destination" []
 
 @PointClass base(Items) color(.3 .3 1) size(-16 -16 -16, 16 16 16) = item_compass : "Compass" []
 
@@ -127,15 +127,15 @@
         1 : "Freeze" : 0
     ]
     wait(float) : "View Time" : 3
-    speed(real) : "Move Speed"
-    target(target) : "Focus Target"
-    pathtarget(target) : "Path Target"
+    speed(float) : "Move Speed"
+    target(target_destination) : "Focus Target"
+    pathtarget(target_destination) : "Path Target"
 ]
 
 @PointClass base(EditorFlags, Targetable) color(1 0 0) size(-8 -8 -8, 8 8 8) = misc_camera_target : "Camera Target"
 [
-    speed(real) : "Move Speed"
-    target(target) : "Focus Target"
+    speed(float) : "Move Speed"
+    target(target_destination) : "Focus Target"
 ]
 
 @PointClass base(EditorFlags) color(0 .5 .8) size(-8 -8 -8, 8 8 8) = misc_fireball : "Lava Ball Spawner"
@@ -149,7 +149,7 @@
 
 @PointClass base(EditorFlags, Scale, Alpha) color(1 0 0) size(-8 -8 -8, 8 8 8) = misc_model : "Map Model"
 [
-    model(model) : "Model Path"
+    model(string) : "Model Path"
 ]
 
 @PointClass base(EditorFlags, Targetable) color(0 0 1) size(-8 -8 -8, 8 8 8) = misc_screenfader : "Screen Fader"
@@ -158,10 +158,10 @@
     [
         1 : "Start On" : 0
     ]
-    pathtarget(target) : "Start RGBA"
+    pathtarget(string) : "Start RGBA"
     message(string) : "Start RGBA Fallback"
-    deathtarget(target) : "End RGBA"
-    delay(real) : "Fade Time"
+    deathtarget(string) : "End RGBA"
+    delay(float) : "Fade Time"
 ]
 
 @PointClass base(REBLIVION_Monsters) color(1 .5 0) size(-52 -40 -64, 38 40 32) studio("models/monsters/badass/tris.md2") = monster_badass : "Sentinel (Badass)"
@@ -234,12 +234,12 @@
         16 : "Hold" : 0
         32 : "Brutal" : 0
     ]
-    target(target) : "Next Actor Target"
-    pathtarget(target) : "Action Target"
-    wait(real) : "Pause Time"
+    target(target_destination) : "Next Actor Target"
+    pathtarget(target_destination) : "Action Target"
+    wait(float) : "Pause Time"
     message(string) : "Actor Speech"
-    speed(real) : "Jump Speed"
-    height(real) : "Jump Height"
+    speed(float) : "Jump Speed"
+    height(float) : "Jump Height"
 ]
 
 @PointClass base(EditorFlags, Targetable) color(1 0 0) size(-8 -8 -8, 8 8 8) = target_gravity : "Gravity Trigger"
@@ -249,7 +249,7 @@
         1 : "Notrail" : 0
         2 : "Noeffects" : 0
     ]
-    gravity(real) : "Gravity"
+    gravity(float) : "Gravity"
 ]
 
 @PointClass base(EditorFlags, Targetable) color(1 0 0) size(-8 -8 -8, 8 8 8) = target_light : "Dynamic Light"
@@ -260,22 +260,22 @@
         2 : "No Lerp" : 0
         4 : "Flicker" : 0
     ]
-    rgba(color) : "Color" : "255 255 255 255"
+    rgba(color255) : "Color" : "255 255 255 255"
     radius(float) : "Radius" : 150
     speed(float) : "Style Speed" : 1
-    target(target) : "Style Source Light"
+    target(target_destination) : "Style Source Light"
 ]
 
 @PointClass base(EditorFlags, Targetable, Angleable) color(1 0 0) size(-8 -8 -8, 8 8 8) studio("models/objects/laser/tris.md2") = target_railgun : "Railgun Emitter"
 [
-    dmg(integer) : "Damage"
+    dmg(float) : "Damage"
 ]
 
 @PointClass base(EditorFlags, Targetable, Angleable) color(1 0 0) size(-8 -8 -8, 8 8 8) studio("models/objects/laser/tris.md2") = target_rocket : "Rocket Emitter"
 [
-    dmg(integer) : "Damage"
-    speed(real) : "Speed"
-    dmg_radius(real) : "Damage Radius"
+    dmg(float) : "Damage"
+    speed(float) : "Speed"
+    dmg_radius(float) : "Damage Radius"
     count(integer) : "Radius Damage"
 ]
 
@@ -306,7 +306,7 @@
 
 @SolidClass base(EditorFlags) color(0.5 0.5 0.5) = trigger_ctf_teleport : "CTF Teleport"
 [
-    target(target) : "Destination"
+    target(target_destination) : "Destination"
 ]
 
 @SolidClass base(EditorFlags, Targetable) color(.5 .5 .5) = trigger_misc_camera : "Camera Trigger"
@@ -317,10 +317,10 @@
         2 : "Not Player" : 0
         4 : "Triggered" : 0
     ]
-    wait(real) : "Camera Time"
+    wait(float) : "Camera Time"
     delay(float) : "Retrigger Delay" : 1.0
-    target(target) : "Camera Target"
-    pathtarget(target) : "Focus Target Override"
+    target(target_destination) : "Camera Target"
+    pathtarget(target_destination) : "Focus Target Override"
     message(string) : "Message"
 ]
 
@@ -358,7 +358,7 @@
     ]
 ]
 
-@PointClass base(info_notnull, Angleable) color(1 0 0) size(-64 -64 -96, 32 32 64) = info_teleporter_dest : "Teleport Destination (Alias)" []
+@PointClass base(info_notnull, Angleable) color(1 0 0) size(-32 -32 -24, 32 32 16) = info_teleporter_dest : "Teleport Destination (Alias)" []
 
 @PointClass base(EditorFlags, Targetable, Angleable) color(1 0 0) size(-8 -8 -8, 8 8 8) = misc_deatomizer_control : "Deatomizer Camera"
 [
@@ -367,15 +367,15 @@
         1 : "Freeze" : 0
     ]
     wait(float) : "View Time" : 3
-    speed(real) : "Move Speed"
-    target(target) : "Focus Target"
-    pathtarget(target) : "Path Target"
+    speed(float) : "Move Speed"
+    target(target_destination) : "Focus Target"
+    pathtarget(target_destination) : "Path Target"
 ]
 
 @PointClass base(EditorFlags, Targetable) color(1 0 0) size(-8 -8 -8, 8 8 8) = misc_deatomizer_target : "Deatomizer Camera Target"
 [
-    speed(real) : "Move Speed"
-    target(target) : "Focus Target"
+    speed(float) : "Move Speed"
+    target(target_destination) : "Focus Target"
 ]
 
 @PointClass base(REBLIVION_Monsters) color(1 .5 0) size(-52 -40 -64, 38 40 32) studio("models/monsters/badass/tris.md2") = monster_sentinel : "Sentinel"

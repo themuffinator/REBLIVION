@@ -212,6 +212,33 @@ class MakePakTests(unittest.TestCase):
 
             self.assertEqual(names, ["mapdb.json", "sound/music_cue.wav"])
 
+    def test_multiple_exclude_prefixes_omit_music_and_video(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "pack"
+            (root / "music").mkdir(parents=True)
+            (root / "video").mkdir(parents=True)
+            (root / "sound").mkdir(parents=True)
+            (root / "music" / "track32.ogg").write_bytes(b"OggS")
+            (root / "video" / "obintro.ogv").write_bytes(b"OggS")
+            (root / "video" / "obintro.cin").write_bytes(b"CIN!")
+            (root / "sound" / "cue.wav").write_bytes(b"RIFF")
+            (root / "mapdb.json").write_text("{}", encoding="utf-8")
+
+            pak_path = Path(tmp) / "pak0.pak"
+            make_pak.build_pak(root, pak_path, exclude_prefixes=("music", "video"))
+
+            with pak_path.open("rb") as pak_file:
+                _, dir_offset, dir_size = make_pak.PAK_HEADER.unpack(pak_file.read(make_pak.PAK_HEADER.size))
+                pak_file.seek(dir_offset)
+                names = [
+                    make_pak.PAK_ENTRY.unpack(pak_file.read(make_pak.PAK_ENTRY.size))[0]
+                    .split(b"\0", 1)[0]
+                    .decode("ascii")
+                    for _ in range(dir_size // make_pak.PAK_ENTRY.size)
+                ]
+
+            self.assertEqual(names, ["mapdb.json", "sound/cue.wav"])
+
     def test_skips_non_runtime_compiler_and_os_artifacts_by_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "pack"

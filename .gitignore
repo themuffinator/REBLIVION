@@ -66,11 +66,18 @@
 # Python tooling
 /.venv/
 /.pytest_cache/
+/.ruff_cache/
 __pycache__/
 *.pyc
 *.pyo
 *.log
 *.prt
+
+# Backup / temporary files
+*.bak
+*.tmp
+*.swp
+*.orig
 
 # Agentic work files
 .agents/temp/
@@ -82,4 +89,6 @@ __pycache__/
 # OS metadata
 .DS_Store
 Thumbs.db
-/art
+
+# Local source art projects
+/art/

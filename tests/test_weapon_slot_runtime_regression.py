@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 G_CMDS_SOURCE = REPO_ROOT / "src" / "g_cmds.cpp"
 G_ITEMS_SOURCE = REPO_ROOT / "src" / "g_items.cpp"
 

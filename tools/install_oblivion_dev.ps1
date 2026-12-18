@@ -108,7 +108,7 @@ if (Test-Path $pakPath) {
     Remove-Item -Force $pakPath
 }
 
-& python $pakScriptPath $packSourcePath $pakPath --exclude music
+& python $pakScriptPath $packSourcePath $pakPath --exclude music --exclude video
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }

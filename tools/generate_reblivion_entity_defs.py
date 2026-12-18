@@ -554,6 +554,11 @@ def parse_args() -> argparse.Namespace:
         default=Path("editor/trenchbroom/games/REBLIVION/REBLIVION.fgd"),
         help="Generated REBLIVION FGD for TrenchBroom.",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify committed FGD outputs match generated output without writing files.",
+    )
     return parser.parse_args()
 
 
@@ -689,17 +694,6 @@ def extract_declared_model(body: str) -> str | None:
 def display_flag_name(token: str) -> str:
     token = token.replace("_", " ")
     return " ".join(part.capitalize() for part in token.split())
-
-
-def build_spawnflags_block(flags: tuple[str, ...], indent: str) -> str:
-    lines = [f"{indent}spawnflags(Flags) =", f"{indent}["]
-    for index, flag in enumerate(flags):
-        if flag.lower() == "x":
-            continue
-        bit_value = 1 << index
-        lines.append(f'{indent}    {bit_value} : "{display_flag_name(flag)}" : 0')
-    lines.append(f"{indent}]")
-    return "\n".join(lines)
 
 
 def build_spawnflag_specs_block(flags: tuple[SpawnflagSpec, ...], indent: str) -> str:
@@ -1178,9 +1172,6 @@ def main() -> int:
     map_entities = collect_map_entities(args.maps_root)
     custom_blocks = collect_custom_blocks(args.legacy_source, args.runtime_root, map_entities)
 
-    nrc_base_text = read_text(args.nrc_base_fgd)
-    vibe_base_text = read_text(args.vibe_base_fgd)
-    tb_base_text = read_text(args.tb_base_fgd)
     nrc_base_names = parse_fgd_names_recursive(args.nrc_base_fgd)
     vibe_base_names = parse_fgd_names_recursive(args.vibe_base_fgd)
     tb_base_names = parse_fgd_names_recursive(args.tb_base_fgd)
@@ -1207,16 +1198,36 @@ def main() -> int:
     verify_coverage(vibe_base_names, vibe_overlay_names, runtime_entities, "VibeRadiant runtime")
     verify_coverage(tb_base_names, tb_overlay_names, runtime_entities, "TrenchBroom runtime")
 
-    args.nrc_output.parent.mkdir(parents=True, exist_ok=True)
-    args.vibe_output.parent.mkdir(parents=True, exist_ok=True)
-    args.tb_output.parent.mkdir(parents=True, exist_ok=True)
-    args.nrc_output.write_text(nrc_output_text, encoding="utf-8")
-    args.vibe_output.write_text(vibe_output_text, encoding="utf-8")
-    args.tb_output.write_text(tb_output_text, encoding="utf-8")
+    outputs = (
+        (args.nrc_output, nrc_output_text),
+        (args.vibe_output, vibe_output_text),
+        (args.tb_output, tb_output_text),
+    )
 
-    print(f"Wrote {args.nrc_output}")
-    print(f"Wrote {args.vibe_output}")
-    print(f"Wrote {args.tb_output}")
+    if args.check:
+        stale: list[Path] = []
+        for output_path, expected_text in outputs:
+            if not output_path.is_file():
+                stale.append(output_path)
+                continue
+            actual_text = read_text(output_path).replace("\r\n", "\n")
+            if actual_text != expected_text:
+                stale.append(output_path)
+        if stale:
+            print("Committed FGD outputs are out of sync with tools/generate_reblivion_entity_defs.py:", file=sys.stderr)
+            for path in stale:
+                print(f"  {path}", file=sys.stderr)
+            return 1
+        print(
+            f"OK: all {len(outputs)} FGD outputs match "
+            f"(map classnames: {len(map_entities)}, runtime entities: {len(runtime_entities)})"
+        )
+        return 0
+
+    for output_path, expected_text in outputs:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(expected_text, encoding="utf-8", newline="\n")
+        print(f"Wrote {output_path}")
     print(f"Custom entities emitted for NRC: {len(nrc_overlay_names)}")
     print(f"Custom entities emitted for VibeRadiant: {len(vibe_overlay_names)}")
     print(f"Custom entities emitted for TrenchBroom: {len(tb_overlay_names)}")
