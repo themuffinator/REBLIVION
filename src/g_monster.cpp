@@ -250,6 +250,15 @@ void monster_fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, 
 {
 	(void) flashtype;
 	fire_deatom(self, start, dir, damage, speed);
+
+	// Use the silent blue flash and explicit Deatomizer fire sound instead of
+	// monster_muzzleflash (which would emit unrelated stock weapon audio).
+	gi.WriteByte(svc_muzzleflash);
+	gi.WriteEntity(self);
+	gi.WriteByte(MZ_NUKE4);
+	gi.multicast(start, MULTICAST_PVS, false);
+
+	gi.sound(self, CHAN_WEAPON, gi.soundindex("deatom/dfire.wav"), 1.0f, ATTN_NORM, 0.0f);
 }
 
 // [Paril-KEX]

@@ -288,13 +288,13 @@ static void cyborg_footstep(edict_t *self)
 	switch (irandom(0, 3))
 	{
 	case 0:
-		gi.sound(self, CHAN_VOICE, sound_step1, 1.0f, ATTN_NORM, 0.0f);
+		gi.sound(self, CHAN_BODY, sound_step1, 1.0f, ATTN_NORM, 0.0f);
 		return;
 	case 1:
-		gi.sound(self, CHAN_VOICE, sound_step2, 1.0f, ATTN_NORM, 0.0f);
+		gi.sound(self, CHAN_BODY, sound_step2, 1.0f, ATTN_NORM, 0.0f);
 		return;
 	default:
-		gi.sound(self, CHAN_VOICE, sound_step3, 1.0f, ATTN_NORM, 0.0f);
+		gi.sound(self, CHAN_BODY, sound_step3, 1.0f, ATTN_NORM, 0.0f);
 		return;
 	}
 }
@@ -492,20 +492,20 @@ static bool cyborg_check_range(edict_t *self)
 	if (!enemy)
 		return false;
 
-	if (self->absmin[2] > enemy->absmin[2] + (enemy->size[2] * 0.75f))
+	if (level.time < self->monsterinfo.attack_finished)
 		return false;
 
-	if (self->absmax[2] < enemy->absmin[2] + (enemy->size[2] * 0.25f))
+	if (range_to(self, enemy) > RANGE_MID)
 		return false;
 
 	vec3_t delta = self->s.origin - enemy->s.origin;
 	delta[2] = 0.0f;
 
 	float dist = delta.length();
-	if (dist < CYBORG_RANGE_MIN)
+	if (!(self->monsterinfo.aiflags & AI_STAND_GROUND) && dist < CYBORG_RANGE_MIN)
 		return false;
 
-	if (dist > CYBORG_RANGE_MIN && frandom() < CYBORG_RANGE_SKIP_CHANCE)
+	if (frandom() < CYBORG_RANGE_SKIP_CHANCE)
 		return false;
 
 	return true;
@@ -515,6 +515,40 @@ MONSTERINFO_CHECKATTACK(cyborg_checkattack) (edict_t *self) -> bool
 {
 	if (!self->enemy || !self->enemy->inuse || self->enemy->health <= 0)
 		return false;
+
+	if (self->enemy->flags & FL_NOVISIBLE)
+		return false;
+
+	if (self->enemy->client &&
+		self->enemy->client->invisible_time > level.time &&
+		self->enemy->client->invisibility_fade_time <= level.time)
+	{
+		return false;
+	}
+
+	vec3_t spot1 = self->s.origin;
+	spot1[2] += self->viewheight;
+
+	trace_t tr;
+	if (!self->enemy->client || self->enemy->solid)
+	{
+		vec3_t spot2 = self->enemy->s.origin;
+		spot2[2] += self->enemy->viewheight;
+
+		tr = gi.traceline(spot1, spot2, self,
+			MASK_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_SLIME | CONTENTS_LAVA);
+	}
+	else
+	{
+		tr.ent = world;
+		tr.fraction = 0.0f;
+	}
+
+	bool player_is_clear = !(self->monsterinfo.aiflags & AI_GOOD_GUY) && (tr.ent->svflags & SVF_PLAYER);
+	if (!(self->hackflags & HACKFLAG_ATTACK_PLAYER) && tr.ent != self->enemy && !player_is_clear)
+		return false;
+
+	self->ideal_yaw = vectoyaw(self->enemy->s.origin - self->s.origin);
 
 	if (range_to(self, self->enemy) <= RANGE_MELEE)
 	{
@@ -607,19 +641,25 @@ void SP_monster_cyborg(edict_t *self)
 		return;
 	}
 
-	sound_attack1.assign("cyborg/mutatck1.wav");
-	sound_attack2.assign("cyborg/mutatck2.wav");
-	sound_attack3.assign("cyborg/mutatck3.wav");
-	sound_death.assign("cyborg/mutdeth1.wav");
-	sound_idle.assign("cyborg/mutidle1.wav");
-	sound_pain1.assign("cyborg/mutpain1.wav");
-	sound_pain2.assign("cyborg/mutpain2.wav");
-	sound_sight.assign("cyborg/mutsght1.wav");
-	sound_search.assign("cyborg/mutsrch1.wav");
-	sound_step1.assign("cyborg/step1.wav");
-	sound_step2.assign("cyborg/step2.wav");
-	sound_step3.assign("cyborg/step3.wav");
-	sound_thud.assign("cyborg/thud1.wav");
+	// Retail referenced cyborg/* clips that were never shipped; map to the
+	// stock mutant/* equivalents they were cloned from and precache deatomizer assets.
+	sound_attack1.assign("mutant/mutatck1.wav");
+	sound_attack2.assign("mutant/mutatck2.wav");
+	sound_attack3.assign("mutant/mutatck3.wav");
+	sound_death.assign("mutant/mutdeth1.wav");
+	sound_idle.assign("mutant/mutidle1.wav");
+	sound_pain1.assign("mutant/mutpain1.wav");
+	sound_pain2.assign("mutant/mutpain2.wav");
+	sound_sight.assign("mutant/mutsght1.wav");
+	sound_search.assign("mutant/mutsrch1.wav");
+	sound_step1.assign("mutant/step1.wav");
+	sound_step2.assign("mutant/step2.wav");
+	sound_step3.assign("mutant/step3.wav");
+	sound_thud.assign("mutant/thud1.wav");
+	gi.modelindex("models/objects/deatom/tris.md2");
+	gi.soundindex("deatom/dfire.wav");
+	gi.soundindex("deatom/dfly.wav");
+	gi.soundindex("deatom/dimpact.wav");
 
 	self->s.modelindex = gi.modelindex("models/monsters/cyborg/tris.md2");
 	PrecacheGibs(cyborg_gibs);

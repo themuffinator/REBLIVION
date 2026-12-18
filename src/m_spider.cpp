@@ -349,38 +349,30 @@ PAIN(spider_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 {
 	(void) other;
 	(void) kick;
-	(void) mod;
+
+	if (level.time < self->pain_debounce_time)
+		return;
 
 	self->pain_debounce_time = level.time + 3_sec;
 
 	int32_t sound_id = (frandom() >= 0.5f) ? (int32_t) sound_pain2 : (int32_t) sound_pain1;
+	gi.sound(self, CHAN_VOICE, sound_id, 1.0f, ATTN_NORM, 0.0f);
 
-	if (skill->value == 3 && frandom() < 0.1f)
-	{
-		gi.sound(self, CHAN_VOICE, sound_id, 1.0f, ATTN_NORM, 0.0f);
-		M_SetAnimation(self, &spider_move_pain1);
+	if (!M_ShouldReactToPain(self, mod))
 		return;
-	}
 
-	if (damage < 10 && frandom() < 0.2f)
+	if (damage < 10)
 	{
-		gi.sound(self, CHAN_VOICE, sound_id, 1.0f, ATTN_NORM, 0.0f);
-		M_SetAnimation(self, &spider_move_pain1);
-		return;
-	}
-
-	if (damage < 50 && frandom() < 0.5f)
-	{
-		gi.sound(self, CHAN_VOICE, sound_id, 1.0f, ATTN_NORM, 0.0f);
-		if (frandom() < 0.5f)
-		{
+		if (frandom() < 0.2f)
 			M_SetAnimation(self, &spider_move_pain1);
-			return;
-		}
+		return;
 	}
-	else
+
+	if (damage < 50)
 	{
-		gi.sound(self, CHAN_VOICE, sound_id, 1.0f, ATTN_NORM, 0.0f);
+		if (frandom() < 0.5f)
+			M_SetAnimation(self, frandom() < 0.5f ? &spider_move_pain1 : &spider_move_pain2);
+		return;
 	}
 
 	M_SetAnimation(self, &spider_move_pain2);
@@ -427,20 +419,40 @@ MONSTERINFO_CHECKATTACK(spider_checkattack) (edict_t *self) -> bool
 	if (!self->enemy || !self->enemy->inuse)
 		return false;
 
+	if (self->enemy->flags & FL_NOVISIBLE)
+		return false;
+
 	if (self->enemy->health > 0)
 	{
+		if (self->enemy->client &&
+			self->enemy->client->invisible_time > level.time &&
+			self->enemy->client->invisibility_fade_time <= level.time)
+		{
+			return false;
+		}
+
 		vec3_t spot1 = self->s.origin;
 		spot1[2] += self->viewheight;
 
-		vec3_t spot2 = self->enemy->s.origin;
-		spot2[2] += self->enemy->viewheight;
+		trace_t tr;
+		if (!self->enemy->client || self->enemy->solid)
+		{
+			vec3_t spot2 = self->enemy->s.origin;
+			spot2[2] += self->enemy->viewheight;
 
-		trace_t tr = gi.traceline(spot1, spot2, self, MASK_SOLID | CONTENTS_MONSTER | CONTENTS_SLIME | CONTENTS_LAVA | CONTENTS_WINDOW);
-		if (tr.ent != self->enemy)
+			tr = gi.traceline(spot1, spot2, self,
+				MASK_SOLID | CONTENTS_MONSTER | CONTENTS_PLAYER | CONTENTS_SLIME | CONTENTS_LAVA);
+		}
+		else
+		{
+			tr.ent = world;
+			tr.fraction = 0.0f;
+		}
+
+		bool player_is_clear = !(self->monsterinfo.aiflags & AI_GOOD_GUY) && (tr.ent->svflags & SVF_PLAYER);
+		if (!(self->hackflags & HACKFLAG_ATTACK_PLAYER) && tr.ent != self->enemy && !player_is_clear)
 			return false;
 	}
-
-	(void) infront(self, self->enemy);
 
 	float enemy_range = range_to(self, self->enemy);
 	vec3_t temp = self->enemy->s.origin - self->s.origin;
@@ -468,9 +480,6 @@ MONSTERINFO_CHECKATTACK(spider_checkattack) (edict_t *self) -> bool
 		self->monsterinfo.attack_finished = level.time + random_time(2_sec);
 		return true;
 	}
-
-	if (self->flags & FL_FLY)
-		self->monsterinfo.attack_state = (frandom() < 0.3f) ? AS_SLIDING : AS_STRAIGHT;
 
 	return false;
 }

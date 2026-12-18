@@ -2032,6 +2032,10 @@ void SP_monster_soldier_deatom(edict_t *self)
 	sound_pain_ss.assign("soldier/solpain3.wav");
 	sound_death_ss.assign("soldier/soldeth3.wav");
 	gi.soundindex("soldier/solatck3.wav");
+	gi.modelindex("models/objects/deatom/tris.md2");
+	gi.soundindex("deatom/dfire.wav");
+	gi.soundindex("deatom/dfly.wav");
+	gi.soundindex("deatom/dimpact.wav");
 
 	self->s.skinnum |= 6;
 	self->count = 4;

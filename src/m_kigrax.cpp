@@ -70,6 +70,7 @@ static void kigrax_explode(edict_t *self);
 static void kigrax_strike1(edict_t *self);
 static void kigrax_strike2(edict_t *self);
 static void kigrax_fire_plasma(edict_t *self);
+void kigrax_stand(edict_t *self);
 void kigrax_idle(edict_t *self);
 void kigrax_run(edict_t *self);
 void kigrax_melee(edict_t *self);
@@ -129,7 +130,7 @@ mframe_t kigrax_frames_scan[] = {
 	{ ai_stand },
 	{ ai_stand }
 };
-MMOVE_T(kigrax_move_scan) = { KIGRAX_FRAME_SCAN_FIRST, KIGRAX_FRAME_SCAN_LAST, kigrax_frames_scan, nullptr };
+MMOVE_T(kigrax_move_scan) = { KIGRAX_FRAME_SCAN_FIRST, KIGRAX_FRAME_SCAN_LAST, kigrax_frames_scan, kigrax_stand };
 
 mframe_t kigrax_frames_walk1[] = {
 	{ ai_walk, 4 },
@@ -202,7 +203,7 @@ mframe_t kigrax_frames_sight[] = {
 	{ ai_run, 10 },
 	{ ai_run, 10 }
 };
-MMOVE_T(kigrax_move_sight) = { KIGRAX_FRAME_SIGHT_FIRST, KIGRAX_FRAME_SIGHT_LAST, kigrax_frames_sight, nullptr };
+MMOVE_T(kigrax_move_sight) = { KIGRAX_FRAME_SIGHT_FIRST, KIGRAX_FRAME_SIGHT_LAST, kigrax_frames_sight, kigrax_run };
 
 mframe_t kigrax_frames_run[] = {
 	{ ai_run, 15 },
@@ -314,7 +315,10 @@ MMOVE_T(kigrax_move_attack) = { KIGRAX_FRAME_ATTACK_FIRST, KIGRAX_FRAME_ATTACK_L
 MONSTERINFO_STAND(kigrax_stand) (edict_t *self) -> void
 {
 	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+	{
+		M_SetAnimation(self, &kigrax_move_stand);
 		return;
+	}
 
 	M_SetAnimation(self, frandom() <= KIGRAX_STAND_SELECT_CHANCE ? &kigrax_move_scan : &kigrax_move_stand);
 }
@@ -356,7 +360,9 @@ MONSTERINFO_SIGHT(kigrax_sight) (edict_t *self, edict_t *other) -> void
 	(void) other;
 
 	gi.sound(self, CHAN_VOICE, sound_sight, 1, ATTN_NORM, 0);
-	M_SetAnimation(self, &kigrax_move_sight);
+
+	if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
+		M_SetAnimation(self, &kigrax_move_sight);
 }
 
 MONSTERINFO_ATTACK(kigrax_attack) (edict_t *self) -> void
@@ -436,6 +442,7 @@ static void kigrax_dead(edict_t *self)
 	self->maxs = { 16, 16, 0 };
 	self->movetype = MOVETYPE_TOSS;
 	self->svflags |= SVF_DEADMONSTER;
+	self->monsterinfo.engine_sound = 0;
 	gi.linkentity(self);
 }
 
@@ -455,6 +462,7 @@ DIE(kigrax_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (M_CheckGib(self, mod))
 	{
 		gi.sound(self, CHAN_VOICE, gi.soundindex("misc/udeath.wav"), 1, ATTN_NORM, 0);
+		self->monsterinfo.engine_sound = 0;
 		ThrowGibs(self, damage, kigrax_debris);
 		ThrowGibs(self, damage, kigrax_gibs);
 		self->deadflag = true;
@@ -485,8 +493,11 @@ void SP_monster_kigrax(edict_t *self)
 	sound_search1.assign("hover/hovsrch1.wav");
 	sound_search2.assign("hover/hovsrch2.wav");
 	sound_attack.assign("chick/chkatck3.wav");
-	sound_idle.assign("kigrax/hovidle1.wav");
-	gi.soundindex("kigrax/hovatck1.wav");
+	// Retail referenced kigrax/hov*.wav clips that were never shipped; map to stock hover clips.
+	sound_idle.assign("hover/hovidle1.wav");
+	gi.soundindex("hover/hovatck1.wav");
+	gi.modelindex("models/objects/plasma/tris.md2");
+	gi.soundindex("plasma2/hit.wav");
 
 	self->movetype = MOVETYPE_STEP;
 	self->solid = SOLID_BBOX;
@@ -517,7 +528,7 @@ void SP_monster_kigrax(edict_t *self)
 	self->monsterinfo.sight = kigrax_sight;
 	self->monsterinfo.search = kigrax_search;
 	self->monsterinfo.scale = MODEL_SCALE;
-	self->s.sound = sound_idle;
+	self->monsterinfo.engine_sound = sound_idle;
 
 	gi.linkentity(self);
 

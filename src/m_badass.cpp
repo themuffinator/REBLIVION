@@ -65,6 +65,7 @@ namespace
 	};
 
 	cached_soundindex sound_pain;
+	cached_soundindex sound_death;
 	cached_soundindex sound_thud;
 	cached_soundindex sound_step;
 	cached_soundindex sound_sight;
@@ -103,9 +104,9 @@ mframe_t badass_frames_activate[] = {
 MMOVE_T(badass_move_activate) = { BADASS_FRAME_ACTIVATE_FIRST, BADASS_FRAME_ACTIVATE_LAST, badass_frames_activate, badass_run };
 
 mframe_t badass_frames_deactivate[] = {
-	{ ai_move }, { ai_move }, { ai_move }, { ai_move }, { ai_move },
-	{ ai_move }, { ai_move }, { ai_move }, { ai_move }, { ai_move },
-	{ ai_move }, { ai_move }, { ai_move }, { ai_move }, { ai_move }
+	{ ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }, { ai_stand },
+	{ ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }, { ai_stand },
+	{ ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }
 };
 MMOVE_T(badass_move_deactivate) = { BADASS_FRAME_DEACTIVATE_FIRST, BADASS_FRAME_DEACTIVATE_LAST, badass_frames_deactivate, badass_idle };
 
@@ -172,18 +173,34 @@ MONSTERINFO_SIGHT(badass_sight) (edict_t *self, edict_t *other) -> void
 {
 	(void) other;
 
-	if (self->monsterinfo.active_move == &badass_move_idle_closed)
+	if (self->monsterinfo.active_move == &badass_move_idle_closed ||
+		self->monsterinfo.active_move == &badass_move_deactivate)
+	{
 		M_SetAnimation(self, &badass_move_activate);
-	else
+	}
+	else if (self->monsterinfo.active_move != &badass_move_activate)
+	{
 		badass_run(self);
+	}
 
 	gi.sound(self, CHAN_VOICE, sound_sight, 1.0f, ATTN_NORM, 0.0f);
 }
 
 MONSTERINFO_STAND(badass_stand) (edict_t *self) -> void
 {
-	if (self->monsterinfo.active_move != &badass_move_idle_closed)
-		M_SetAnimation(self, &badass_move_stand);
+	if (self->monsterinfo.active_move == &badass_move_idle_closed ||
+		self->monsterinfo.active_move == &badass_move_deactivate)
+	{
+		if (self->enemy && self->enemy->inuse)
+			M_SetAnimation(self, &badass_move_activate);
+		return;
+	}
+
+	if (self->monsterinfo.active_move == &badass_move_activate &&
+		self->s.frame != BADASS_FRAME_ACTIVATE_LAST)
+		return;
+
+	M_SetAnimation(self, &badass_move_stand);
 }
 
 MONSTERINFO_IDLE(badass_idle) (edict_t *self) -> void
@@ -204,6 +221,23 @@ MONSTERINFO_WALK(badass_walk) (edict_t *self) -> void
 
 MONSTERINFO_RUN(badass_run) (edict_t *self) -> void
 {
+	if (self->monsterinfo.active_move == &badass_move_idle_closed ||
+		self->monsterinfo.active_move == &badass_move_deactivate)
+	{
+		M_SetAnimation(self, &badass_move_activate);
+		return;
+	}
+
+	if (self->monsterinfo.active_move == &badass_move_activate &&
+		self->s.frame != BADASS_FRAME_ACTIVATE_LAST)
+		return;
+
+	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+	{
+		M_SetAnimation(self, &badass_move_stand);
+		return;
+	}
+
 	M_SetAnimation(self, &badass_move_run);
 }
 
@@ -377,7 +411,6 @@ PAIN(badass_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 {
 	(void) other;
 	(void) kick;
-	(void) mod;
 
 	if (damage <= 20 || level.time < self->pain_debounce_time)
 		return;
@@ -387,6 +420,12 @@ PAIN(badass_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 
 	self->pain_debounce_time = level.time + BADASS_PAIN_COOLDOWN;
 	gi.sound(self, CHAN_VOICE, sound_pain, 1.0f, ATTN_NORM, 0.0f);
+
+	if (self->monsterinfo.active_move == &badass_move_activate ||
+		self->monsterinfo.active_move == &badass_move_idle_closed ||
+		!M_ShouldReactToPain(self, mod))
+		return;
+
 	M_SetAnimation(self, &badass_move_pain);
 }
 
@@ -401,6 +440,7 @@ DIE(badass_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (self->deadflag)
 		return;
 
+	gi.sound(self, CHAN_VOICE, sound_death, 1.0f, ATTN_NORM, 0.0f);
 	self->deadflag = true;
 	self->takedamage = true;
 	M_SetAnimation(self, &badass_move_death);
@@ -446,7 +486,7 @@ void SP_monster_badass(edict_t *self)
 	sound_pain.assign("tank/tnkpain2.wav");
 	sound_thud.assign("tank/tnkdeth2.wav");
 	gi.soundindex("tank/tnkidle1.wav");
-	gi.soundindex("tank/death.wav");
+	sound_death.assign("tank/death.wav");
 	sound_step.assign("tank/step.wav");
 	gi.soundindex("tank/tnkatck4.wav");
 	gi.soundindex("tank/tnkatck5.wav");
