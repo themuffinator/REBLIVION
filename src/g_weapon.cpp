@@ -865,9 +865,11 @@ void fire_obliterator_projectile(edict_t *self, const vec3_t &start, const vec3_
 	rocket->move_origin = dir;
 	rocket->s.angles = vectoangles(dir);
 	AngleVectors(rocket->s.angles, nullptr, &right, &up);
-	rocket->movedir = dir;
 	rocket->pos1 = right * 0.1f;
 	rocket->pos2 = up * 0.1f;
+	rocket->movedir = dir + (rocket->pos1 * (crandom() * 0.5f)) + (rocket->pos2 * (crandom() * 0.5f));
+	rocket->movedir.normalize();
+	rocket->s.angles = vectoangles(rocket->movedir);
 	rocket->speed = (float) speed;
 	rocket->velocity = rocket->movedir * rocket->speed;
 	rocket->movetype = MOVETYPE_FLYMISSILE;
@@ -1667,7 +1669,7 @@ void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage_
 	dod->dmg_radius = 64.0f;
 	dod->classname = "dod";
 
-	gi.sound(self, CHAN_VOICE, gi.soundindex("dod/DoD.wav"), 1, ATTN_NORM, 0);
+	gi.sound(self, CHAN_WEAPON, gi.soundindex("dod/DoD.wav"), 1, ATTN_NORM, 0);
 	gi.linkentity(dod);
 
 	if (self->client)

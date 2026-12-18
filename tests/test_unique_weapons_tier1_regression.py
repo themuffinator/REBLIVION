@@ -94,12 +94,15 @@ class UniqueWeaponsTier1RegressionTest(unittest.TestCase):
 		self.assertNotIn("ent->client->grenade_time = level.time + 1_sec;", mine_fire)
 
 		mine_think = extract_function_block(pweapon_src, "Weapon_ProximityMines")
-		death_branch = mine_think.split("if (ent->health <= 0)", 1)[1].split("return;", 1)[0]
+		self.assertIn("Throw_Generic(", mine_think)
+
+		throw_generic = extract_function_block(pweapon_src, "Throw_Generic")
+		death_branch = throw_generic.split("if (ent->health <= 0)", 1)[1].split("return;", 1)[0]
 		self.assertIn("G_CheckInfiniteAmmo(", death_branch)
 		self.assertIn("pers.inventory[ent->client->pers.weapon->ammo] > 0", death_branch)
 		self.assertIn("ent->client->grenade_time = 0_ms;", death_branch)
-		self.assertIn("!ent->client->grenade_time && !ent->client->grenade_finished_time && !ent->client->grenade_blew_up", mine_think)
-		self.assertNotIn("ent->pain_debounce_time", mine_think)
+		self.assertIn("!ent->client->grenade_time && !ent->client->grenade_finished_time && !ent->client->grenade_blew_up", throw_generic)
+		self.assertNotIn("ent->pain_debounce_time", throw_generic)
 
 	def test_cmd_use_removes_dead_obliterator_and_preserves_weapon_chains(self) -> None:
 		cmds_src = (SRC / "g_cmds.cpp").read_text(encoding="utf-8")

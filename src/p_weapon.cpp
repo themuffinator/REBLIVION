@@ -1064,7 +1064,10 @@ void Throw_Generic(edict_t *ent, int FRAME_FIRE_LAST, int FRAME_IDLE_LAST, int F
 	// when we die, just toss what we had in our hands.
 	if (ent->health <= 0)
 	{
-		fire(ent, true);
+		if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
+			ent->client->pers.inventory[ent->client->pers.weapon->ammo] > 0)
+			fire(ent, true);
+		ent->client->grenade_time = 0_ms;
 		return;
 	}
 
@@ -1104,7 +1107,8 @@ void Throw_Generic(edict_t *ent, int FRAME_FIRE_LAST, int FRAME_IDLE_LAST, int F
 		{
 			ent->client->latched_buttons &= ~BUTTON_ATTACK;
 
-			if (ent->client->pers.inventory[ent->client->pers.weapon->ammo])
+			if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
+				ent->client->pers.inventory[ent->client->pers.weapon->ammo])
 			{
 				ent->client->ps.gunframe = 1;
 				ent->client->weaponstate = WEAPON_FIRING;
@@ -1161,7 +1165,7 @@ void Throw_Generic(edict_t *ent, int FRAME_FIRE_LAST, int FRAME_IDLE_LAST, int F
 
 			if (ent->client->ps.gunframe == FRAME_THROW_HOLD)
 			{
-				if (!ent->client->grenade_time && !ent->client->grenade_finished_time)
+				if (!ent->client->grenade_time && !ent->client->grenade_finished_time && !ent->client->grenade_blew_up)
 					ent->client->grenade_time = level.time + GRENADE_TIMER + 200_ms;
 
 				if (primed_sound && !ent->client->grenade_blew_up)
@@ -1236,6 +1240,7 @@ void Throw_Generic(edict_t *ent, int FRAME_FIRE_LAST, int FRAME_IDLE_LAST, int F
 
 			if (ent->client->ps.gunframe == FRAME_IDLE_FIRST)
 			{
+				ent->client->grenade_time = 0_ms;
 				ent->client->grenade_finished_time = 0_ms;
 				ent->client->weaponstate = WEAPON_READY;
 				ent->client->weapon_fire_buffered = false;
@@ -1247,7 +1252,8 @@ void Throw_Generic(edict_t *ent, int FRAME_FIRE_LAST, int FRAME_IDLE_LAST, int F
 				// Paril: if we ran out of the throwable, switch
 				// so we don't appear to be holding one that we
 				// can't throw
-				if (!ent->client->pers.inventory[ent->client->pers.weapon->ammo])
+				if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) &&
+					!ent->client->pers.inventory[ent->client->pers.weapon->ammo])
 				{
 					NoAmmoWeaponChange(ent, false);
 					ChangeWeapon(ent);
@@ -1268,10 +1274,13 @@ void Weapon_Grenade(edict_t *ent)
 		ent->client->ps.gunframe = 2;
 }
 
-static void Weapon_ProximityMines_Fire(edict_t *ent)
+static void Weapon_ProximityMines_Fire(edict_t *ent, bool held)
 {
+	(void) held;
+
 	vec3_t start, dir;
-	P_ProjectSource(ent, ent->client->v_angle, { 8, 8, -8 }, start, dir);
+	// limit upwards angle so you don't throw behind you
+	P_ProjectSource(ent, { max(-62.5f, ent->client->v_angle[0]), ent->client->v_angle[1], ent->client->v_angle[2] }, { 8, 8, -8 }, start, dir);
 
 	gtime_t timer = ent->client->grenade_time - level.time;
 	int speed = ent->health <= 0 ? GRENADE_MINSPEED :
@@ -1286,170 +1295,8 @@ static void Weapon_ProximityMines_Fire(edict_t *ent)
 void Weapon_ProximityMines(edict_t *ent)
 {
 	constexpr int pause_frames[] = { 29, 34, 39, 48, 0 };
-	constexpr int FRAME_FIRE_LAST = 15;
-	constexpr int FRAME_IDLE_FIRST = 16;
-	constexpr int FRAME_IDLE_LAST = 48;
 
-	if (ent->health <= 0)
-	{
-		if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
-			ent->client->pers.inventory[ent->client->pers.weapon->ammo] > 0)
-			Weapon_ProximityMines_Fire(ent);
-		ent->client->grenade_time = 0_ms;
-		return;
-	}
-
-	if (ent->client->newweapon && ent->client->weaponstate == WEAPON_READY)
-	{
-		ChangeWeapon(ent);
-		return;
-	}
-
-	if (ent->client->weaponstate == WEAPON_ACTIVATING)
-	{
-		if (ent->client->weapon_think_time <= level.time)
-		{
-			ent->client->weaponstate = WEAPON_READY;
-			ent->client->ps.gunframe = FRAME_IDLE_FIRST;
-			ent->client->weapon_think_time = level.time + Weapon_AnimationTime(ent);
-			Weapon_SetFinished(ent);
-		}
-		return;
-	}
-
-	if (ent->client->weaponstate == WEAPON_READY)
-	{
-		bool request_firing = ent->client->weapon_fire_buffered || ((ent->client->latched_buttons | ent->client->buttons) & BUTTON_ATTACK);
-
-		if (request_firing && ent->client->weapon_fire_finished <= level.time)
-		{
-			ent->client->latched_buttons &= ~BUTTON_ATTACK;
-
-			if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
-				ent->client->pers.inventory[ent->client->pers.weapon->ammo])
-			{
-				ent->client->ps.gunframe = 1;
-				ent->client->weaponstate = WEAPON_FIRING;
-				ent->client->grenade_time = 0_ms;
-				ent->client->weapon_think_time = level.time + Weapon_AnimationTime(ent);
-			}
-			else
-			{
-				NoAmmoWeaponChange(ent, true);
-			}
-			return;
-		}
-		else if (ent->client->weapon_think_time <= level.time)
-		{
-			ent->client->weapon_think_time = level.time + Weapon_AnimationTime(ent);
-
-			for (int n = 0; pause_frames[n]; n++)
-			{
-				if (ent->client->ps.gunframe == pause_frames[n] && irandom(16))
-					return;
-			}
-
-			if (++ent->client->ps.gunframe > FRAME_IDLE_LAST)
-				ent->client->ps.gunframe = FRAME_IDLE_FIRST;
-		}
-		return;
-	}
-
-	if (ent->client->weaponstate != WEAPON_FIRING)
-		return;
-
-	ent->client->last_firing_time = level.time + COOP_DAMAGE_FIRING_TIME;
-
-	if (ent->client->weapon_think_time > level.time)
-		return;
-
-	if (ent->client->ps.gunframe == 5)
-		gi.sound(ent, CHAN_WEAPON, gi.soundindex("weapons/hgrena1b.wav"), 1, ATTN_NORM, 0);
-
-	if (ent->client->ps.gunframe == 11)
-	{
-		if (!ent->client->grenade_time && !ent->client->grenade_finished_time && !ent->client->grenade_blew_up)
-		{
-			ent->client->grenade_time = level.time + GRENADE_TIMER + 200_ms;
-			ent->client->weapon_sound = gi.soundindex("weapons/hgrenc1b.wav");
-		}
-
-		if (!ent->client->grenade_blew_up && level.time >= ent->client->grenade_time)
-		{
-			Weapon_PowerupSound(ent);
-			ent->client->weapon_sound = 0;
-			Weapon_ProximityMines_Fire(ent);
-			ent->client->grenade_blew_up = true;
-			ent->client->grenade_finished_time = level.time + 1_sec;
-		}
-
-		if (ent->client->buttons & BUTTON_ATTACK)
-		{
-			ent->client->weapon_think_time = level.time + 1_ms;
-			return;
-		}
-
-		if (ent->client->grenade_blew_up)
-		{
-			if (level.time >= ent->client->grenade_finished_time)
-			{
-				ent->client->ps.gunframe = FRAME_FIRE_LAST;
-				ent->client->grenade_blew_up = false;
-				ent->client->weapon_think_time = level.time + Weapon_AnimationTime(ent);
-			}
-			else
-			{
-				return;
-			}
-		}
-	}
-
-	if (ent->client->ps.gunframe == 12)
-	{
-		Weapon_PowerupSound(ent);
-		ent->client->weapon_sound = 0;
-		Weapon_ProximityMines_Fire(ent);
-		ent->client->grenade_finished_time = 0_ms;
-
-		if (Weapon_CanAnimate(ent))
-		{
-			if (ent->client->ps.pmove.pm_flags & PMF_DUCKED)
-			{
-				ent->client->anim_priority = ANIM_ATTACK;
-				ent->s.frame = FRAME_crattak1 - 1;
-				ent->client->anim_end = FRAME_crattak3;
-			}
-			else
-			{
-				ent->client->anim_priority = ANIM_ATTACK | ANIM_REVERSED;
-				ent->s.frame = FRAME_wave08;
-				ent->client->anim_end = FRAME_wave01;
-			}
-			ent->client->anim_time = 0_ms;
-		}
-	}
-
-	ent->client->weapon_think_time = level.time + Weapon_AnimationTime(ent);
-
-	if (ent->client->ps.gunframe == FRAME_FIRE_LAST && level.time < ent->client->grenade_finished_time)
-		return;
-
-	ent->client->ps.gunframe++;
-
-	if (ent->client->ps.gunframe == FRAME_IDLE_FIRST)
-	{
-		ent->client->grenade_time = 0_ms;
-		ent->client->grenade_finished_time = 0_ms;
-		ent->client->weaponstate = WEAPON_READY;
-		ent->client->weapon_fire_buffered = false;
-		Weapon_SetFinished(ent);
-
-		if (!ent->client->pers.inventory[ent->client->pers.weapon->ammo])
-		{
-			NoAmmoWeaponChange(ent, false);
-			ChangeWeapon(ent);
-		}
-	}
+	Throw_Generic(ent, 15, 48, 5, "weapons/hgrena1b.wav", 11, 12, pause_frames, true, "weapons/hgrenc1b.wav", Weapon_ProximityMines_Fire, false);
 }
 
 void Weapon_Prox(edict_t *ent)
@@ -2164,7 +2011,7 @@ static void weapon_deatomizer_fire(edict_t *ent)
 	gi.WriteByte(DEATOMIZER_MUZZLEFLASH | is_silenced);
 	gi.multicast(ent->s.origin, MULTICAST_PVS, false);
 
-	gi.sound(ent, CHAN_VOICE, gi.soundindex("deatom/dfire.wav"), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
+	gi.sound(ent, CHAN_WEAPON, gi.soundindex("deatom/dfire.wav"), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
 	PlayerNoise(ent, start, PNOISE_WEAPON);
 	G_RemoveAmmo(ent, DEATOMIZER_AMMO_COST);
 }
@@ -2211,10 +2058,12 @@ static void Weapon_Plasma_Fire(edict_t *ent, int damage, int ammo_usage, int pla
 
 	gi.WriteByte(svc_muzzleflash);
 	gi.WriteEntity(ent);
-	gi.WriteByte(MZ_BLASTER2 | is_silenced);
+	// Rerelease attaches stock blaster audio to MZ_BLASTER2.
+	// Use the silent green flash so only the custom plasma fire sound plays.
+	gi.WriteByte(MZ_NUKE2 | is_silenced);
 	gi.multicast(ent->s.origin, MULTICAST_PVS, false);
 
-	gi.sound(ent, CHAN_VOICE, gi.soundindex(sound), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
+	gi.sound(ent, CHAN_WEAPON, gi.soundindex(sound), is_silenced ? 0.5f : 1.0f, ATTN_NORM, 0);
 	PlayerNoise(ent, start, PNOISE_WEAPON);
 	G_RemoveAmmo(ent, ammo_usage);
 }
@@ -2247,6 +2096,10 @@ void Weapon_PlasmaRifle(edict_t *ent)
 
 static void weapon_obliterator_fire(edict_t *ent)
 {
+	if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) &&
+		ent->client->pers.inventory[ent->client->pers.weapon->ammo] < 1)
+		return;
+
 	int damage = 50 + irandom(5);
 	int splash = 60;
 
@@ -2256,8 +2109,6 @@ static void weapon_obliterator_fire(edict_t *ent)
 		splash *= damage_multiplier;
 	}
 
-	vec3_t forward, right, up;
-	AngleVectors(ent->client->v_angle, forward, right, up);
 	P_AddWeaponKick(ent, ent->client->v_forward * -2, { -1.f, 0.f, 0.f });
 
 	vec3_t offset;
@@ -2291,7 +2142,11 @@ void Weapon_Obliterator(edict_t *ent)
 	constexpr int pause_frames[] = { 28, 31, 34, 38, 0 };
 	constexpr int fire_frames[] = { 15, 16, 17, 18, 0 };
 
+	int prev_frame = ent->client->ps.gunframe;
 	Weapon_Generic(ent, 14, 27, 40, 48, pause_frames, fire_frames, weapon_obliterator_fire);
+
+	if (ent->client->weaponstate == WEAPON_FIRING && prev_frame != 25 && ent->client->ps.gunframe == 25)
+		gi.sound(ent, CHAN_AUTO, gi.soundindex("weapons/rocklr1b.wav"), 1.0f, ATTN_NORM, 0.0f);
 }
 
 static void weapon_detonation_pack_fire(edict_t *ent)

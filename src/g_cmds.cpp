@@ -1017,6 +1017,61 @@ void Cmd_InvUse_f(edict_t *ent)
 	ValidateSelectedItem(ent);
 }
 
+static void Cmd_WeapCycle(edict_t *ent, int direction)
+{
+	gclient_t *cl = ent->client;
+
+	if (ent->health <= 0 || ent->deadflag)
+		return;
+	if (!cl->pers.weapon)
+		return;
+
+	// don't allow weapon chains for weapprev / weapnext
+	cl->no_weapon_chains = true;
+
+	std::array<item_id_t, IT_TOTAL> ordered {};
+	size_t count = 0;
+
+	for (item_id_t i = static_cast<item_id_t>(IT_NULL + 1); i < IT_TOTAL; i = static_cast<item_id_t>(i + 1))
+	{
+		const gitem_t *it = &itemlist[i];
+		if (!it->use || !(it->flags & IF_WEAPON))
+			continue;
+		ordered[count++] = i;
+	}
+
+	std::sort(ordered.begin(), ordered.begin() + count, [](item_id_t a, item_id_t b) {
+		if (itemlist[a].sort_id != itemlist[b].sort_id)
+			return itemlist[a].sort_id < itemlist[b].sort_id;
+		return a < b;
+	});
+
+	size_t current_pos = count;
+	for (size_t i = 0; i < count; i++)
+	{
+		if (ordered[i] == cl->pers.weapon->id)
+		{
+			current_pos = i;
+			break;
+		}
+	}
+
+	if (current_pos == count)
+		return;
+
+	for (size_t step = 1; step <= count; step++)
+	{
+		size_t pos = (direction > 0) ? ((current_pos + step) % count) : ((current_pos + count - step) % count);
+		item_id_t index = ordered[pos];
+		if (!cl->pers.inventory[index])
+			continue;
+		gitem_t *it = &itemlist[index];
+		it->use(ent, it);
+		if (cl->newweapon == it)
+			return;
+	}
+}
+
 /*
 =================
 Cmd_WeapPrev_f
@@ -1024,41 +1079,7 @@ Cmd_WeapPrev_f
 */
 void Cmd_WeapPrev_f(edict_t *ent)
 {
-	gclient_t *cl;
-	item_id_t  i, index;
-	gitem_t	*it;
-	item_id_t  selected_weapon;
-
-	cl = ent->client;
-
-	if (ent->health <= 0 || ent->deadflag)
-		return;
-	if (!cl->pers.weapon)
-		return;
-
-	// don't allow weapon chains for weapprev
-	cl->no_weapon_chains = true;
-
-	selected_weapon = cl->pers.weapon->id;
-
-	// scan  for the next valid one
-	for (i = static_cast<item_id_t>(IT_NULL + 1); i <= IT_TOTAL; i = static_cast<item_id_t>(i + 1))
-	{
-		// PMM - prevent scrolling through ALL weapons
-		index = static_cast<item_id_t>((selected_weapon + IT_TOTAL - i) % IT_TOTAL);
-		if (!cl->pers.inventory[index])
-			continue;
-		it = &itemlist[index];
-		if (!it->use)
-			continue;
-		if (!(it->flags & IF_WEAPON))
-			continue;
-		it->use(ent, it);
-		// ROGUE
-		if (cl->newweapon == it)
-			return; // successful
-					// ROGUE
-	}
+	Cmd_WeapCycle(ent, -1);
 }
 
 /*
@@ -1068,43 +1089,7 @@ Cmd_WeapNext_f
 */
 void Cmd_WeapNext_f(edict_t *ent)
 {
-	gclient_t *cl;
-	item_id_t  i, index;
-	gitem_t	*it;
-	item_id_t  selected_weapon;
-
-	cl = ent->client;
-
-	if (ent->health <= 0 || ent->deadflag)
-		return;
-	if (!cl->pers.weapon)
-		return;
-
-	// don't allow weapon chains for weapnext
-	cl->no_weapon_chains = true;
-
-	selected_weapon = cl->pers.weapon->id;
-
-	// scan  for the next valid one
-	for (i = static_cast<item_id_t>(IT_NULL + 1); i <= IT_TOTAL; i = static_cast<item_id_t>(i + 1))
-	{
-		// PMM - prevent scrolling through ALL weapons
-		index = static_cast<item_id_t>((selected_weapon + i) % IT_TOTAL);
-		if (!cl->pers.inventory[index])
-			continue;
-		it = &itemlist[index];
-		if (!it->use)
-			continue;
-		if (!(it->flags & IF_WEAPON))
-			continue;
-		it->use(ent, it);
-		// PMM - prevent scrolling through ALL weapons
-
-		// ROGUE
-		if (cl->newweapon == it)
-			return;
-		// ROGUE
-	}
+	Cmd_WeapCycle(ent, 1);
 }
 
 /*

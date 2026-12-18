@@ -1896,7 +1896,8 @@ always owned, never in the world
 		/* vwep_model */ "#w_grapple.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "weapons/grapple/grfire.wav weapons/grapple/grpull.wav weapons/grapple/grhang.wav weapons/grapple/grreset.wav weapons/grapple/grhit.wav weapons/grapple/grfly.wav"
+		/* precaches */ "weapons/grapple/grfire.wav weapons/grapple/grpull.wav weapons/grapple/grhang.wav weapons/grapple/grreset.wav weapons/grapple/grhit.wav weapons/grapple/grfly.wav",
+		/* sort_id */ 5
 	},
 
 /* weapon_blaster (.3 .3 1) (-16 -16 -16) (16 16 16)
@@ -1924,7 +1925,8 @@ always owned, never in the world
 		/* vwep_model */ "#w_blaster.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "weapons/blastf1a.wav misc/lasfly.wav"
+		/* precaches */ "weapons/blastf1a.wav misc/lasfly.wav",
+		/* sort_id */ 10
 	},
 
 	/*QUAKED weapon_chainfist (.3 .3 1) (-16 -16 -16) (16 16 16) TRIGGER_SPAWN
@@ -1952,6 +1954,7 @@ always owned, never in the world
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/sawidle.wav weapons/sawhit.wav weapons/sawslice.wav",
+		/* sort_id */ 11
 	},
 
 /*QUAKED weapon_shotgun (.3 .3 1) (-16 -16 -16) (16 16 16)
@@ -1980,7 +1983,8 @@ model="models/weapons/g_shotg/tris.md2"
 		/* vwep_model */ "#w_shotgun.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "weapons/shotgf1b.wav weapons/shotgr1b.wav"
+		/* precaches */ "weapons/shotgf1b.wav weapons/shotgr1b.wav",
+		/* sort_id */ 20
 	},
 
 /*QUAKED weapon_supershotgun (.3 .3 1) (-16 -16 -16) (16 16 16)
@@ -2008,7 +2012,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/sshotf1b.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 30,
 		/* quantity_warn */ 10
 	},
 
@@ -2037,7 +2041,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/machgf1b.wav weapons/machgf2b.wav weapons/machgf3b.wav weapons/machgf4b.wav weapons/machgf5b.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 40,
 		/* quantity_warn */ 30
 	},
 
@@ -2067,7 +2071,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "plasma1/fire.wav plasma1/hit.wav models/objects/pistolplasma/tris.md2 misc/lasfly.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 12,
 		/* quantity_warn */ 30
 	},
 	// ROGUE
@@ -2097,7 +2101,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/chngnu1a.wav weapons/chngnl1a.wav weapons/machgf3b.wav weapons/chngnd1a.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 50,
 		/* quantity_warn */ 60
 	},
 
@@ -2126,7 +2130,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_GRENADES,
 		/* precaches */ "weapons/hgrent1a.wav weapons/hgrena1b.wav weapons/hgrenc1b.wav weapons/hgrenb1a.wav weapons/hgrenb2a.wav models/objects/grenade3/tris.md2",
-		/* sort_id */ 0,
+		/* sort_id */ 55,
 		/* quantity_warn */ 2
 	},
 
@@ -2156,7 +2160,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_TRAP,
 		/* precaches */ "models/objects/detpack/tris.md2 weapons/hgrent1a.wav weapons/hgrena1b.wav weapons/hgrenc1b.wav weapons/hgrenb1a.wav weapons/hgrenb2a.wav models/weapons/v_detonator/tris.md2",
-		/* sort_id */ 0,
+		/* sort_id */ 57,
 		/* quantity_warn */ 1
 	},
 // RAFAEL
@@ -2186,7 +2190,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "",
-		/* sort_id */ 0,
+		/* sort_id */ 58,
 		/* quantity_warn */ 0
 	},
 
@@ -2216,7 +2220,8 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_glauncher.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "models/objects/grenade4/tris.md2 weapons/grenlf1a.wav weapons/grenlr1b.wav weapons/grenlb1b.wav"
+		/* precaches */ "models/objects/grenade4/tris.md2 weapons/grenlf1a.wav weapons/grenlr1b.wav weapons/grenlb1b.wav",
+		/* sort_id */ 60
 	},
 
 	// ROGUE
@@ -2231,7 +2236,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* weaponthink */ Weapon_Obliterator,
 		/* pickup_sound */ "misc/w_pkup.wav",
 		/* world_model */ "models/weapons/g_hellfury/tris.md2",
-		/* world_model_flags */ EF_ROTATE,
+		/* world_model_flags */ EF_ROTATE | EF_BOB,
 		/* view_model */ "models/weapons/v_hellfury/tris.md2",
 		/* icon */ "w_hellfury",
 		/* use_name */  "HellFury",
@@ -2245,6 +2250,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "models/objects/rocket/tris.md2 weapons/rockfly.wav weapons/rocklf1a.wav weapons/rocklr1b.wav models/objects/debris2/tris.md2",
+		/* sort_id */ 71
 	},
 	// ROGUE
 
@@ -2272,7 +2278,8 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_rlauncher.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "models/objects/rocket/tris.md2 weapons/rockfly.wav weapons/rocklf1a.wav weapons/rocklr1b.wav models/objects/debris2/tris.md2"
+		/* precaches */ "models/objects/rocket/tris.md2 weapons/rockfly.wav weapons/rocklf1a.wav weapons/rocklr1b.wav models/objects/debris2/tris.md2",
+		/* sort_id */ 70
 	},
 
 /*QUAKED weapon_hyperblaster (.3 .3 1) (-16 -16 -16) (16 16 16)
@@ -2300,7 +2307,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/hyprbu1a.wav weapons/hyprbl1a.wav weapons/hyprbf1a.wav weapons/hyprbd1a.wav misc/lasfly.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 80,
 		/* quantity_warn */ 30
 	},
 
@@ -2330,7 +2337,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/rippfire.wav models/objects/boomrang/tris.md2 misc/lasfly.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 81,
 		/* quantity_warn */ 30
 	},
 // RAFAEL
@@ -2361,7 +2368,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "weapons/bfg__l1a.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 82,
 		/* quantity_warn */ 50
 	},
 //rogue
@@ -2390,7 +2397,8 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_railgun.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "weapons/rg_hum.wav"
+		/* precaches */ "weapons/rg_hum.wav",
+		/* sort_id */ 90
 	},
 
 // RAFAEL 14-APR-98
@@ -2405,7 +2413,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* weaponthink */ Weapon_PlasmaRifle,
 		/* pickup_sound */ "misc/w_pkup.wav",
 		/* world_model */ "models/weapons/g_plasma/tris.md2",
-		/* world_model_flags */ EF_ROTATE,
+		/* world_model_flags */ EF_ROTATE | EF_BOB,
 		/* view_model */ "models/weapons/v_plasma/tris.md2",
 		/* icon */ "w_plasma",
 		/* use_name */  "Plasma Rifle",
@@ -2418,7 +2426,8 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_plasma.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "plasma2/fire.wav plasma2/hit.wav models/objects/plasma/tris.md2 misc/lasfly.wav"
+		/* precaches */ "plasma2/fire.wav plasma2/hit.wav models/objects/plasma/tris.md2 misc/lasfly.wav",
+		/* sort_id */ 83
 	},
 // RAFAEL
 
@@ -2447,7 +2456,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ 0,
 		/* precaches */ "sprites/s_bfg1.sp2 sprites/s_bfg2.sp2 sprites/s_bfg3.sp2 weapons/bfg__f1y.wav weapons/bfg__l1a.wav weapons/bfg__x1b.wav weapons/bfg_hum.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 100,
 		/* quantity_warn */ 50
 	},
 
@@ -2477,8 +2486,8 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_hyperblaster.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "models/objects/deatom/tris.md2 deatom/dfire.wav deatom/dfly.wav deatom/dimpact.wav",
-		/* sort_id */ 0,
+		/* precaches */ "models/objects/deatom/tris.md2 deatom/dfire.wav deatom/dfly.wav deatom/dimpact.wav weapons/deat_hum.wav",
+		/* sort_id */ 84,
 		/* quantity_warn */ 30
 	},
 
@@ -2659,7 +2668,7 @@ model="models/items/ammo/rockets/medium/tris.md2"
 		/* weaponthink */ nullptr,
 		/* pickup_sound */ "misc/am_pkup.wav",
 		/* world_model */ "models/items/plasmapack/tris.md2",
-		/* world_model_flags */ EF_ROTATE,
+		/* world_model_flags */ EF_ROTATE | EF_BOB,
 		/* view_model */ nullptr,
 		/* icon */ "a_plasma2",
 		/* use_name */  "Rifle Plasma",
@@ -2729,7 +2738,7 @@ model="models/items/ammo/rockets/medium/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_PROX,
 		/* precaches */ "models/objects/mine/tris.md2 weapons/hgrent1a.wav weapons/hgrena1b.wav weapons/hgrenc1b.wav weapons/hgrenb1a.wav weapons/hgrenb2a.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 56,
 		/* quantity_warn */ 1
 	},
 
@@ -3992,7 +4001,7 @@ model="models/items/mega_h/tris.md2"
 		/* weaponthink */ Weapon_DOD,
 		/* pickup_sound */ "misc/am_pkup.wav",
 		/* world_model */ "models/weapons/g_dod/tris.md2",
-		/* world_model_flags */ EF_ROTATE,
+		/* world_model_flags */ EF_ROTATE | EF_BOB,
 		/* view_model */ "models/weapons/v_DoD/tris.md2",
 		/* icon */ "a_dod",
 		/* use_name */  "DOD",
@@ -4006,7 +4015,7 @@ model="models/items/mega_h/tris.md2"
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_DOD,
 		/* precaches */ "models/objects/dod/tris.md2 dod/DoD_hum.wav dod/DoD.wav",
-		/* sort_id */ 0,
+		/* sort_id */ 101,
 		/* quantity_warn */ 1
 	},
 
@@ -4017,7 +4026,7 @@ model="models/items/mega_h/tris.md2"
 		/* classname */ "weapon_rtdu",
 		/* pickup */ Pickup_RTDU,
 		/* use */ rtdu_use,
-		/* drop */ Drop_RTDU,
+		/* drop */ nullptr,
 		/* weaponthink */ nullptr,
 		/* pickup_sound */ "misc/w_pkup.wav",
 		/* world_model */ "models/objects/rtdu/rtdu.md2",

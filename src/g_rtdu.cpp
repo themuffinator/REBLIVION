@@ -9,9 +9,13 @@ constexpr int32_t RTDU_ATTACK_VSPREAD = 500;
 constexpr int32_t RTDU_EXPLOSION_DAMAGE = 100;
 constexpr float RTDU_EXPLOSION_RADIUS = 100.0f;
 constexpr float RTDU_REMOTE_VIEW_Z = 15.0f;
-constexpr float RTDU_TRIPOD_Z_OFFSET = 40.0f;
+constexpr int32_t RTDU_IDLE_FRAME = 0;
+constexpr int32_t RTDU_START_FRAME_FIRST = 1;
+constexpr int32_t RTDU_START_FRAME_LAST = 6;
 constexpr int32_t RTDU_FIRE_FRAME_FIRST = 7;
 constexpr int32_t RTDU_FIRE_FRAME_LAST = 15;
+constexpr int32_t RTDU_STOP_FRAME_FIRST = 16;
+constexpr int32_t RTDU_STOP_FRAME_LAST = 24;
 
 static const vec3_t rtdu_muzzle_offsets[] = {
 	{ 20.0f, 0.0f, 8.0f },
@@ -120,10 +124,9 @@ static edict_t *RTDU_SpawnTripod(edict_t *turret)
 	tripod->clipmask = MASK_SHOT;
 	tripod->classname = "RTDUTripod";
 	tripod->s.modelindex = gi.modelindex("models/objects/rtdu/tripod.md2");
-	tripod->mins = { -100.0f, -100.0f, -100.0f };
-	tripod->maxs = { 100.0f, 100.0f, 100.0f };
+	tripod->mins = { -12.0f, -12.0f, -14.0f };
+	tripod->maxs = { 12.0f, 12.0f, 13.0f };
 	tripod->s.origin = turret->s.origin;
-	tripod->s.origin[2] += RTDU_TRIPOD_Z_OFFSET;
 	gi.linkentity(tripod);
 
 	turret->target_ent = tripod;
@@ -200,6 +203,27 @@ THINK(RTDU_TurretThink) (edict_t *self) -> void
 	if (self->timestamp > 0_ms)
 		self->timestamp = level.time;
 
+	if (level.time >= self->damage_debounce_time)
+	{
+		if (self->s.frame >= RTDU_START_FRAME_FIRST && self->s.frame <= RTDU_START_FRAME_LAST)
+		{
+			if (++self->s.frame > RTDU_START_FRAME_LAST)
+				self->s.frame = RTDU_IDLE_FRAME;
+			self->damage_debounce_time = level.time + 100_ms;
+		}
+		else if (self->s.frame >= RTDU_FIRE_FRAME_FIRST && self->s.frame <= RTDU_FIRE_FRAME_LAST)
+		{
+			self->s.frame = RTDU_STOP_FRAME_FIRST;
+			self->damage_debounce_time = level.time + 100_ms;
+		}
+		else if (self->s.frame >= RTDU_STOP_FRAME_FIRST && self->s.frame <= RTDU_STOP_FRAME_LAST)
+		{
+			if (++self->s.frame > RTDU_STOP_FRAME_LAST)
+				self->s.frame = RTDU_IDLE_FRAME;
+			self->damage_debounce_time = level.time + 100_ms;
+		}
+	}
+
 	if (self->target_ent)
 	{
 		self->target_ent->s.origin = self->s.origin;
@@ -245,6 +269,7 @@ static void RTDU_TurretAttack(edict_t *self)
 	++self->s.frame;
 	if (self->s.frame > RTDU_FIRE_FRAME_LAST)
 		self->s.frame = RTDU_FIRE_FRAME_FIRST;
+	self->damage_debounce_time = level.time + 150_ms;
 
 	gi.WriteByte(svc_muzzleflash);
 	gi.WriteEntity(self);
@@ -263,7 +288,7 @@ static void RTDU_InitTurret(edict_t *self)
 	self->movetype = MOVETYPE_TOSS;
 	self->classname = "RTDU";
 	self->s.modelindex = gi.modelindex("models/objects/rtdu/rtdu.md2");
-	self->s.frame = 0;
+	self->s.frame = RTDU_START_FRAME_FIRST;
 	self->item = FindItem("RTDU");
 	self->health = RTDU_HEALTH;
 	if (self->owner && self->owner->client && self->item)
@@ -272,6 +297,7 @@ static void RTDU_InitTurret(edict_t *self)
 		self->count = RTDU_AMMO;
 	self->timestamp = 0_ms;
 	self->pain_debounce_time = 0_ms;
+	self->damage_debounce_time = level.time + 100_ms;
 	self->takedamage = true;
 	self->think = RTDU_TurretThink;
 	self->die = RTDU_RemoveTurret;

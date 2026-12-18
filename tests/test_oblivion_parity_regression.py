@@ -56,7 +56,7 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertIn("self->enemy", detpack)
 
 		dod = extract_function_block(weapon_src, "fire_dod")
-		self.assertIn("CHAN_VOICE", dod)
+		self.assertIn("CHAN_WEAPON", dod)
 
 		mine = extract_function_block(weapon_src, "fire_proximity_mine")
 		self.assertIn("MASK_PLAYERSOLID", mine)
@@ -256,7 +256,7 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertIn("gi.multicast(self->s.origin, MULTICAST_PVS, false);", extract_function_block(rtdu_src, "RTDU_TurretAttack"))
 
 		pweapon_src = (SRC / "p_weapon.cpp").read_text(encoding="utf-8")
-		self.assertIn("ent->client->grenade_finished_time = 0_ms;", extract_function_block(pweapon_src, "Weapon_ProximityMines"))
+		self.assertIn("Throw_Generic(", extract_function_block(pweapon_src, "Weapon_ProximityMines"))
 		deatom_fire = extract_function_block(pweapon_src, "weapon_deatomizer_fire")
 		self.assertIn("DEATOMIZER_AMMO_COST = 10", deatom_fire)
 		self.assertIn("weapons/noammo.wav", deatom_fire)
