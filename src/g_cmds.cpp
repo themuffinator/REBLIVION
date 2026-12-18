@@ -241,7 +241,7 @@ void Cmd_Give_f(edict_t *ent)
 			else if ((it->flags & IF_HEALTH) && !it->use)
 				continue;
 			// ROGUE
-			ent->client->pers.inventory[i] = (it->flags & IF_KEY) ? 8 : 1;
+			ent->client->pers.inventory[i] = (it->id == IT_ITEM_RTDU) ? RTDU_PICKUP_COUNT : ((it->flags & IF_KEY) ? 8 : 1);
 		}
 
 		G_CheckPowerArmor(ent);
@@ -683,6 +683,10 @@ static void Cmd_Use_TogglePair(edict_t *ent, const char **requested_name, const 
 	if (!ent || !ent->client || !requested_name || !*requested_name || !alternate_name || !*alternate_name)
 		return;
 
+	gitem_t *alternate = FindItem(alternate_name);
+	if (!alternate || !ent->client->pers.inventory[alternate->id])
+		return;
+
 	if (ent->client->pers.weapon &&
 		ent->client->pers.weapon->use_name &&
 		!Q_strcasecmp(*requested_name, ent->client->pers.weapon->use_name))
@@ -718,22 +722,10 @@ void Cmd_Use_f(edict_t *ent)
 		const char *requested = s;
 		if (Q_strcasecmp(cmd, "use_only") != 0)
 		{
-			if (!Q_strcasecmp(s, "Grenades"))
-				Cmd_Use_TogglePair(ent, &s, "Mines");
-			else if (!Q_strcasecmp(s, "Mines"))
-				Cmd_Use_TogglePair(ent, &s, "Grenades");
-			else if (!Q_strcasecmp(s, "Deatomizer"))
-				Cmd_Use_TogglePair(ent, &s, "HyperBlaster");
-			else if (!Q_strcasecmp(s, "HyperBlaster"))
-				Cmd_Use_TogglePair(ent, &s, "Deatomizer");
-			else if (!Q_strcasecmp(s, "Obliterator"))
-				Cmd_Use_TogglePair(ent, &s, "BFG10K");
-			else if (!Q_strcasecmp(s, "BFG10K"))
-				Cmd_Use_TogglePair(ent, &s, "Obliterator");
-			else if (!Q_strcasecmp(s, "Detonation Pack"))
+			if (!Q_strcasecmp(s, "Detonation Pack"))
 				Cmd_Use_TogglePair(ent, &s, "Remote Detonator");
-			else if (!Q_strcasecmp(s, "Rocket Launcher"))
-				Cmd_Use_TogglePair(ent, &s, "HellFury");
+			else if (!Q_strcasecmp(s, "Remote Detonator"))
+				Cmd_Use_TogglePair(ent, &s, "Detonation Pack");
 		}
 		toggled_pair = (s != requested);
 

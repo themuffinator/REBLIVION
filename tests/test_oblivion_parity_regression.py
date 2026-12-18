@@ -86,7 +86,7 @@ class OblivionParityRegressionTest(unittest.TestCase):
 		self.assertNotIn("AMMO_FLECHETTES", bandolier)
 		self.assertNotIn("AMMO_MAGSLUG", pack)
 		self.assertNotIn("AMMO_FLECHETTES", pack)
-		self.assertIn('/* precaches */ "dod/DoD_hum.wav dod/DoD.wav"', items_src)
+		self.assertIn('/* precaches */ "models/objects/dod/tris.md2 dod/DoD_hum.wav dod/DoD.wav"', items_src)
 
 		cmds_src = (SRC / "g_cmds.cpp").read_text(encoding="utf-8")
 		self.assertIn('"Rifle Plasma"', extract_function_block(cmds_src, "Cmd_Give_f"))

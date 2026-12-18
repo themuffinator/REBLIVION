@@ -1273,7 +1273,7 @@ static void Weapon_ProximityMines_Fire(edict_t *ent)
 		(int) min(GRENADE_MINSPEED + (GRENADE_TIMER - timer).seconds() *
 			((GRENADE_MAXSPEED - GRENADE_MINSPEED) / GRENADE_TIMER.seconds()), GRENADE_MAXSPEED);
 
-	ent->client->grenade_time = level.time + 1_sec;
+	ent->client->grenade_time = 0_ms;
 	fire_proximity_mine(ent, start, dir, speed);
 	G_RemoveAmmo(ent, 1);
 }
@@ -1287,7 +1287,10 @@ void Weapon_ProximityMines(edict_t *ent)
 
 	if (ent->health <= 0)
 	{
-		Weapon_ProximityMines_Fire(ent);
+		if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
+			ent->client->pers.inventory[ent->client->pers.weapon->ammo] > 0)
+			Weapon_ProximityMines_Fire(ent);
+		ent->client->grenade_time = 0_ms;
 		return;
 	}
 
@@ -1317,7 +1320,8 @@ void Weapon_ProximityMines(edict_t *ent)
 		{
 			ent->client->latched_buttons &= ~BUTTON_ATTACK;
 
-			if (ent->client->pers.inventory[ent->client->pers.weapon->ammo])
+			if (G_CheckInfiniteAmmo(ent->client->pers.weapon) ||
+				ent->client->pers.inventory[ent->client->pers.weapon->ammo])
 			{
 				ent->client->ps.gunframe = 1;
 				ent->client->weaponstate = WEAPON_FIRING;
@@ -1326,12 +1330,7 @@ void Weapon_ProximityMines(edict_t *ent)
 			}
 			else
 			{
-				if (level.time >= ent->pain_debounce_time)
-				{
-					gi.sound(ent, CHAN_VOICE, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
-					ent->pain_debounce_time = level.time + 1_sec;
-				}
-				NoAmmoWeaponChange(ent, false);
+				NoAmmoWeaponChange(ent, true);
 			}
 			return;
 		}
@@ -1364,7 +1363,7 @@ void Weapon_ProximityMines(edict_t *ent)
 
 	if (ent->client->ps.gunframe == 11)
 	{
-		if (!ent->client->grenade_time)
+		if (!ent->client->grenade_time && !ent->client->grenade_finished_time && !ent->client->grenade_blew_up)
 		{
 			ent->client->grenade_time = level.time + GRENADE_TIMER + 200_ms;
 			ent->client->weapon_sound = gi.soundindex("weapons/hgrenc1b.wav");
@@ -1434,6 +1433,7 @@ void Weapon_ProximityMines(edict_t *ent)
 
 	if (ent->client->ps.gunframe == FRAME_IDLE_FIRST)
 	{
+		ent->client->grenade_time = 0_ms;
 		ent->client->grenade_finished_time = 0_ms;
 		ent->client->weaponstate = WEAPON_READY;
 		ent->client->weapon_fire_buffered = false;
@@ -2137,8 +2137,12 @@ static void weapon_deatomizer_fire(edict_t *ent)
 	if (!G_CheckInfiniteAmmo(ent->client->pers.weapon) &&
 		ent->client->pers.inventory[ent->client->pers.weapon->ammo] < DEATOMIZER_AMMO_COST)
 	{
-		gi.sound(ent, CHAN_AUTO, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
-		NoAmmoWeaponChange(ent, true);
+		if (level.time >= ent->client->empty_click_sound)
+		{
+			gi.sound(ent, CHAN_WEAPON, gi.soundindex("weapons/noammo.wav"), 1, ATTN_NORM, 0);
+			ent->client->empty_click_sound = level.time + 1_sec;
+		}
+		NoAmmoWeaponChange(ent, false);
 		return;
 	}
 

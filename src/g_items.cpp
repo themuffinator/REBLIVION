@@ -687,6 +687,10 @@ bool Pickup_RiflePlasma(edict_t *ent, edict_t *other)
 	other->client->pers.max_ammo[AMMO_MAGSLUG] = (int16_t) min(new_max, 32767);
 	other->client->pers.plasma_rifle_regen_divisor++;
 	Add_Ammo(other, ent->item, ent->item->quantity);
+
+	if (!(ent->spawnflags & (SPAWNFLAG_ITEM_DROPPED | SPAWNFLAG_ITEM_DROPPED_PLAYER)) && deathmatch->integer)
+		SetRespawn(ent, 30_sec);
+
 	return true;
 }
 
@@ -2062,7 +2066,7 @@ model="models/weapons/g_shotg/tris.md2"
 		/* vwep_model */ "#w_blaster.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "plasma1/fire.wav plasma1/hit.wav models/objects/pistolplasma/tris.md2",
+		/* precaches */ "plasma1/fire.wav plasma1/hit.wav models/objects/pistolplasma/tris.md2 misc/lasfly.wav",
 		/* sort_id */ 0,
 		/* quantity_warn */ 30
 	},
@@ -2414,7 +2418,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* vwep_model */ "#w_plasma.md2",
 		/* armor_info */ nullptr,
 		/* tag */ 0,
-		/* precaches */ "plasma2/fire.wav plasma2/hit.wav"
+		/* precaches */ "plasma2/fire.wav plasma2/hit.wav models/objects/plasma/tris.md2 misc/lasfly.wav"
 	},
 // RAFAEL
 
@@ -2466,7 +2470,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* use_name */  "Deatomizer",
 		/* pickup_name */  "Deatomizer",
 		/* pickup_name_definite */ "the Deatomizer",
-		/* quantity */ 1,
+		/* quantity */ 10,
 		/* ammo */ IT_AMMO_CELLS,
 		/* chain */ IT_WEAPON_HYPERBLASTER,
 		/* flags */ IF_WEAPON | IF_STAY_COOP,
@@ -3996,12 +4000,12 @@ model="models/items/mega_h/tris.md2"
 		/* pickup_name_definite */ "the DOD",
 		/* quantity */ 1,
 		/* ammo */ IT_AMMO_DOD,
-		/* chain */ IT_NULL,
+		/* chain */ IT_WEAPON_BFG,
 		/* flags */ IF_AMMO | IF_WEAPON,
 		/* vwep_model */ "#w_bfg.md2",
 		/* armor_info */ nullptr,
 		/* tag */ AMMO_DOD,
-		/* precaches */ "dod/DoD_hum.wav dod/DoD.wav",
+		/* precaches */ "models/objects/dod/tris.md2 dod/DoD_hum.wav dod/DoD.wav",
 		/* sort_id */ 0,
 		/* quantity_warn */ 1
 	},

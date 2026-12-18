@@ -2032,7 +2032,9 @@ void P_AssignClientSkinnum(edict_t *ent)
 	player_skinnum_t packed;
 
 	packed.client_num = ent->client - game.clients;
-	if (ent->client->pers.weapon)
+	if (ent->client->pers.weapon &&
+		level.vwep_offset > 0 &&
+		ent->client->pers.weapon->vwep_index >= level.vwep_offset)
 		packed.vwep_index = ent->client->pers.weapon->vwep_index - level.vwep_offset + 1;
 	else
 		packed.vwep_index = 0;

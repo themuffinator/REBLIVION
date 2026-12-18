@@ -61,8 +61,14 @@ class WeaponSlotRuntimeRegressionTest(unittest.TestCase):
 		self.assertNotIn('Cmd_Use_TogglePair(ent, &s, "Plasma Rifle");', use_block)
 		self.assertNotIn('!Q_strcasecmp(s, "Plasma Rifle")', use_block)
 		self.assertNotIn('Cmd_Use_TogglePair(ent, &s, "Machinegun");', use_block)
-		self.assertIn('!Q_strcasecmp(s, "Deatomizer")', use_block)
-		self.assertIn('Cmd_Use_TogglePair(ent, &s, "HyperBlaster");', use_block)
+		self.assertNotIn('!Q_strcasecmp(s, "Deatomizer")', use_block)
+		self.assertNotIn('Cmd_Use_TogglePair(ent, &s, "HyperBlaster");', use_block)
+		self.assertNotIn('"Obliterator"', use_block)
+
+		deatom_start = self.g_items_source.index("/* id */ IT_WEAPON_DISRUPTOR,")
+		deatom_end = self.g_items_source.index("// ROGUE WEAPONS", deatom_start)
+		deatom_block = self.g_items_source[deatom_start:deatom_end]
+		self.assertIn("/* chain */ IT_WEAPON_HYPERBLASTER,", deatom_block)
 
 
 if __name__ == "__main__":

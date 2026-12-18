@@ -418,7 +418,7 @@ TOUCH(plasma_bolt_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool
 
 	const bool rifle_mode = !!(self->spawnflags & SPAWNFLAG_PLASMA_RIFLE);
 
-	gi.sound(self, CHAN_VOICE, gi.soundindex(rifle_mode ? "plasma2/hit.wav" : "plasma1/hit.wav"), 1.0f, ATTN_NORM, 0.0f);
+	gi.positioned_sound(self->s.origin, world, CHAN_AUTO, gi.soundindex(rifle_mode ? "plasma2/hit.wav" : "plasma1/hit.wav"), 1.0f, ATTN_NORM, 0.0f);
 
 	if (other->takedamage)
 	{
@@ -1422,7 +1422,7 @@ static void detpack_enforce_limit(edict_t *charge)
 		detpack_detonate(oldest);
 }
 
-void detpack_detonate(edict_t *self)
+THINK(detpack_detonate) (edict_t *self) -> void
 {
 	vec3_t origin;
 

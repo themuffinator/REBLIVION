@@ -147,7 +147,7 @@ TOUCH(deatom_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool othe
 	if (self->owner && self->owner->client)
 		PlayerNoise(self->owner, self->s.origin, PNOISE_IMPACT);
 
-	gi.sound(self, CHAN_VOICE, gi.soundindex("deatom/dimpact.wav"), 1, ATTN_NORM, 0);
+	gi.positioned_sound(self->s.origin, world, CHAN_AUTO, gi.soundindex("deatom/dimpact.wav"), 1, ATTN_NORM, 0);
 
 	if (other->takedamage)
 	{

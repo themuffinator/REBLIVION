@@ -2409,6 +2409,7 @@ void fire_disintegrator(edict_t *self, const vec3_t &start, const vec3_t &dir, i
 void fire_obliterator_projectile(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage, int speed, float damage_radius, int splash_damage);
 void detpack_detonate(edict_t *self);
 edict_t *fire_detpack(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, float damage_radius, float speed, float timer);
+constexpr int32_t RTDU_PICKUP_COUNT = 200;
 vec3_t P_CurrentKickAngles(edict_t *ent);
 vec3_t P_CurrentKickOrigin(edict_t *ent);
 void P_AddWeaponKick(edict_t *ent, const vec3_t &origin, const vec3_t &angles);

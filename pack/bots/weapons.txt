@@ -342,12 +342,12 @@
   max_range				768
   min_height			0
   max_height			0
-  speed					1000
+  speed					2000
   priority				5
   ammo_name				"ammo_pistolplasma"
   min_ammo				1
-  max_ammo				200
-  flags					projectile | suitable
+  max_ammo				50
+  flags					initial | starting | projectile | suitable
   aim_point				center
   trigger_type			continuous
   trigger_hold			0
@@ -356,21 +356,21 @@
 
 { // Detonation Pack
   name					"ammo_detpack"
-  damage				300
+  damage				400
   ideal_fov				30  
   min_range				96
   max_range				512
   min_height			0
   max_height			256
-  speed					600
+  speed					400
   priority				1
   ammo_name				"ammo_detpack"
   min_ammo				1
-  max_ammo				50
-  flags					projectile | parabolic | explosive
+  max_ammo				10
+  flags					projectile | parabolic | explosive | sticky
   aim_point				center
-  trigger_type			hold_and_release
-  trigger_hold			3
+  trigger_type			continuous
+  trigger_hold			0
   trigger_cooldown		1
 }
 
@@ -386,17 +386,17 @@
   priority				0
   ammo_name				"none"
   min_ammo				0
-  max_ammo				50
+  max_ammo				1
   flags					projectile
   aim_point				center
-  trigger_type			hold_and_release
-  trigger_hold			3
-  trigger_cooldown		1
+  trigger_type			continuous
+  trigger_hold			0
+  trigger_cooldown		0
 }
 
 { // Laser Mines
   name					"ammo_mines"
-  damage				200
+  damage				150
   ideal_fov				30
   min_range				96
   max_range				512
@@ -406,7 +406,7 @@
   priority				1
   ammo_name				"ammo_mines"
   min_ammo				1
-  max_ammo				50
+  max_ammo				25
   flags					projectile | parabolic | explosive
   aim_point				center
   trigger_type			hold_and_release
@@ -422,13 +422,13 @@
   max_range				1048
   min_height			0
   max_height			512
-  speed					650
+  speed					900
   priority				8
   ammo_name				"ammo_rockets"
   min_ammo				4
-  max_ammo				100
+  max_ammo				50
   flags					projectile | explosive | suitable
-  aim_point				head
+  aim_point				feet
   trigger_type			continuous
   trigger_hold			0
   trigger_cooldown		0
@@ -456,16 +456,16 @@
 
 { // Plasma Rifle
   name					"weapon_plasma_rifle"
-  damage				30
+  damage				50
   ideal_fov				15  
   min_range				0
   max_range				2048
   min_height			0
   max_height			0
-  speed					1000
+  speed					2000
   priority				7
   ammo_name				"ammo_rifleplasma"
-  min_ammo				1
+  min_ammo				5
   max_ammo				100
   flags					projectile | suitable
   aim_point				center
@@ -476,16 +476,16 @@
 
 { // Deatomizer
   name					"weapon_deatomizer"
-  damage				50
+  damage				105
   ideal_fov				15  
   min_range				0
   max_range				2048
   min_height			0
   max_height			0
-  speed					600
+  speed					1000
   priority				9
   ammo_name				"ammo_cells"
-  min_ammo				1
+  min_ammo				10
   max_ammo				200
   flags					projectile | suitable
   aim_point				center
@@ -498,8 +498,8 @@
   name					"ammo_dod"
   damage				300
   ideal_fov				30
-  min_range				96
-  max_range				768
+  min_range				0
+  max_range				384
   min_height			0
   max_height			256
   speed					0

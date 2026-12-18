@@ -1,6 +1,5 @@
 #include "g_local.h"
 
-constexpr int32_t RTDU_PICKUP_COUNT = 200;
 constexpr int32_t RTDU_HEALTH = 60;
 constexpr int32_t RTDU_AMMO = 200;
 constexpr int32_t RTDU_ATTACK_DAMAGE = 10;
@@ -176,11 +175,11 @@ DIE(RTDU_RemoveTurret) (edict_t *self, edict_t *inflictor, edict_t *attacker, in
 		return;
 
 	owner = self->owner;
-	if (owner && owner->client && self->item)
-		owner->client->pers.inventory[self->item->id] = 0;
-
 	if (owner && owner->client)
 	{
+		if (self->item && owner->client->rtdu_turret == self)
+			owner->client->pers.inventory[self->item->id] = 0;
+
 		RTDU_EndRemoteView(self);
 		if (owner->client->rtdu_turret == self)
 			owner->client->rtdu_turret = nullptr;
@@ -231,7 +230,7 @@ static void RTDU_TurretAttack(edict_t *self)
 
 	--self->count;
 	if (self->item)
-		--owner->client->pers.inventory[self->item->id];
+		owner->client->pers.inventory[self->item->id] = max(0, self->count);
 
 	if (self->s.frame < RTDU_FIRE_FRAME_FIRST || self->s.frame > RTDU_FIRE_FRAME_LAST)
 		self->s.frame = RTDU_FIRE_FRAME_FIRST;
@@ -267,7 +266,10 @@ static void RTDU_InitTurret(edict_t *self)
 	self->s.frame = 0;
 	self->item = FindItem("RTDU");
 	self->health = RTDU_HEALTH;
-	self->count = RTDU_AMMO;
+	if (self->owner && self->owner->client && self->item)
+		self->count = std::clamp(self->owner->client->pers.inventory[self->item->id], 0, RTDU_AMMO);
+	else
+		self->count = RTDU_AMMO;
 	self->timestamp = 0_ms;
 	self->pain_debounce_time = 0_ms;
 	self->takedamage = true;
@@ -304,6 +306,10 @@ bool Pickup_RTDU(edict_t *ent, edict_t *other)
 		return false;
 
 	other->client->pers.inventory[index] = RTDU_PICKUP_COUNT;
+
+	if (!(ent->spawnflags & (SPAWNFLAG_ITEM_DROPPED | SPAWNFLAG_ITEM_DROPPED_PLAYER)) && deathmatch->integer)
+		SetRespawn(ent, 60_sec);
+
 	return true;
 }
 
@@ -331,6 +337,9 @@ void rtdu_use(edict_t *ent, gitem_t *item)
 			RTDU_BeginRemoteView(turret);
 		return;
 	}
+
+	if (ent->client->pers.inventory[IT_ITEM_RTDU] <= 0)
+		return;
 
 	RTDU_SpawnTurret(ent);
 }
