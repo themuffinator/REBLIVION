@@ -86,7 +86,12 @@ void spider_rocket_right(edict_t *self);
 void spider_attack(edict_t *self);
 void spider_dead(edict_t *self);
 bool spider_checkattack(edict_t *self);
+bool spider_blocked(edict_t *self, float dist);
 void spider_charge_touch(edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self);
+static void spider_jump_up(edict_t *self);
+static void spider_jump_down(edict_t *self);
+static void spider_jump_wait_land(edict_t *self);
+static void spider_jump_thud(edict_t *self);
 
 mframe_t spider_frames_stand[] = {
 	{ ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }, { ai_stand },
@@ -120,6 +125,30 @@ mframe_t spider_frames_run2[] = {
 	{ ai_run, 16.0f }, { ai_run, 16.0f }, { ai_run, 16.0f }
 };
 MMOVE_T(spider_move_run2) = { SPIDER_FRAME_RUN2_START, SPIDER_FRAME_RUN2_END, spider_frames_run2, nullptr };
+
+mframe_t spider_frames_jump_up[] = {
+	{ ai_move, -4.0f },
+	{ ai_move, 0.0f, spider_jump_up },
+	{ ai_move },
+	{ ai_move },
+	{ ai_move, 0.0f, spider_jump_wait_land },
+	{ ai_move },
+	{ ai_move, 0.0f, spider_jump_thud },
+	{ ai_move }
+};
+MMOVE_T(spider_move_jump_up) = { SPIDER_FRAME_RUN1_START + 1, SPIDER_FRAME_RUN1_START + 8, spider_frames_jump_up, spider_run };
+
+mframe_t spider_frames_jump_down[] = {
+	{ ai_move },
+	{ ai_move, 0.0f, spider_jump_down },
+	{ ai_move },
+	{ ai_move },
+	{ ai_move, 0.0f, spider_jump_wait_land },
+	{ ai_move },
+	{ ai_move, 0.0f, spider_jump_thud },
+	{ ai_move }
+};
+MMOVE_T(spider_move_jump_down) = { SPIDER_FRAME_RUN1_START + 1, SPIDER_FRAME_RUN1_START + 8, spider_frames_jump_down, spider_run };
 
 mframe_t spider_frames_attack_left[] = {
 	{ ai_charge, 0.0f }, { ai_charge, 0.0f }, { ai_charge, 0.0f, spider_rocket_left }, { ai_charge, 0.0f }, { ai_charge, 0.0f }
@@ -288,6 +317,7 @@ void spider_charge_start(edict_t *self)
 	self->style = 1;
 	self->touch = spider_charge_touch;
 	self->monsterinfo.attack_finished = level.time + 3_sec;
+	self->timestamp = max(self->timestamp, level.time + random_time(3_sec, 5_sec));
 }
 
 void spider_charge_end(edict_t *self)
@@ -330,10 +360,61 @@ MONSTERINFO_RUN(spider_run) (edict_t *self) -> void
 		return;
 	}
 
-	if (spider_can_leap(self) && frandom() < 0.25f)
-		M_SetAnimation(self, &spider_move_run1);
+	M_SetAnimation(self, &spider_move_run2);
+}
+
+static void spider_jump_up(edict_t *self)
+{
+	vec3_t forward, up;
+	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->velocity += (forward * 200.0f) + (up * 450.0f);
+}
+
+static void spider_jump_down(edict_t *self)
+{
+	vec3_t forward, up;
+	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->velocity += (forward * 100.0f) + (up * 300.0f);
+}
+
+static void spider_jump_wait_land(edict_t *self)
+{
+	if (!monster_jump_finished(self) && self->groundentity == nullptr)
+		self->monsterinfo.nextframe = self->s.frame;
 	else
-		M_SetAnimation(self, &spider_move_run2);
+		self->monsterinfo.nextframe = self->s.frame + 1;
+}
+
+static void spider_jump_thud(edict_t *self)
+{
+	if (self->groundentity)
+		gi.sound(self, CHAN_BODY, sound_step, 1.0f, ATTN_NORM, 0.0f);
+}
+
+static void spider_jump_updown(edict_t *self, blocked_jump_result_t result)
+{
+	if (!self->enemy)
+		return;
+
+	if (result == blocked_jump_result_t::JUMP_JUMP_UP)
+		M_SetAnimation(self, &spider_move_jump_up);
+	else
+		M_SetAnimation(self, &spider_move_jump_down);
+}
+
+MONSTERINFO_BLOCKED(spider_blocked) (edict_t *self, float dist) -> bool
+{
+	if (auto result = blocked_checkjump(self, dist); result != blocked_jump_result_t::NO_JUMP)
+	{
+		if (result != blocked_jump_result_t::JUMP_TURN)
+			spider_jump_updown(self, result);
+		return true;
+	}
+
+	if (blocked_checkplat(self, dist))
+		return true;
+
+	return false;
 }
 
 void spider_melee_hit(edict_t *self)
@@ -365,18 +446,29 @@ void spider_rocket_left(edict_t *self)
 	if (self->enemy && self->enemy->inuse && !M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]))
 		return;
 
-	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
-	{
-		self->pos1 = self->enemy->s.origin;
-		self->pos1[2] += self->enemy->viewheight;
-	}
-
 	vec3_t forward, right;
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[SPIDER_MZ_LEFT], forward, right);
-	vec3_t dir = self->pos1 - start;
-	dir.normalize();
+	vec3_t dir;
+
+	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+	{
+		if (frandom() < 0.2f + (skill->integer * 0.15f))
+		{
+			PredictAim(self, self->enemy, start, SPIDER_ROCKET_SPEED, true, 0.0f, &dir, &self->pos1);
+		}
+		else
+		{
+			self->pos1 = self->enemy->s.origin;
+			self->pos1[2] += self->enemy->viewheight;
+			dir = (self->pos1 - start).normalized();
+		}
+	}
+	else
+	{
+		dir = (self->pos1 - start).normalized();
+	}
 
 	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, MZ2_CHICK_ROCKET_1);
 }
@@ -386,18 +478,29 @@ void spider_rocket_right(edict_t *self)
 	if (self->enemy && self->enemy->inuse && !M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]))
 		return;
 
-	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
-	{
-		self->pos1 = self->enemy->s.origin;
-		self->pos1[2] += self->enemy->viewheight;
-	}
-
 	vec3_t forward, right;
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[SPIDER_MZ_RIGHT], forward, right);
-	vec3_t dir = self->pos1 - start;
-	dir.normalize();
+	vec3_t dir;
+
+	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+	{
+		if (frandom() < 0.2f + (skill->integer * 0.15f))
+		{
+			PredictAim(self, self->enemy, start, SPIDER_ROCKET_SPEED, true, 0.0f, &dir, &self->pos1);
+		}
+		else
+		{
+			self->pos1 = self->enemy->s.origin;
+			self->pos1[2] += self->enemy->viewheight;
+			dir = (self->pos1 - start).normalized();
+		}
+	}
+	else
+	{
+		dir = (self->pos1 - start).normalized();
+	}
 
 	monster_fire_rocket(self, start, dir, SPIDER_ROCKET_DAMAGE, SPIDER_ROCKET_SPEED, MZ2_CHICK_ROCKET_1);
 }
@@ -406,6 +509,19 @@ MONSTERINFO_ATTACK(spider_attack) (edict_t *self) -> void
 {
 	if (!self->enemy || !self->enemy->inuse)
 		return;
+
+	if (self->style == 2)
+	{
+		self->style = 0;
+		if (!(self->monsterinfo.aiflags & AI_STAND_GROUND) &&
+			level.time >= self->timestamp &&
+			spider_can_leap(self))
+		{
+			self->timestamp = level.time + random_time(3_sec, 5_sec);
+			M_SetAnimation(self, &spider_move_run1);
+			return;
+		}
+	}
 
 	if ((self->s.origin - self->enemy->s.origin).length() <= SPIDER_ATTACK_MIN_RANGE)
 		return;
@@ -477,10 +593,7 @@ void spider_dead(edict_t *self)
 {
 	self->mins = { -32.0f, -32.0f, -30.0f };
 	self->maxs = { 32.0f, 32.0f, 0.0f };
-	self->movetype = MOVETYPE_TOSS;
-	self->svflags |= SVF_DEADMONSTER;
-	self->nextthink = 0_ms;
-	gi.linkentity(self);
+	monster_dead(self);
 }
 
 DIE(spider_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod) -> void
@@ -570,16 +683,32 @@ MONSTERINFO_CHECKATTACK(spider_checkattack) (edict_t *self) -> bool
 	if (enemy_range > RANGE_MID)
 		return false;
 
-	if ((self->s.origin - self->enemy->s.origin).length() <= SPIDER_ATTACK_MIN_RANGE)
+	bool can_leap = !(self->monsterinfo.aiflags & AI_STAND_GROUND) &&
+		level.time >= self->timestamp &&
+		spider_can_leap(self);
+
+	bool can_rocket = (self->s.origin - self->enemy->s.origin).length() > SPIDER_ATTACK_MIN_RANGE &&
+		(M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]) ||
+			M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]));
+
+	if (!can_leap && !can_rocket)
 		return false;
 
-	if (!M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]) &&
-		!M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]))
+	if (can_leap && (!can_rocket || frandom() < 0.35f))
+	{
+		self->style = 2;
+		self->monsterinfo.attack_state = AS_MISSILE;
+		self->monsterinfo.attack_finished = level.time + random_time(1.5_sec, 2.5_sec);
+		return true;
+	}
+
+	if (!can_rocket)
 		return false;
 
 	float chance = (self->monsterinfo.aiflags & AI_STAND_GROUND) ? 0.4f : 0.8f;
 	if (frandom() < chance)
 	{
+		self->style = 0;
 		self->monsterinfo.attack_state = AS_MISSILE;
 		self->monsterinfo.attack_finished = level.time + random_time(2_sec);
 		return true;
@@ -648,6 +777,10 @@ void SP_monster_spider(edict_t *self)
 	self->monsterinfo.sight = spider_sight;
 	self->monsterinfo.scale = MODEL_SCALE;
 	self->monsterinfo.checkattack = spider_checkattack;
+	self->monsterinfo.blocked = spider_blocked;
+	self->monsterinfo.can_jump = true;
+	self->monsterinfo.drop_height = 256;
+	self->monsterinfo.jump_height = 68;
 
 	gi.linkentity(self);
 

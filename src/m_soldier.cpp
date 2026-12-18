@@ -510,6 +510,8 @@ static bool soldier_can_run_and_shoot(edict_t *self)
 constexpr monster_muzzleflash_id_t blaster_flash[] = { MZ2_SOLDIER_BLASTER_1, MZ2_SOLDIER_BLASTER_2, MZ2_SOLDIER_BLASTER_3, MZ2_SOLDIER_BLASTER_4, MZ2_SOLDIER_BLASTER_5, MZ2_SOLDIER_BLASTER_6, MZ2_SOLDIER_BLASTER_7, MZ2_SOLDIER_BLASTER_8, MZ2_SOLDIER_BLASTER_9 };
 constexpr monster_muzzleflash_id_t shotgun_flash[] = { MZ2_SOLDIER_SHOTGUN_1, MZ2_SOLDIER_SHOTGUN_2, MZ2_SOLDIER_SHOTGUN_3, MZ2_SOLDIER_SHOTGUN_4, MZ2_SOLDIER_SHOTGUN_5, MZ2_SOLDIER_SHOTGUN_6, MZ2_SOLDIER_SHOTGUN_7, MZ2_SOLDIER_SHOTGUN_8, MZ2_SOLDIER_SHOTGUN_9 };
 constexpr monster_muzzleflash_id_t machinegun_flash[] = { MZ2_SOLDIER_MACHINEGUN_1, MZ2_SOLDIER_MACHINEGUN_2, MZ2_SOLDIER_MACHINEGUN_3, MZ2_SOLDIER_MACHINEGUN_4, MZ2_SOLDIER_MACHINEGUN_5, MZ2_SOLDIER_MACHINEGUN_6, MZ2_SOLDIER_MACHINEGUN_7, MZ2_SOLDIER_MACHINEGUN_8, MZ2_SOLDIER_MACHINEGUN_9 };
+constexpr int SOLDIER_DEATOM_DAMAGE = 35;
+constexpr int SOLDIER_DEATOM_SPEED = 550;
 
 void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 {
@@ -575,11 +577,26 @@ void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 			}
 		}
 		//-PMM
+		if (soldier_uses_deatomizer(self) &&
+			self->monsterinfo.attack_state != AS_BLIND &&
+			frandom() < 0.2f + (skill->integer * 0.1f))
+		{
+			PredictAim(self, self->enemy, start, SOLDIER_DEATOM_SPEED, true, 0.0f, &aim, nullptr);
+		}
+
 		dir = vectoangles(aim);
 		AngleVectors(dir, forward, right, up);
 
-		r = crandom() * 1000;
-		u = crandom() * 500;
+		if (soldier_uses_deatomizer(self))
+		{
+			r = crandom() * 400;
+			u = crandom() * 200;
+		}
+		else
+		{
+			r = crandom() * 1000;
+			u = crandom() * 500;
+		}
 
 		end = start + (forward * 8192);
 		end += (right * r);
@@ -601,7 +618,7 @@ void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 	}
 	else if (soldier_uses_deatomizer(self))
 	{
-		monster_fire_deatom(self, start, aim, 50, 600, flash_index);
+		monster_fire_deatom(self, start, aim, SOLDIER_DEATOM_DAMAGE, SOLDIER_DEATOM_SPEED, flash_index);
 	}
 	else
 	{

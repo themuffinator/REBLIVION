@@ -283,6 +283,135 @@ class UniqueMonsterAIRegressionTest(unittest.TestCase):
 		deatom_spawn = extract_function_block(soldier_src, "SP_monster_soldier_deatom")
 		self.assertIn("self->monsterinfo.blindfire = true;", deatom_spawn)
 
+	def test_p2_badass_ignore_shots_blindfire_blocked_and_predict_aim(self) -> None:
+		badass_src = (SRC / "m_badass.cpp").read_text(encoding="utf-8")
+
+		spawn = extract_function_block(badass_src, "SP_monster_badass")
+		self.assertIn("AI_IGNORE_SHOTS", spawn)
+		self.assertIn("self->monsterinfo.blindfire = true;", spawn)
+		self.assertIn("self->monsterinfo.blocked = badass_blocked;", spawn)
+
+		blocked = extract_function_block(badass_src, "MONSTERINFO_BLOCKED(badass_blocked)")
+		self.assertIn("blocked_checkplat(self, dist)", blocked)
+
+		attack = extract_function_block(badass_src, "MONSTERINFO_ATTACK(badass_attack)")
+		self.assertIn("AS_BLIND", attack)
+		self.assertIn("AI_MANUAL_STEERING", attack)
+		self.assertIn("blind_fire_target", attack)
+
+		loop = extract_function_block(badass_src, "static void badass_attack_loop")
+		self.assertIn("AI_MANUAL_STEERING", loop)
+
+		rocket = extract_function_block(badass_src, "static void badass_rocket")
+		self.assertIn("M_AdjustBlindfireTarget", rocket)
+		self.assertIn("PredictAim(", rocket)
+
+	def test_p2_kigrax_alternate_fly_thrusters_settle_plasma_audio_and_impact_explosion(self) -> None:
+		kigrax_src = (SRC / "m_kigrax.cpp").read_text(encoding="utf-8")
+
+		self.assertIn(
+			"MMOVE_T(kigrax_move_settle) = { KIGRAX_FRAME_SETTLE_FIRST, KIGRAX_FRAME_SETTLE_LAST, kigrax_frames_settle, kigrax_stand };",
+			kigrax_src,
+		)
+
+		stand = extract_function_block(kigrax_src, "MONSTERINFO_STAND(kigrax_stand)")
+		self.assertIn("&kigrax_move_settle", stand)
+
+		fly_params = extract_function_block(kigrax_src, "static void kigrax_set_fly_parameters")
+		self.assertIn("fly_thrusters = true;", fly_params)
+		self.assertIn("fly_thrusters = false;", fly_params)
+
+		attack = extract_function_block(kigrax_src, "MONSTERINFO_ATTACK(kigrax_attack)")
+		self.assertIn("kigrax_set_fly_parameters(self, true);", attack)
+
+		fire = extract_function_block(kigrax_src, "static void kigrax_fire_plasma")
+		self.assertIn("PredictAim(", fire)
+		self.assertIn("sound_plasma_fire", fire)
+
+		dead = extract_function_block(kigrax_src, "static void kigrax_dead")
+		self.assertIn("AI_ALTERNATE_FLY", dead)
+		self.assertIn("FL_FLY", dead)
+		self.assertIn("self->timestamp", dead)
+
+		dying = extract_function_block(kigrax_src, "static void kigrax_dying_check")
+		self.assertIn("self->groundentity", dying)
+		self.assertIn("kigrax_explode(self);", dying)
+		self.assertIn("KIGRAX_FRAME_DEATH_LAST", dying)
+
+		spawn = extract_function_block(kigrax_src, "SP_monster_kigrax")
+		self.assertIn("AI_ALTERNATE_FLY", spawn)
+		self.assertIn('sound_plasma_fire.assign("plasma2/fire.wav");', spawn)
+		self.assertIn("self->touch = kigrax_touch;", spawn)
+
+	def test_p2_spider_tactical_leap_blocked_predict_aim_and_monster_dead(self) -> None:
+		spider_src = (SRC / "m_spider.cpp").read_text(encoding="utf-8")
+
+		run = extract_function_block(spider_src, "MONSTERINFO_RUN(spider_run)")
+		self.assertNotIn("&spider_move_run1", run)
+
+		check = extract_function_block(spider_src, "MONSTERINFO_CHECKATTACK(spider_checkattack)")
+		self.assertIn("spider_can_leap(self)", check)
+		self.assertIn("self->timestamp", check)
+		self.assertIn("self->style = 2;", check)
+
+		attack = extract_function_block(spider_src, "MONSTERINFO_ATTACK(spider_attack)")
+		self.assertIn("self->style == 2", attack)
+		self.assertIn("&spider_move_run1", attack)
+
+		blocked = extract_function_block(spider_src, "MONSTERINFO_BLOCKED(spider_blocked)")
+		self.assertIn("blocked_checkjump", blocked)
+		self.assertIn("blocked_checkplat", blocked)
+
+		rleft = extract_function_block(spider_src, "void spider_rocket_left")
+		rright = extract_function_block(spider_src, "void spider_rocket_right")
+		self.assertIn("PredictAim(", rleft)
+		self.assertIn("PredictAim(", rright)
+
+		dead = extract_function_block(spider_src, "void spider_dead")
+		self.assertIn("monster_dead(self);", dead)
+
+		spawn = extract_function_block(spider_src, "SP_monster_spider")
+		self.assertIn("self->monsterinfo.blocked = spider_blocked;", spawn)
+		self.assertIn("self->monsterinfo.can_jump = true;", spawn)
+
+	def test_p2_cyborg_dodge_blocked_corpse_predict_aim_and_monster_dead(self) -> None:
+		cyborg_src = (SRC / "m_cyborg.cpp").read_text(encoding="utf-8")
+
+		sidestep = extract_function_block(cyborg_src, "MONSTERINFO_SIDESTEP(cyborg_sidestep)")
+		self.assertIn("&cyborg_move_attack_backflip", sidestep)
+		self.assertIn("&cyborg_move_run", sidestep)
+
+		blocked = extract_function_block(cyborg_src, "MONSTERINFO_BLOCKED(cyborg_blocked)")
+		self.assertIn("blocked_checkjump", blocked)
+		self.assertIn("blocked_checkplat", blocked)
+
+		fleft = extract_function_block(cyborg_src, "static void cyborg_fire_left")
+		fright = extract_function_block(cyborg_src, "static void cyborg_fire_right")
+		self.assertIn("PredictAim(", fleft)
+		self.assertIn("PredictAim(", fright)
+
+		dead = extract_function_block(cyborg_src, "static void cyborg_dead")
+		self.assertIn("monster_dead(self);", dead)
+
+		spawn = extract_function_block(cyborg_src, "SP_monster_cyborg")
+		self.assertIn("self->monsterinfo.dodge = M_MonsterDodge;", spawn)
+		self.assertIn("self->monsterinfo.sidestep = cyborg_sidestep;", spawn)
+		self.assertIn("self->monsterinfo.blocked = cyborg_blocked;", spawn)
+		self.assertIn("self->monsterinfo.can_jump = true;", spawn)
+		self.assertIn("SPAWNFLAG_MONSTER_CORPSE", spawn)
+		corpse_branch = spawn.split("SPAWNFLAG_MONSTER_CORPSE", 1)[1].split("return;", 1)[0]
+		self.assertNotIn("takedamage", corpse_branch)
+
+	def test_p2_soldier_deatom_differentiated_damage_speed_and_predict_aim(self) -> None:
+		soldier_src = (SRC / "m_soldier.cpp").read_text(encoding="utf-8")
+		self.assertIn("SOLDIER_DEATOM_DAMAGE = 35", soldier_src)
+		self.assertIn("SOLDIER_DEATOM_SPEED = 550", soldier_src)
+
+		fire_v = extract_function_block(soldier_src, "void soldier_fire_vanilla")
+		self.assertIn("PredictAim(", fire_v)
+		self.assertIn("SOLDIER_DEATOM_DAMAGE", fire_v)
+		self.assertIn("SOLDIER_DEATOM_SPEED", fire_v)
+
 
 if __name__ == "__main__":
 	unittest.main()

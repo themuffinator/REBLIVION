@@ -96,9 +96,15 @@ static void cyborg_hit_alt(edict_t *self);
 static void cyborg_dead(edict_t *self);
 static bool cyborg_check_range(edict_t *self);
 static void cyborg_touch(edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self);
+static void cyborg_jump_up(edict_t *self);
+static void cyborg_jump_down(edict_t *self);
+static void cyborg_jump_wait_land(edict_t *self);
+static void cyborg_jump_thud(edict_t *self);
 
 void cyborg_stand(edict_t *self);
 void cyborg_run(edict_t *self);
+bool cyborg_sidestep(edict_t *self);
+bool cyborg_blocked(edict_t *self, float dist);
 
 mframe_t cyborg_frames_stand[] = {
 	{ ai_stand }
@@ -141,6 +147,26 @@ mframe_t cyborg_frames_run[] = {
 	{ ai_run, 8 }
 };
 MMOVE_T(cyborg_move_run) = { CYBORG_FRAME_RUN_FIRST, CYBORG_FRAME_RUN_LAST, cyborg_frames_run, nullptr };
+
+mframe_t cyborg_frames_jump_up[] = {
+	{ ai_move, -4 },
+	{ ai_move, 0, cyborg_jump_up },
+	{ ai_move, 0, cyborg_jump_wait_land },
+	{ ai_move },
+	{ ai_move, 0, cyborg_jump_thud },
+	{ ai_move }
+};
+MMOVE_T(cyborg_move_jump_up) = { CYBORG_FRAME_RUN_FIRST, CYBORG_FRAME_RUN_LAST, cyborg_frames_jump_up, cyborg_run };
+
+mframe_t cyborg_frames_jump_down[] = {
+	{ ai_move },
+	{ ai_move, 0, cyborg_jump_down },
+	{ ai_move, 0, cyborg_jump_wait_land },
+	{ ai_move },
+	{ ai_move, 0, cyborg_jump_thud },
+	{ ai_move }
+};
+MMOVE_T(cyborg_move_jump_down) = { CYBORG_FRAME_RUN_FIRST, CYBORG_FRAME_RUN_LAST, cyborg_frames_jump_down, cyborg_run };
 
 mframe_t cyborg_frames_attack1[] = {
 	{ ai_charge, 4 },
@@ -414,10 +440,20 @@ static void cyborg_fire_right(edict_t *self)
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[CYBORG_MZ_RIGHT], forward, right);
-	vec3_t target = self->enemy->s.origin;
-	target[2] += self->enemy->viewheight;
+	vec3_t dir;
 
-	monster_fire_deatom(self, start, target - start, CYBORG_DEATOM_DAMAGE, CYBORG_DEATOM_SPEED, CYBORG_MZ_RIGHT);
+	if (frandom() < 0.25f + (skill->integer * 0.15f))
+	{
+		PredictAim(self, self->enemy, start, CYBORG_DEATOM_SPEED, true, 0.0f, &dir, nullptr);
+	}
+	else
+	{
+		vec3_t target = self->enemy->s.origin;
+		target[2] += self->enemy->viewheight;
+		dir = target - start;
+	}
+
+	monster_fire_deatom(self, start, dir, CYBORG_DEATOM_DAMAGE, CYBORG_DEATOM_SPEED, CYBORG_MZ_RIGHT);
 }
 
 static void cyborg_fire_left(edict_t *self)
@@ -432,10 +468,20 @@ static void cyborg_fire_left(edict_t *self)
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[CYBORG_MZ_LEFT], forward, right);
-	vec3_t target = self->enemy->s.origin;
-	target[2] += self->enemy->viewheight;
+	vec3_t dir;
 
-	monster_fire_deatom(self, start, target - start, CYBORG_DEATOM_DAMAGE, CYBORG_DEATOM_SPEED, CYBORG_MZ_LEFT);
+	if (frandom() < 0.25f + (skill->integer * 0.15f))
+	{
+		PredictAim(self, self->enemy, start, CYBORG_DEATOM_SPEED, true, 0.0f, &dir, nullptr);
+	}
+	else
+	{
+		vec3_t target = self->enemy->s.origin;
+		target[2] += self->enemy->viewheight;
+		dir = target - start;
+	}
+
+	monster_fire_deatom(self, start, dir, CYBORG_DEATOM_DAMAGE, CYBORG_DEATOM_SPEED, CYBORG_MZ_LEFT);
 }
 
 static void cyborg_fire_both(edict_t *self)
@@ -459,6 +505,7 @@ static void cyborg_attack_start(edict_t *self)
 	self->style = 1;
 	self->touch = cyborg_touch;
 	self->monsterinfo.attack_finished = level.time + CYBORG_BACKFLIP_TIMEOUT;
+	self->timestamp = max(self->timestamp, level.time + random_time(4_sec, 6_sec));
 }
 
 static void cyborg_attack_end(edict_t *self)
@@ -571,10 +618,99 @@ MONSTERINFO_MELEE(cyborg_melee) (edict_t *self) -> void
 
 	if (r < 0.3f)
 		M_SetAnimation(self, &cyborg_move_melee1);
-	else if (frandom() < 0.7f || !cyborg_can_backflip(self))
+	else if (frandom() < 0.7f || level.time < self->timestamp || !cyborg_can_backflip(self))
 		M_SetAnimation(self, &cyborg_move_melee2);
 	else
 		M_SetAnimation(self, &cyborg_move_attack_backflip);
+}
+
+static void cyborg_jump_up(edict_t *self)
+{
+	vec3_t forward, up;
+	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->velocity += (forward * 200.0f) + (up * 450.0f);
+}
+
+static void cyborg_jump_down(edict_t *self)
+{
+	vec3_t forward, up;
+	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->velocity += (forward * 100.0f) + (up * 300.0f);
+}
+
+static void cyborg_jump_wait_land(edict_t *self)
+{
+	if (!monster_jump_finished(self) && self->groundentity == nullptr)
+		self->monsterinfo.nextframe = self->s.frame;
+	else
+		self->monsterinfo.nextframe = self->s.frame + 1;
+}
+
+static void cyborg_jump_thud(edict_t *self)
+{
+	if (self->groundentity)
+		gi.sound(self, CHAN_BODY, sound_thud, 1.0f, ATTN_NORM, 0.0f);
+}
+
+static void cyborg_jump_updown(edict_t *self, blocked_jump_result_t result)
+{
+	if (!self->enemy)
+		return;
+
+	if (result == blocked_jump_result_t::JUMP_JUMP_UP)
+		M_SetAnimation(self, &cyborg_move_jump_up);
+	else
+		M_SetAnimation(self, &cyborg_move_jump_down);
+}
+
+MONSTERINFO_SIDESTEP(cyborg_sidestep) (edict_t *self) -> bool
+{
+	if (self->monsterinfo.active_move == &cyborg_move_attack1 ||
+		self->monsterinfo.active_move == &cyborg_move_attack2 ||
+		self->monsterinfo.active_move == &cyborg_move_attack3 ||
+		self->monsterinfo.active_move == &cyborg_move_attack_backflip ||
+		self->monsterinfo.active_move == &cyborg_move_pain1 ||
+		self->monsterinfo.active_move == &cyborg_move_pain2 ||
+		self->monsterinfo.active_move == &cyborg_move_pain2_end ||
+		self->monsterinfo.active_move == &cyborg_move_move ||
+		self->monsterinfo.active_move == &cyborg_move_melee1 ||
+		self->monsterinfo.active_move == &cyborg_move_melee2 ||
+		self->monsterinfo.active_move == &cyborg_move_jump_up ||
+		self->monsterinfo.active_move == &cyborg_move_jump_down)
+	{
+		return false;
+	}
+
+	if (self->enemy && self->enemy->inuse && visible(self, self->enemy) &&
+		range_to(self, self->enemy) <= 260.0f &&
+		level.time >= self->timestamp &&
+		cyborg_can_backflip(self) &&
+		frandom() < 0.25f)
+	{
+		self->timestamp = level.time + random_time(4_sec, 6_sec);
+		M_SetAnimation(self, &cyborg_move_attack_backflip);
+		return false;
+	}
+
+	if (self->monsterinfo.active_move != &cyborg_move_run)
+		M_SetAnimation(self, &cyborg_move_run);
+
+	return true;
+}
+
+MONSTERINFO_BLOCKED(cyborg_blocked) (edict_t *self, float dist) -> bool
+{
+	if (auto result = blocked_checkjump(self, dist); result != blocked_jump_result_t::NO_JUMP)
+	{
+		if (result != blocked_jump_result_t::JUMP_TURN)
+			cyborg_jump_updown(self, result);
+		return true;
+	}
+
+	if (blocked_checkplat(self, dist))
+		return true;
+
+	return false;
 }
 
 static bool cyborg_check_range(edict_t *self)
@@ -724,9 +860,7 @@ static void cyborg_dead(edict_t *self)
 {
 	self->mins = { -32.0f, -32.0f, -38.0f };
 	self->maxs = { 32.0f, 32.0f, -20.0f };
-	self->movetype = MOVETYPE_TOSS;
-	self->svflags |= SVF_DEADMONSTER;
-	gi.linkentity(self);
+	monster_dead(self);
 }
 
 /*QUAKED monster_cyborg (1 .5 0) (-16 -16 -38) (16 16 27) Ambush Trigger_Spawn Sight Corpse
@@ -770,6 +904,27 @@ void SP_monster_cyborg(edict_t *self)
 	self->gib_health = -120;
 	self->mass = 300;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		float r = frandom();
+		if (r < 0.33f)
+			self->s.frame = CYBORG_FRAME_DEATH1_LAST;
+		else if (r < 0.66f)
+			self->s.frame = CYBORG_FRAME_DEATH2_LAST;
+		else
+			self->s.frame = CYBORG_FRAME_DEATH3_LAST;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -32.0f, -32.0f, -38.0f };
+		self->maxs = { 32.0f, 32.0f, -20.0f };
+		self->movetype = MOVETYPE_TOSS;
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = cyborg_pain;
 	self->die = cyborg_die;
 
@@ -777,13 +932,18 @@ void SP_monster_cyborg(edict_t *self)
 	self->monsterinfo.setskin = M_SetPainSkin;
 	self->monsterinfo.walk = cyborg_walk;
 	self->monsterinfo.run = cyborg_run;
-	self->monsterinfo.dodge = nullptr;
+	self->monsterinfo.dodge = M_MonsterDodge;
+	self->monsterinfo.sidestep = cyborg_sidestep;
+	self->monsterinfo.blocked = cyborg_blocked;
 	self->monsterinfo.attack = cyborg_attack;
 	self->monsterinfo.melee = cyborg_melee;
 	self->monsterinfo.sight = cyborg_sight;
 	self->monsterinfo.search = cyborg_search;
 	self->monsterinfo.idle = cyborg_idle;
 	self->monsterinfo.checkattack = cyborg_checkattack;
+	self->monsterinfo.can_jump = true;
+	self->monsterinfo.drop_height = 256;
+	self->monsterinfo.jump_height = 68;
 
 	gi.linkentity(self);
 

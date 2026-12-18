@@ -2639,6 +2639,7 @@ bool	 MarkTeslaArea(edict_t *self, edict_t *tesla);
 void	 InitHintPaths();
 void PredictAim(edict_t *self, edict_t *target, const vec3_t &start, float bolt_speed, bool eye_height, float offset, vec3_t *aimdir,
 				vec3_t *aimpoint);
+bool M_AdjustBlindfireTarget(edict_t *self, const vec3_t &start, const vec3_t &target, const vec3_t &right, vec3_t &out_dir);
 bool M_CalculatePitchToFire(edict_t *self, const vec3_t &target, const vec3_t &start, vec3_t &aim, float speed, float time_remaining, bool mortar, bool destroy_on_touch = false);
 bool below(edict_t *self, edict_t *other);
 void drawbbox(edict_t *self);

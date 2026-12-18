@@ -76,6 +76,7 @@ namespace
 
 static void badass_step(edict_t *self);
 static void badass_thud(edict_t *self);
+static void badass_blind_check(edict_t *self);
 static void badass_melee_bash(edict_t *self);
 static void badass_rocket_right(edict_t *self);
 static void badass_rocket_left(edict_t *self);
@@ -87,6 +88,7 @@ void badass_run(edict_t *self);
 void badass_attack(edict_t *self);
 void badass_melee(edict_t *self);
 bool badass_checkattack(edict_t *self);
+bool badass_blocked(edict_t *self, float dist);
 static void badass_attack_loop(edict_t *self);
 void badass_gib_think(edict_t *self);
 void badass_die_gibs(edict_t *self);
@@ -201,6 +203,8 @@ MONSTERINFO_SIGHT(badass_sight) (edict_t *self, edict_t *other) -> void
 
 MONSTERINFO_STAND(badass_stand) (edict_t *self) -> void
 {
+	self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+
 	if (self->monsterinfo.active_move == &badass_move_idle_closed ||
 		self->monsterinfo.active_move == &badass_move_deactivate)
 	{
@@ -234,6 +238,8 @@ MONSTERINFO_WALK(badass_walk) (edict_t *self) -> void
 
 MONSTERINFO_RUN(badass_run) (edict_t *self) -> void
 {
+	self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+
 	if (self->monsterinfo.active_move == &badass_move_idle_closed ||
 		self->monsterinfo.active_move == &badass_move_deactivate)
 	{
@@ -252,6 +258,16 @@ MONSTERINFO_RUN(badass_run) (edict_t *self) -> void
 	}
 
 	M_SetAnimation(self, &badass_move_run);
+}
+
+static void badass_blind_check(edict_t *self)
+{
+	if (self->monsterinfo.aiflags & AI_MANUAL_STEERING)
+	{
+		vec3_t aim = self->monsterinfo.blind_fire_target - self->s.origin;
+		self->ideal_yaw = vectoyaw(aim);
+		M_ChangeYaw(self);
+	}
 }
 
 static bool badass_has_clear_rocket_shot(edict_t *self)
@@ -273,6 +289,36 @@ MONSTERINFO_ATTACK(badass_attack) (edict_t *self) -> void
 {
 	if (!self->enemy || !self->enemy->inuse)
 		return;
+
+	if (self->monsterinfo.attack_state == AS_BLIND)
+	{
+		float chance;
+		if (self->monsterinfo.blind_fire_delay < 1_sec)
+			chance = 1.0f;
+		else if (self->monsterinfo.blind_fire_delay < 7.5_sec)
+			chance = 0.4f;
+		else
+			chance = 0.1f;
+
+		float r = frandom();
+		self->monsterinfo.blind_fire_delay += 5.2_sec + random_time(3_sec);
+
+		if (!self->monsterinfo.blind_fire_target || r > chance)
+			return;
+
+		if ((self->s.origin - self->monsterinfo.blind_fire_target).length() < BADASS_MIN_ROCKET_RANGE)
+			return;
+
+		if (!badass_has_clear_rocket_shot(self))
+			return;
+
+		self->monsterinfo.aiflags |= AI_MANUAL_STEERING;
+		self->count = 0;
+		M_SetAnimation(self, &badass_move_attack);
+		self->monsterinfo.attack_finished = level.time + random_time(3_sec, 5_sec);
+		self->pain_debounce_time = level.time + 5_sec;
+		return;
+	}
 
 	if ((self->s.origin - self->enemy->s.origin).length() < BADASS_MIN_ROCKET_RANGE)
 	{
@@ -303,6 +349,18 @@ MONSTERINFO_CHECKATTACK(badass_checkattack) (edict_t *self) -> bool
 	if (!M_CheckAttack_Base(self, 0.7f, 0.4f, 0.35f, 0.15f, 0.05f, 1.0f))
 		return false;
 
+	if (self->monsterinfo.attack_state == AS_BLIND)
+	{
+		if (!self->monsterinfo.blind_fire_target ||
+			(self->s.origin - self->monsterinfo.blind_fire_target).length() < BADASS_MIN_ROCKET_RANGE ||
+			!badass_has_clear_rocket_shot(self))
+		{
+			self->monsterinfo.attack_state = AS_STRAIGHT;
+			return false;
+		}
+		return true;
+	}
+
 	if (self->monsterinfo.attack_state == AS_MISSILE)
 	{
 		float dist = (self->s.origin - self->enemy->s.origin).length();
@@ -327,8 +385,23 @@ MONSTERINFO_CHECKATTACK(badass_checkattack) (edict_t *self) -> bool
 	return true;
 }
 
+MONSTERINFO_BLOCKED(badass_blocked) (edict_t *self, float dist) -> bool
+{
+	if (blocked_checkplat(self, dist))
+		return true;
+
+	return false;
+}
+
 static void badass_attack_loop(edict_t *self)
 {
+	if (self->monsterinfo.aiflags & AI_MANUAL_STEERING)
+	{
+		self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+		badass_run(self);
+		return;
+	}
+
 	self->count++;
 
 	if (self->count < BADASS_MAX_SALVO_VOLLEYS &&
@@ -362,6 +435,10 @@ static void badass_rocket(edict_t *self, monster_muzzleflash_id_t flash)
 	if (!self->enemy || !self->enemy->inuse)
 		return;
 
+	const bool blindfire = (self->monsterinfo.aiflags & AI_MANUAL_STEERING) != 0;
+	if (blindfire)
+		badass_blind_check(self);
+
 	if (!M_CheckClearShot(self, monster_flash_offset[flash]))
 		return;
 
@@ -369,13 +446,41 @@ static void badass_rocket(edict_t *self, monster_muzzleflash_id_t flash)
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
 	vec3_t start = M_ProjectFlashSource(self, monster_flash_offset[flash], forward, right);
+	vec3_t dir;
+
+	if (blindfire)
+	{
+		vec3_t target = self->monsterinfo.blind_fire_target;
+		if ((target - start).length() < 90.0f)
+			return;
+
+		if (!M_AdjustBlindfireTarget(self, start, target, right, dir))
+			return;
+
+		monster_fire_rocket(self, start, dir, BADASS_ROCKET_DAMAGE, BADASS_ROCKET_SPEED, MZ2_TANK_ROCKET_1);
+		return;
+	}
+
 	vec3_t target = self->enemy->s.origin;
 	target[2] += self->enemy->viewheight;
 
-	vec3_t dir = target - start;
-	if (dir.length() < 90.0f)
+	dir = target - start;
+	float dist = dir.length();
+	if (dist < 90.0f)
 		return;
-	dir.normalize();
+
+	if (dist > BADASS_ATTACK_RANGE && frandom() < 0.2f + (skill->integer * 0.15f))
+	{
+		PredictAim(self, self->enemy, start, BADASS_ROCKET_SPEED, false, 0.0f, &dir, &target);
+	}
+	else
+	{
+		dir.normalize();
+	}
+
+	trace_t trace = gi.traceline(start, target, self, MASK_PROJECTILE);
+	if (trace.fraction <= 0.5f && trace.ent->solid == SOLID_BSP)
+		return;
 
 	monster_fire_rocket(self, start, dir, BADASS_ROCKET_DAMAGE, BADASS_ROCKET_SPEED, MZ2_TANK_ROCKET_1);
 }
@@ -507,6 +612,7 @@ PAIN(badass_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 		!M_ShouldReactToPain(self, mod))
 		return;
 
+	self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
 	M_SetAnimation(self, &badass_move_pain);
 }
 
@@ -517,6 +623,8 @@ DIE(badass_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) damage;
 	(void) point;
 	(void) mod;
+
+	self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
 
 	if (self->deadflag)
 		return;
@@ -593,10 +701,14 @@ void SP_monster_badass(edict_t *self)
 	self->monsterinfo.melee = badass_melee;
 	self->monsterinfo.sight = badass_sight;
 	self->monsterinfo.checkattack = badass_checkattack;
+	self->monsterinfo.blocked = badass_blocked;
 	self->monsterinfo.scale = MODEL_SCALE;
 
 	gi.linkentity(self);
 
 	M_SetAnimation(self, &badass_move_idle_closed);
 	walkmonster_start(self);
+
+	self->monsterinfo.aiflags |= AI_IGNORE_SHOTS;
+	self->monsterinfo.blindfire = true;
 }
