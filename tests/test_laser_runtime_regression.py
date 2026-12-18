@@ -94,7 +94,14 @@ class LaserRuntimeRegressionTest(unittest.TestCase):
 			self.assertIn('128 : "Thin" : 0', text, str(fgd_path))
 
 	def test_proximity_mine_lasers_preserve_orthogonal_angles_on_spawn(self) -> None:
+		mine_start = extract_function_block(self.weapon_src, "THINK(proximity_mine_laser_start)")
+		self.assertIn("self->solid = SOLID_NOT;", mine_start)
+		self.assertIn("self->groundentity = nullptr;", mine_start)
+
 		mine_think = extract_function_block(self.weapon_src, "THINK(proximity_mine_laser_think)")
+		self.assertIn("self->groundentity = nullptr;", mine_think)
+		self.assertIn("self->movetype = MOVETYPE_NONE;", mine_think)
+		self.assertIn("self->s.angles[YAW] = anglemod(self->s.angles[YAW] + (self->avelocity[YAW] * 0.1f));", mine_think)
 		self.assertIn("vec3_t source_angles = self->s.angles;", mine_think)
 		self.assertIn("SPAWNFLAG_LASER_THIN", mine_think)
 		self.assertIn("source_angles = vectoangles(child->movedir);", mine_think)

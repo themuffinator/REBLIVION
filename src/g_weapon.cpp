@@ -1821,6 +1821,8 @@ DIE(proximity_mine_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, i
 
 THINK(proximity_mine_laser_start) (edict_t *self) -> void
 {
+	self->solid = SOLID_NOT;
+	self->groundentity = nullptr;
 	self->movetype = MOVETYPE_FLY;
 	self->avelocity = vec3_origin;
 	self->s.angles = vec3_origin;
@@ -1830,6 +1832,7 @@ THINK(proximity_mine_laser_start) (edict_t *self) -> void
 	self->think = proximity_mine_laser_think;
 	self->nextthink = level.time + 1_sec;
 	self->s.sound = gi.soundindex("weapons/hgrenc1b.wav");
+	gi.linkentity(self);
 }
 
 THINK(proximity_mine_laser_think) (edict_t *self) -> void
@@ -1841,6 +1844,8 @@ THINK(proximity_mine_laser_think) (edict_t *self) -> void
 		if (!self->count)
 		{
 			self->solid = SOLID_NOT;
+			self->groundentity = nullptr;
+			self->movetype = MOVETYPE_NONE;
 			self->velocity = vec3_origin;
 			self->avelocity = { 0.f, 74.f, 0.f };
 			gi.linkentity(self);
@@ -1869,6 +1874,9 @@ THINK(proximity_mine_laser_think) (edict_t *self) -> void
 		}
 		else
 		{
+			self->s.angles[YAW] = anglemod(self->s.angles[YAW] + (self->avelocity[YAW] * 0.1f));
+			gi.linkentity(self);
+
 			vec3_t source_angles = self->s.angles;
 			for (edict_t *beam = self->chain; beam; beam = beam->chain)
 			{

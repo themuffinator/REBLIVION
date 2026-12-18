@@ -91,16 +91,19 @@ REMOTE_VIEW_CMD(RTDU_RemoteViewCmd) (edict_t *ent, usercmd_t *ucmd) -> void
 		return;
 	}
 
-	// Retail used SHORT2ANGLE(cmd->angles[]). In rerelease the command angles
-	// are already float view angles, so applying delta_angles again over-rotates
-	// and effectively locks turret aim. Use the incoming command angles directly.
-	if (ucmd->angles[PITCH] > 180.0f)
-		turret->s.angles[PITCH] = (-360.0f + ucmd->angles[PITCH]) * 0.25f;
-	else
-		turret->s.angles[PITCH] = ucmd->angles[PITCH] * 0.25f;
+	ent->client->resp.cmd_angles = ucmd->angles;
 
-	turret->s.angles[YAW] = anglemod(ucmd->angles[YAW]);
+	// Combine incoming command angles with delta_angles just like Pmove so
+	// turret heading matches world view direction on non-zero spawn angles.
+	float pitch = anglemod(ucmd->angles[PITCH] + ent->client->ps.pmove.delta_angles[PITCH]);
+	if (pitch > 180.0f)
+		pitch -= 360.0f;
+	pitch = clamp(pitch, -89.0f, 89.0f);
+
+	turret->s.angles[PITCH] = pitch * 0.25f;
+	turret->s.angles[YAW] = anglemod(ucmd->angles[YAW] + ent->client->ps.pmove.delta_angles[YAW]);
 	turret->s.angles[ROLL] = 0.0f;
+	gi.linkentity(turret);
 	ucmd->angles = {};
 
 	if (ucmd->buttons & BUTTON_ATTACK)

@@ -248,13 +248,18 @@ static void RemoteView_ApplyClientState(edict_t *ent, edict_t *viewent)
 	if (!ent || !ent->client || !viewent)
 		return;
 
+	const bool is_rtdu = (ent->client->rtdu_turret && ent->client->rtdu_turret == viewent);
+
 	ent->client->ps.pmove.origin = viewent->s.origin;
 	ent->client->ps.pmove.velocity = viewent->velocity;
 	ent->client->ps.viewangles = viewent->s.angles;
 	ent->client->ps.viewoffset[0] = static_cast<float>(ent->client->remote_view_state_1);
 	ent->client->ps.viewoffset[1] = static_cast<float>(ent->client->remote_view_state_2);
 	ent->client->ps.viewoffset[2] = ent->client->remote_view_timer;
-	ent->client->ps.pmove.pm_type = PM_FREEZE;
+	// KEX disables mouse/stick turning under PM_FREEZE, so keep RTDU on PM_NORMAL
+	// while disabling client prediction so the camera tracks turret origin and angles.
+	ent->client->ps.pmove.pm_type = (is_rtdu && !ent->client->menu) ? PM_NORMAL : PM_FREEZE;
+	ent->client->ps.pmove.pm_flags |= PMF_NO_POSITIONAL_PREDICTION | PMF_NO_ANGULAR_PREDICTION;
 	ent->client->ps.pmove.viewheight = 0;
 }
 
@@ -319,6 +324,10 @@ void RemoteView_End(edict_t *ent)
 	ent->client->remote_view_state_1 = 0;
 	ent->client->remote_view_state_2 = 0;
 	ent->client->remote_view_timer = 0.f;
+	ent->client->ps.pmove.pm_flags &= ~(PMF_NO_POSITIONAL_PREDICTION | PMF_NO_ANGULAR_PREDICTION);
+	ent->client->ps.pmove.origin = ent->s.origin;
+	ent->client->ps.pmove.velocity = ent->velocity;
+	ent->client->ps.pmove.viewheight = static_cast<int8_t>(ent->viewheight);
 	ent->client->ps.gunindex = ent->client->remote_view_saved_gunindex;
 	ent->client->remote_view_saved_gunindex = 0;
 }

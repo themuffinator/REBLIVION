@@ -159,6 +159,29 @@ class UniqueWeaponsTier4RegressionTest(unittest.TestCase):
 		pickup = extract_function_block(pweapon_src, "Pickup_Weapon")
 		self.assertIn('!Q_strcasecmp(ent->classname, "weapon_hellfury") && !(ent->spawnflags & SPAWNFLAG_ITEM_DROPPED_PLAYER)', pickup)
 
+	def test_rtdu_remote_view_aiming_uses_normal_pmtype_and_delta_angles(self) -> None:
+		cam_src = (SRC / "g_camera.cpp").read_text(encoding="utf-8")
+		rtdu_src = (SRC / "g_rtdu.cpp").read_text(encoding="utf-8")
+		client_src = (SRC / "p_client.cpp").read_text(encoding="utf-8")
+
+		apply_state = extract_function_block(cam_src, "RemoteView_ApplyClientState")
+		self.assertIn("ent->client->rtdu_turret && ent->client->rtdu_turret == viewent", apply_state)
+		self.assertIn("(is_rtdu && !ent->client->menu) ? PM_NORMAL : PM_FREEZE;", apply_state)
+		self.assertIn("PMF_NO_POSITIONAL_PREDICTION | PMF_NO_ANGULAR_PREDICTION;", apply_state)
+
+		rv_end = extract_function_block(cam_src, "RemoteView_End")
+		self.assertIn("ent->client->ps.pmove.pm_flags &= ~(PMF_NO_POSITIONAL_PREDICTION | PMF_NO_ANGULAR_PREDICTION);", rv_end)
+
+		rcmd = extract_function_block(rtdu_src, "REMOTE_VIEW_CMD(RTDU_RemoteViewCmd)")
+		self.assertIn("ent->client->resp.cmd_angles = ucmd->angles;", rcmd)
+		self.assertIn("ucmd->angles[PITCH] + ent->client->ps.pmove.delta_angles[PITCH]", rcmd)
+		self.assertIn("ucmd->angles[YAW] + ent->client->ps.pmove.delta_angles[YAW]", rcmd)
+		self.assertIn("gi.linkentity(turret);", rcmd)
+
+		client_think = extract_function_block(client_src, "ClientThink")
+		self.assertIn("if (!ent->client->menu && !ent->client->remote_view_active)", client_think)
+		self.assertIn("else if (!ent->client->menu && !ent->client->remote_view_active)", client_think)
+
 
 if __name__ == "__main__":
 	unittest.main()

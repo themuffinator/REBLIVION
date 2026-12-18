@@ -3624,7 +3624,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 		ent->mins = pm.mins;
 		ent->maxs = pm.maxs;
 
-		if (!ent->client->menu)
+		if (!ent->client->menu && !ent->client->remote_view_active)
 			client->resp.cmd_angles = ucmd->angles;
 
 		if (pm.jump_sound && !(pm.s.pm_flags & PMF_ON_LADDER))
@@ -3654,7 +3654,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 			client->ps.viewangles[PITCH] = -15;
 			client->ps.viewangles[YAW] = client->killer_yaw;
 		}
-		else if (!ent->client->menu)
+		else if (!ent->client->menu && !ent->client->remote_view_active)
 		{
 			client->v_angle = pm.viewangles;
 			client->ps.viewangles = pm.viewangles;
