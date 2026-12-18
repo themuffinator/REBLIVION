@@ -74,6 +74,7 @@ void kigrax_stand(edict_t *self);
 void kigrax_idle(edict_t *self);
 void kigrax_run(edict_t *self);
 void kigrax_melee(edict_t *self);
+bool kigrax_checkattack(edict_t *self);
 
 mframe_t kigrax_frames_stand[] = {
 	{ ai_stand },
@@ -265,36 +266,36 @@ mframe_t kigrax_frames_death[] = {
 MMOVE_T(kigrax_move_death) = { KIGRAX_FRAME_DEATH_FIRST, KIGRAX_FRAME_DEATH_LAST, kigrax_frames_death, kigrax_explode };
 
 mframe_t kigrax_frames_melee1[] = {
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1, kigrax_strike1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1, kigrax_strike1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 }
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 10 },
+	{ ai_charge, 10, kigrax_strike1 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 10 },
+	{ ai_charge, 10, kigrax_strike1 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 }
 };
 MMOVE_T(kigrax_move_melee1) = { KIGRAX_FRAME_MELEE1_FIRST, KIGRAX_FRAME_MELEE1_LAST, kigrax_frames_melee1, kigrax_melee };
 
 mframe_t kigrax_frames_melee2[] = {
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1, kigrax_strike2 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 },
-	{ ai_charge, 1 }
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 6 },
+	{ ai_charge, 6 },
+	{ ai_charge, 8 },
+	{ ai_charge, 12 },
+	{ ai_charge, 12, kigrax_strike2 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 },
+	{ ai_charge, 8 }
 };
 MMOVE_T(kigrax_move_melee2) = { KIGRAX_FRAME_MELEE2_FIRST, KIGRAX_FRAME_MELEE2_LAST, kigrax_frames_melee2, kigrax_melee };
 
@@ -367,7 +368,28 @@ MONSTERINFO_SIGHT(kigrax_sight) (edict_t *self, edict_t *other) -> void
 
 MONSTERINFO_ATTACK(kigrax_attack) (edict_t *self) -> void
 {
+	if (!M_CheckClearShot(self, monster_flash_offset[KIGRAX_PLASMA_FLASH]))
+		return;
+
 	M_SetAnimation(self, &kigrax_move_attack);
+}
+
+MONSTERINFO_CHECKATTACK(kigrax_checkattack) (edict_t *self) -> bool
+{
+	if (!self->enemy || !self->enemy->inuse)
+		return false;
+
+	if (!M_CheckAttack_Base(self, 0.7f, 0.4f, 0.25f, 0.08f, 0.0f, 1.0f))
+		return false;
+
+	if (self->monsterinfo.attack_state == AS_MISSILE &&
+		!M_CheckClearShot(self, monster_flash_offset[KIGRAX_PLASMA_FLASH]))
+	{
+		self->monsterinfo.attack_state = AS_STRAIGHT;
+		return false;
+	}
+
+	return true;
 }
 
 MONSTERINFO_MELEE(kigrax_melee) (edict_t *self) -> void
@@ -378,7 +400,9 @@ MONSTERINFO_MELEE(kigrax_melee) (edict_t *self) -> void
 		return;
 	}
 
-	if (range_to(self, self->enemy) > RANGE_MELEE || frandom() < KIGRAX_MELEE_SKIP_CHANCE)
+	if (range_to(self, self->enemy) > RANGE_MELEE ||
+		self->monsterinfo.melee_debounce_time > level.time ||
+		frandom() < KIGRAX_MELEE_SKIP_CHANCE)
 	{
 		M_SetAnimation(self, &kigrax_move_run);
 		return;
@@ -390,18 +414,23 @@ MONSTERINFO_MELEE(kigrax_melee) (edict_t *self) -> void
 static void kigrax_strike1(edict_t *self)
 {
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
-	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(10, 16), KIGRAX_MELEE_KICK);
+	if (!fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(10, 16), KIGRAX_MELEE_KICK))
+		self->monsterinfo.melee_debounce_time = level.time + 1_sec;
 }
 
 static void kigrax_strike2(edict_t *self)
 {
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
-	fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(20, 40), KIGRAX_MELEE_KICK);
+	if (!fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(20, 40), KIGRAX_MELEE_KICK))
+		self->monsterinfo.melee_debounce_time = level.time + 1_sec;
 }
 
 static void kigrax_fire_plasma(edict_t *self)
 {
 	if (!self->enemy || !self->enemy->inuse)
+		return;
+
+	if (!M_CheckClearShot(self, monster_flash_offset[KIGRAX_PLASMA_FLASH]))
 		return;
 
 	vec3_t forward, right;
@@ -422,17 +451,17 @@ PAIN(kigrax_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	(void) other;
 	(void) kick;
 	(void) damage;
-	(void) mod;
 
 	if (level.time < self->pain_debounce_time)
 		return;
 
 	self->pain_debounce_time = level.time + KIGRAX_PAIN_COOLDOWN;
 
-	if (skill->integer == 3)
+	gi.sound(self, CHAN_VOICE, sound_pain, 1, ATTN_NORM, 0);
+
+	if (!M_ShouldReactToPain(self, mod))
 		return;
 
-	gi.sound(self, CHAN_VOICE, sound_pain, 1, ATTN_NORM, 0);
 	M_SetAnimation(self, &kigrax_move_pain);
 }
 
@@ -515,6 +544,21 @@ void SP_monster_kigrax(edict_t *self)
 	// Keep this within the Kigrax bbox so allies can acquire and shoot it.
 	self->viewheight = 12;
 
+	if (self->spawnflags.has(SPAWNFLAG_MONSTER_CORPSE))
+	{
+		self->s.frame = KIGRAX_FRAME_DEATH_LAST;
+		self->s.skinnum |= 1;
+		self->health = -1;
+		self->deadflag = true;
+		self->mins = { -16, -16, -16 };
+		self->maxs = { 16, 16, 0 };
+		self->movetype = MOVETYPE_TOSS;
+		self->svflags |= SVF_DEADMONSTER;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
 	self->pain = kigrax_pain;
 	self->die = kigrax_die;
 
@@ -527,6 +571,7 @@ void SP_monster_kigrax(edict_t *self)
 	self->monsterinfo.melee = kigrax_melee;
 	self->monsterinfo.sight = kigrax_sight;
 	self->monsterinfo.search = kigrax_search;
+	self->monsterinfo.checkattack = kigrax_checkattack;
 	self->monsterinfo.scale = MODEL_SCALE;
 	self->monsterinfo.engine_sound = sound_idle;
 

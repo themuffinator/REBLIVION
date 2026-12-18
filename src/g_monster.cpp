@@ -91,14 +91,19 @@ void monster_fire_bfg(edict_t *self, const vec3_t &start, const vec3_t &aimdir, 
 
 THINK(deatom_think) (edict_t *self) -> void
 {
+	if (self->timestamp && level.time >= self->timestamp)
+	{
+		G_FreeEdict(self);
+		return;
+	}
+
 	self->s.frame = (self->s.frame + 2) % 15;
 
 	edict_t *target = self->enemy;
-	if (!target || !target->inuse)
+	if (!target || !target->inuse || target->health <= 0)
 	{
 		self->enemy = nullptr;
-		self->think = G_FreeEdict;
-		self->nextthink = level.time + 60_sec;
+		self->nextthink = level.time + 10_hz;
 		return;
 	}
 
@@ -110,7 +115,8 @@ THINK(deatom_think) (edict_t *self) -> void
 	float dot = target_dir.dot(self->movedir);
 	if (dot <= 0.85f)
 	{
-		self->nextthink = level.time + 60_sec;
+		self->enemy = nullptr;
+		self->nextthink = level.time + 10_hz;
 		return;
 	}
 
@@ -175,6 +181,7 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 	deatom->velocity = forward * speed;
 	deatom->speed = (float) speed;
 	deatom->svflags |= SVF_PROJECTILE;
+	deatom->flags |= FL_DODGE;
 	deatom->movetype = MOVETYPE_FLYMISSILE;
 	deatom->clipmask = MASK_PROJECTILE;
 	if (self->client && !G_ShouldPlayersCollide(true))
@@ -193,6 +200,10 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 	deatom->owner = self;
 	deatom->dmg = damage;
 	deatom->classname = "deatom_bolt";
+	deatom->timestamp = level.time + 10_sec;
+
+	const bool shooter_is_hostile_monster =
+		(self->svflags & SVF_MONSTER) && !(self->monsterinfo.aiflags & AI_GOOD_GUY);
 
 	edict_t *best_ent = nullptr;
 	float best_dot = 0.85f;
@@ -207,10 +218,16 @@ void fire_deatom(edict_t *self, const vec3_t &start, const vec3_t &dir, int dama
 		if (OnSameTeam(ent, self))
 			continue;
 
+		if (shooter_is_hostile_monster && ent != self->enemy &&
+			(ent->svflags & SVF_MONSTER) && !(ent->monsterinfo.aiflags & AI_GOOD_GUY))
+			continue;
+
 		if (!visible(deatom, ent))
 			continue;
 
-		vec3_t dir_to_ent = ent->s.origin - deatom->s.origin;
+		vec3_t target_pos = ent->s.origin;
+		target_pos[2] += ent->viewheight;
+		vec3_t dir_to_ent = target_pos - deatom->s.origin;
 		float dist = dir_to_ent.normalize();
 		float dot = forward.dot(dir_to_ent);
 

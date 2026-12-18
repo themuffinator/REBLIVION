@@ -39,15 +39,23 @@ void soldier_idle(edict_t *self)
 		gi.sound(self, CHAN_VOICE, sound_idle, 1, ATTN_IDLE, 0);
 }
 
+static bool soldier_uses_deatomizer(edict_t *self)
+{
+	return self->style == 0 && self->s.skinnum >= 6;
+}
+
 void soldier_cock(edict_t *self)
 {
+	// [Paril-KEX] reset cockness
+	self->dmg = 0;
+
+	if (soldier_uses_deatomizer(self))
+		return;
+
 	if (self->s.frame == FRAME_stand322)
 		gi.sound(self, CHAN_WEAPON, sound_cock, 1, ATTN_IDLE, 0);
 	else
 		gi.sound(self, CHAN_WEAPON, sound_cock, 1, ATTN_NORM, 0);
-
-	// [Paril-KEX] reset cockness
-	self->dmg = 0;
 }
 
 // RAFAEL
@@ -310,6 +318,22 @@ mframe_t soldier_frames_run[] = {
 };
 MMOVE_T(soldier_move_run) = { FRAME_run03, FRAME_run08, soldier_frames_run, nullptr };
 
+mframe_t soldier_frames_start_run_deatom[] = {
+	{ ai_run, 10 },
+	{ ai_run, 8 }
+};
+MMOVE_T(soldier_move_start_run_deatom) = { FRAME_run01, FRAME_run02, soldier_frames_start_run_deatom, soldier_run };
+
+mframe_t soldier_frames_run_deatom[] = {
+	{ ai_run, 14 },
+	{ ai_run, 15, [](edict_t *self) { monster_done_dodge(self); monster_footstep(self); } },
+	{ ai_run, 15 },
+	{ ai_run, 21 },
+	{ ai_run, 14, monster_footstep },
+	{ ai_run, 20, monster_done_dodge }
+};
+MMOVE_T(soldier_move_run_deatom) = { FRAME_run03, FRAME_run08, soldier_frames_run_deatom, nullptr };
+
 MONSTERINFO_RUN(soldier_run) (edict_t *self) -> void
 {
 	monster_done_dodge(self);
@@ -321,16 +345,19 @@ MONSTERINFO_RUN(soldier_run) (edict_t *self) -> void
 		return;
 	}
 
+	const bool deatom = soldier_uses_deatomizer(self);
 	if (self->monsterinfo.active_move == &soldier_move_walk1 ||
 		self->monsterinfo.active_move == &soldier_move_walk2 ||
 		self->monsterinfo.active_move == &soldier_move_start_run ||
-		self->monsterinfo.active_move == &soldier_move_run)
+		self->monsterinfo.active_move == &soldier_move_run ||
+		self->monsterinfo.active_move == &soldier_move_start_run_deatom ||
+		self->monsterinfo.active_move == &soldier_move_run_deatom)
 	{
-		M_SetAnimation(self, &soldier_move_run);
+		M_SetAnimation(self, deatom ? &soldier_move_run_deatom : &soldier_move_run);
 	}
 	else
 	{
-		M_SetAnimation(self, &soldier_move_start_run);
+		M_SetAnimation(self, deatom ? &soldier_move_start_run_deatom : &soldier_move_start_run);
 	}
 }
 
@@ -475,11 +502,6 @@ MONSTERINFO_SETSKIN(soldier_setskin) (edict_t *self) -> void
 // ATTACK
 //
 
-static bool soldier_uses_deatomizer(edict_t *self)
-{
-	return self->style == 0 && self->s.skinnum >= 6;
-}
-
 static bool soldier_can_run_and_shoot(edict_t *self)
 {
 	return self->count <= 3 || soldier_uses_deatomizer(self);
@@ -514,7 +536,7 @@ void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 
 	if (flash_number == 5 || flash_number == 6) // he's dead
 	{
-		if (self->spawnflags.has(SPAWNFLAG_MONSTER_DEAD))
+		if (self->spawnflags.has(SPAWNFLAG_MONSTER_DEAD) || soldier_uses_deatomizer(self))
 			return;
 
 		aim = forward;
@@ -765,9 +787,17 @@ void soldier_attack1_refire1(edict_t *self)
 	if (self->monsterinfo.aiflags & AI_MANUAL_STEERING)
 	{
 		self->monsterinfo.aiflags &= ~AI_MANUAL_STEERING;
+		if (soldier_uses_deatomizer(self))
+			self->monsterinfo.nextframe = FRAME_attak110;
 		return;
 	}
 	// pmm
+
+	if (soldier_uses_deatomizer(self))
+	{
+		self->monsterinfo.nextframe = FRAME_attak110;
+		return;
+	}
 
 	if (!self->enemy)
 		return;
@@ -881,8 +911,12 @@ void soldier_fire2(edict_t *self)
 
 void soldier_attack2_refire1(edict_t *self)
 {
-	if (self->count <= 0)
+	if (self->count <= 0 || soldier_uses_deatomizer(self))
+	{
 		self->monsterinfo.nextframe = FRAME_attak216;
+		if (soldier_uses_deatomizer(self))
+			return;
+	}
 
 	if (!self->enemy)
 		return;
@@ -1007,7 +1041,7 @@ void soldierh_hyperripper3(edict_t *self)
 
 void soldier_attack3_refire(edict_t *self)
 {
-	if (self->dmg)
+	if (self->dmg || soldier_uses_deatomizer(self))
 		monster_duck_hold(self);
 	else if ((level.time + 400_ms) < self->monsterinfo.duck_wait_time)
 		self->monsterinfo.nextframe = FRAME_attak303;
@@ -1058,6 +1092,22 @@ void soldier_attack6_refire1(edict_t *self)
 
 	if (!self->enemy)
 		return;
+
+	if (soldier_uses_deatomizer(self))
+	{
+		if (self->enemy->health > 0 &&
+			range_to(self, self->enemy) >= RANGE_NEAR &&
+			visible(self, self->enemy) &&
+			frandom() < 0.2f)
+		{
+			self->monsterinfo.nextframe = FRAME_runs03;
+		}
+		else
+		{
+			soldier_run(self);
+		}
+		return;
+	}
 
 	if (self->count > 1)
 		return;
@@ -1184,8 +1234,10 @@ MONSTERINFO_ATTACK(soldier_attack) (edict_t *self) -> void
 	// nb: run-shoot not limited by `M_CheckClearShot` since they will be far enough
 	// away that it doesn't matter
 
+	const float run_shoot_chance = soldier_uses_deatomizer(self) ? 0.4f : 0.25f;
+
 	if ((!(self->monsterinfo.aiflags & (AI_BLOCKED | AI_STAND_GROUND))) &&
-		(r < 0.25f &&
+		(r < run_shoot_chance &&
 		soldier_can_run_and_shoot(self)) &&
 		(range_to(self, self->enemy) >= (RANGE_NEAR * 0.5f)))
 	{
@@ -1193,7 +1245,7 @@ MONSTERINFO_ATTACK(soldier_attack) (edict_t *self) -> void
 	}
 	else
 	{
-		if (self->count < 4)
+		if (self->count < 4 || soldier_uses_deatomizer(self))
 		{
 			bool attack1_possible;
 
@@ -1779,9 +1831,11 @@ MONSTERINFO_SIDESTEP(soldier_sidestep) (edict_t *self) -> bool
 	else
 	{
 		if (self->monsterinfo.active_move != &soldier_move_start_run &&
-			self->monsterinfo.active_move != &soldier_move_run)
+			self->monsterinfo.active_move != &soldier_move_run &&
+			self->monsterinfo.active_move != &soldier_move_start_run_deatom &&
+			self->monsterinfo.active_move != &soldier_move_run_deatom)
 		{
-			M_SetAnimation(self, &soldier_move_start_run);
+			M_SetAnimation(self, soldier_uses_deatomizer(self) ? &soldier_move_start_run_deatom : &soldier_move_start_run);
 			soldierh_hyper_laser_sound_end(self);
 		}
 	}
@@ -2043,6 +2097,7 @@ void SP_monster_soldier_deatom(edict_t *self)
 	{
 		self->health = self->max_health = 40 * st.health_multiplier;
 		self->gib_health = -30;
+		self->monsterinfo.blindfire = true;
 	}
 }
 

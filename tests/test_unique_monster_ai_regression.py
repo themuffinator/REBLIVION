@@ -133,6 +133,156 @@ class UniqueMonsterAIRegressionTest(unittest.TestCase):
 		self.assertIn('"deatom/dfly.wav"', deatom_spawn)
 		self.assertIn('"deatom/dimpact.wav"', deatom_spawn)
 
+	def test_p1_fire_deatom_dodge_ally_exclusion_and_lost_lock_cleanup(self) -> None:
+		monster_src = (SRC / "g_monster.cpp").read_text(encoding="utf-8")
+
+		dfire = extract_function_block(monster_src, "void fire_deatom")
+		self.assertIn("deatom->flags |= FL_DODGE;", dfire)
+		self.assertIn("shooter_is_hostile_monster", dfire)
+		self.assertIn("deatom->timestamp = level.time + 10_sec;", dfire)
+
+		dthink = extract_function_block(monster_src, "THINK(deatom_think)")
+		self.assertIn("target->health <= 0", dthink)
+		self.assertIn("level.time >= self->timestamp", dthink)
+		self.assertNotIn("60_sec", dthink)
+
+	def test_p1_spider_leap_hold_single_hit_clear_shot_and_deadzone(self) -> None:
+		spider_src = (SRC / "m_spider.cpp").read_text(encoding="utf-8")
+
+		run1 = spider_src.split("spider_frames_run1[] = {", 1)[1].split("};", 1)[0]
+		self.assertIn("ai_charge", run1)
+		self.assertNotIn("ai_run", run1)
+
+		touch = extract_function_block(spider_src, "TOUCH(spider_charge_touch)")
+		self.assertIn("self->style == 1", touch)
+		self.assertIn("self->style = 0;", touch)
+		self.assertIn("SPIDER_FRAME_RUN1_START + 1", touch)
+
+		end = extract_function_block(spider_src, "void spider_charge_end")
+		self.assertIn("monster_jump_finished(self);", end)
+		self.assertIn("SPIDER_FRAME_RUN1_START + 7", end)
+		self.assertIn("spider_clear_leap(self);", end)
+
+		check = extract_function_block(spider_src, "MONSTERINFO_CHECKATTACK(spider_checkattack)")
+		self.assertIn("SPIDER_ATTACK_MIN_RANGE", check)
+		self.assertIn("M_CheckClearShot", check)
+
+		rleft = extract_function_block(spider_src, "void spider_rocket_left")
+		rright = extract_function_block(spider_src, "void spider_rocket_right")
+		self.assertIn("M_CheckClearShot", rleft)
+		self.assertIn("visible(self, self->enemy)", rleft)
+		self.assertIn("M_CheckClearShot", rright)
+		self.assertIn("visible(self, self->enemy)", rright)
+
+	def test_p1_cyborg_backflip_hold_knockdown_bbox_and_clear_shot(self) -> None:
+		cyborg_src = (SRC / "m_cyborg.cpp").read_text(encoding="utf-8")
+
+		aend = extract_function_block(cyborg_src, "static void cyborg_attack_end")
+		self.assertIn("monster_jump_finished(self);", aend)
+		self.assertIn("CYBORG_FRAME_ATTACK_BACKFLIP_FIRST + 7", aend)
+		self.assertIn("cyborg_clear_backflip(self);", aend)
+
+		touch = extract_function_block(cyborg_src, "TOUCH(cyborg_touch)")
+		self.assertIn("self->style == 1", touch)
+		self.assertNotIn("CYBORG_FRAME_ATTACK_BACKFLIP_FIRST + 5", touch)
+
+		melee = extract_function_block(cyborg_src, "MONSTERINFO_MELEE(cyborg_melee)")
+		self.assertIn("cyborg_can_backflip(self)", melee)
+
+		hit_r = extract_function_block(cyborg_src, "static void cyborg_hit_right")
+		self.assertIn("self->maxs[0]", hit_r)
+		self.assertNotIn("self->mins[0]", hit_r)
+
+		run = extract_function_block(cyborg_src, "MONSTERINFO_RUN(cyborg_run)")
+		self.assertIn("duck_wait_time", run)
+		self.assertNotIn("frandom() < 0.1f", run)
+
+		pdown = extract_function_block(cyborg_src, "static void cyborg_prone_down")
+		self.assertIn("self->maxs[2] = -8.0f;", pdown)
+		self.assertIn("AI_DUCKED", pdown)
+
+		pain = extract_function_block(cyborg_src, "PAIN(cyborg_pain)")
+		self.assertIn("M_ShouldReactToPain(self, mod)", pain)
+		self.assertIn("heavy_hit", pain)
+
+		attack = extract_function_block(cyborg_src, "MONSTERINFO_ATTACK(cyborg_attack)")
+		self.assertIn("M_CheckClearShot", attack)
+
+		a2 = cyborg_src.split("cyborg_frames_attack2[] = {", 1)[1].split("};", 1)[0]
+		self.assertTrue(a2.strip().startswith("{ ai_charge, 0 },"))
+
+	def test_p1_badass_clear_shot_salvo_cap_melee_bash_and_gib_offsets(self) -> None:
+		badass_src = (SRC / "m_badass.cpp").read_text(encoding="utf-8")
+
+		check = extract_function_block(badass_src, "MONSTERINFO_CHECKATTACK(badass_checkattack)")
+		self.assertIn("M_CheckAttack_Base", check)
+		self.assertIn("badass_has_clear_rocket_shot", check)
+		self.assertIn("BADASS_MIN_ROCKET_RANGE", check)
+
+		attack = extract_function_block(badass_src, "MONSTERINFO_ATTACK(badass_attack)")
+		self.assertNotIn("frandom() < 0.5f", attack)
+		self.assertIn("badass_has_clear_rocket_shot", attack)
+		self.assertIn("&badass_move_melee", attack)
+
+		loop = extract_function_block(badass_src, "static void badass_attack_loop")
+		self.assertIn("BADASS_MAX_SALVO_VOLLEYS", loop)
+		self.assertIn("BADASS_MIN_ROCKET_RANGE", loop)
+		self.assertIn("badass_run(self);", loop)
+
+		rocket = extract_function_block(badass_src, "static void badass_rocket")
+		self.assertIn("M_CheckClearShot", rocket)
+
+		gibs = extract_function_block(badass_src, "THINK(badass_die_gibs)")
+		self.assertIn("gib->owner = nullptr;", gibs)
+		self.assertIn("right * 32.0f", gibs)
+
+		spawn = extract_function_block(badass_src, "SP_monster_badass")
+		self.assertIn("self->monsterinfo.checkattack = badass_checkattack;", spawn)
+
+	def test_p1_kigrax_rake_timing_clear_shot_pain_and_corpse_flag(self) -> None:
+		kigrax_src = (SRC / "m_kigrax.cpp").read_text(encoding="utf-8")
+
+		melee2 = kigrax_src.split("kigrax_frames_melee2[] = {", 1)[1].split("};", 1)[0]
+		melee2_entries = [line.strip() for line in melee2.splitlines() if "{" in line]
+		self.assertIn("kigrax_strike2", melee2_entries[6])
+		self.assertNotIn("kigrax_strike2", melee2_entries[4])
+
+		check = extract_function_block(kigrax_src, "MONSTERINFO_CHECKATTACK(kigrax_checkattack)")
+		self.assertIn("M_CheckClearShot", check)
+
+		fire = extract_function_block(kigrax_src, "static void kigrax_fire_plasma")
+		self.assertIn("M_CheckClearShot", fire)
+
+		pain = extract_function_block(kigrax_src, "PAIN(kigrax_pain)")
+		self.assertIn("M_ShouldReactToPain(self, mod)", pain)
+		self.assertLess(pain.find("gi.sound("), pain.find("M_ShouldReactToPain"))
+
+		spawn = extract_function_block(kigrax_src, "SP_monster_kigrax")
+		self.assertIn("SPAWNFLAG_MONSTER_CORPSE", spawn)
+		self.assertIn("self->monsterinfo.checkattack = kigrax_checkattack;", spawn)
+
+	def test_p1_soldier_deatom_speed_attack_routing_and_no_death_homing(self) -> None:
+		soldier_src = (SRC / "m_soldier.cpp").read_text(encoding="utf-8")
+
+		run = extract_function_block(soldier_src, "MONSTERINFO_RUN(soldier_run)")
+		self.assertIn("soldier_move_run_deatom", run)
+		self.assertIn("soldier_move_start_run_deatom", run)
+
+		cock = extract_function_block(soldier_src, "void soldier_cock")
+		self.assertIn("soldier_uses_deatomizer(self)", cock)
+
+		fire_v = extract_function_block(soldier_src, "void soldier_fire_vanilla")
+		self.assertIn("SPAWNFLAG_MONSTER_DEAD) || soldier_uses_deatomizer(self)", fire_v)
+
+		attack = extract_function_block(soldier_src, "MONSTERINFO_ATTACK(soldier_attack)")
+		self.assertIn("self->count < 4 || soldier_uses_deatomizer(self)", attack)
+
+		refire3 = extract_function_block(soldier_src, "void soldier_attack3_refire")
+		self.assertIn("soldier_uses_deatomizer(self)", refire3)
+
+		deatom_spawn = extract_function_block(soldier_src, "SP_monster_soldier_deatom")
+		self.assertIn("self->monsterinfo.blindfire = true;", deatom_spawn)
+
 
 if __name__ == "__main__":
 	unittest.main()

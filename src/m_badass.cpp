@@ -28,6 +28,9 @@ namespace
 
 	constexpr float MODEL_SCALE = 1.0f;
 	constexpr float BADASS_ATTACK_RANGE = 200.0f;
+	constexpr float BADASS_MIN_ROCKET_RANGE = 120.0f;
+	constexpr int BADASS_MAX_SALVO_VOLLEYS = 3;
+	constexpr int BADASS_MELEE_KICK = 450;
 	constexpr gtime_t BADASS_PAIN_COOLDOWN = 3_sec;
 	constexpr gtime_t BADASS_GIB_DELAY = 500_ms;
 	constexpr int BADASS_HEALTH = 1500;
@@ -73,7 +76,7 @@ namespace
 
 static void badass_step(edict_t *self);
 static void badass_thud(edict_t *self);
-static void badass_rocket(edict_t *self, const vec3_t &offset);
+static void badass_melee_bash(edict_t *self);
 static void badass_rocket_right(edict_t *self);
 static void badass_rocket_left(edict_t *self);
 void badass_sight(edict_t *self, edict_t *other);
@@ -82,6 +85,8 @@ void badass_idle(edict_t *self);
 void badass_walk(edict_t *self);
 void badass_run(edict_t *self);
 void badass_attack(edict_t *self);
+void badass_melee(edict_t *self);
+bool badass_checkattack(edict_t *self);
 static void badass_attack_loop(edict_t *self);
 void badass_gib_think(edict_t *self);
 void badass_die_gibs(edict_t *self);
@@ -138,6 +143,14 @@ mframe_t badass_frames_attack[] = {
 	{ ai_charge, 0.0f }
 };
 MMOVE_T(badass_move_attack) = { BADASS_FRAME_ATTACK_FIRST, BADASS_FRAME_ATTACK_LAST, badass_frames_attack, badass_attack_loop };
+
+mframe_t badass_frames_melee[] = {
+	{ ai_charge, -4.0f },
+	{ ai_charge, -8.0f, badass_melee_bash },
+	{ ai_charge, -8.0f },
+	{ ai_charge, -4.0f }
+};
+MMOVE_T(badass_move_melee) = { BADASS_FRAME_ATTACK_FIRST, BADASS_FRAME_ATTACK_LAST, badass_frames_melee, badass_run };
 
 mframe_t badass_frames_pain[] = {
 	{ ai_move, 8.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f },
@@ -241,34 +254,97 @@ MONSTERINFO_RUN(badass_run) (edict_t *self) -> void
 	M_SetAnimation(self, &badass_move_run);
 }
 
+static bool badass_has_clear_rocket_shot(edict_t *self)
+{
+	return M_CheckClearShot(self, monster_flash_offset[BADASS_MZ_LEFT]) ||
+		M_CheckClearShot(self, monster_flash_offset[BADASS_MZ_RIGHT]);
+}
+
+static void badass_melee_bash(edict_t *self)
+{
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
+	if (fire_hit(self, { MELEE_DISTANCE + 16.0f, 0.0f, -8.0f }, irandom(25, 36), BADASS_MELEE_KICK))
+		gi.sound(self, CHAN_BODY, sound_thud, 1.0f, ATTN_NORM, 0.0f);
+}
+
 MONSTERINFO_ATTACK(badass_attack) (edict_t *self) -> void
 {
 	if (!self->enemy || !self->enemy->inuse)
 		return;
 
-	if ((self->s.origin - self->enemy->s.origin).length() > BADASS_ATTACK_RANGE && frandom() < 0.5f)
+	if ((self->s.origin - self->enemy->s.origin).length() < BADASS_MIN_ROCKET_RANGE)
+	{
+		M_SetAnimation(self, &badass_move_melee);
+		return;
+	}
+
+	if (!badass_has_clear_rocket_shot(self))
 		return;
 
+	self->count = 0;
 	M_SetAnimation(self, &badass_move_attack);
 }
 
 MONSTERINFO_MELEE(badass_melee) (edict_t *self) -> void
 {
-	badass_attack(self);
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
+	M_SetAnimation(self, &badass_move_melee);
+}
+
+MONSTERINFO_CHECKATTACK(badass_checkattack) (edict_t *self) -> bool
+{
+	if (!self->enemy || !self->enemy->inuse)
+		return false;
+
+	if (!M_CheckAttack_Base(self, 0.7f, 0.4f, 0.35f, 0.15f, 0.05f, 1.0f))
+		return false;
+
+	if (self->monsterinfo.attack_state == AS_MISSILE)
+	{
+		float dist = (self->s.origin - self->enemy->s.origin).length();
+		if (dist < BADASS_MIN_ROCKET_RANGE)
+		{
+			if (range_to(self, self->enemy) <= RANGE_MELEE * 1.5f)
+			{
+				self->monsterinfo.attack_state = AS_MELEE;
+				return true;
+			}
+			self->monsterinfo.attack_state = AS_STRAIGHT;
+			return false;
+		}
+
+		if (!badass_has_clear_rocket_shot(self))
+		{
+			self->monsterinfo.attack_state = AS_STRAIGHT;
+			return false;
+		}
+	}
+
+	return true;
 }
 
 static void badass_attack_loop(edict_t *self)
 {
-	if (self->enemy && self->enemy->inuse && visible(self, self->enemy) && self->enemy->health > 0)
-	{
-		if ((self->s.origin - self->enemy->s.origin).length() < BADASS_ATTACK_RANGE)
-			return;
+	self->count++;
 
-		if (frandom() <= 0.45f)
-			return;
+	if (self->count < BADASS_MAX_SALVO_VOLLEYS &&
+		self->enemy && self->enemy->inuse && visible(self, self->enemy) && self->enemy->health > 0 &&
+		badass_has_clear_rocket_shot(self))
+	{
+		float dist = (self->s.origin - self->enemy->s.origin).length();
+		if (dist >= BADASS_MIN_ROCKET_RANGE)
+		{
+			float continue_chance = (dist < BADASS_ATTACK_RANGE) ? 0.65f : 0.45f;
+			if (frandom() <= continue_chance)
+				return;
+		}
 	}
 
-	M_SetAnimation(self, &badass_move_run);
+	badass_run(self);
 }
 
 static void badass_step(edict_t *self)
@@ -286,6 +362,9 @@ static void badass_rocket(edict_t *self, monster_muzzleflash_id_t flash)
 	if (!self->enemy || !self->enemy->inuse)
 		return;
 
+	if (!M_CheckClearShot(self, monster_flash_offset[flash]))
+		return;
+
 	vec3_t forward, right;
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
@@ -294,6 +373,8 @@ static void badass_rocket(edict_t *self, monster_muzzleflash_id_t flash)
 	target[2] += self->enemy->viewheight;
 
 	vec3_t dir = target - start;
+	if (dir.length() < 90.0f)
+		return;
 	dir.normalize();
 
 	monster_fire_rocket(self, start, dir, BADASS_ROCKET_DAMAGE, BADASS_ROCKET_SPEED, MZ2_TANK_ROCKET_1);
@@ -335,7 +416,7 @@ THINK(badass_die_gibs) (edict_t *self) -> void
 		gib->s.old_origin = self->s.origin;
 		gib->s.angles = self->s.angles;
 		gib->avelocity = { 0.0f, crandom() * 200.0f, 0.0f };
-		gib->owner = self;
+		gib->owner = nullptr;
 		gib->movetype = MOVETYPE_TOSS;
 		gib->solid = SOLID_BBOX;
 		gib->deadflag = true;
@@ -372,9 +453,9 @@ THINK(badass_die_gibs) (edict_t *self) -> void
 	ThrowGibs(self, 2, badass_debris);
 
 	const vec3_t original_origin = self->s.origin;
-	self->s.origin = original_origin + right;
+	self->s.origin = original_origin + (right * 32.0f);
 	badass_gib_explosion(self);
-	self->s.origin = original_origin - right;
+	self->s.origin = original_origin - (right * 32.0f);
 	badass_gib_explosion(self);
 	G_FreeEdict(self);
 }
@@ -511,6 +592,7 @@ void SP_monster_badass(edict_t *self)
 	self->monsterinfo.attack = badass_attack;
 	self->monsterinfo.melee = badass_melee;
 	self->monsterinfo.sight = badass_sight;
+	self->monsterinfo.checkattack = badass_checkattack;
 	self->monsterinfo.scale = MODEL_SCALE;
 
 	gi.linkentity(self);

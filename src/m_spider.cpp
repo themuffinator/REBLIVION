@@ -110,8 +110,8 @@ mframe_t spider_frames_walk[] = {
 MMOVE_T(spider_move_walk) = { SPIDER_FRAME_WALK_START, SPIDER_FRAME_WALK_END, spider_frames_walk, nullptr };
 
 mframe_t spider_frames_run1[] = {
-	{ ai_run, 0.0f }, { ai_run, 0.0f }, { ai_run, 0.0f, spider_charge_start }, { ai_run, 0.0f }, { ai_run, 0.0f },
-	{ ai_run, 0.0f }, { ai_run, 0.0f }, { ai_run, 0.0f, spider_charge_end }, { ai_run, 0.0f }, { ai_run, 0.0f }
+	{ ai_charge, 0.0f }, { ai_charge, 0.0f }, { ai_charge, 0.0f, spider_charge_start }, { ai_charge, 0.0f }, { ai_charge, 0.0f },
+	{ ai_charge, 0.0f }, { ai_charge, 0.0f }, { ai_charge, 0.0f, spider_charge_end }, { ai_charge, 0.0f }, { ai_charge, 0.0f }
 };
 MMOVE_T(spider_move_run1) = { SPIDER_FRAME_RUN1_START, SPIDER_FRAME_RUN1_END, spider_frames_run1, spider_run };
 
@@ -207,30 +207,67 @@ MONSTERINFO_WALK(spider_walk) (edict_t *self) -> void
 	M_SetAnimation(self, &spider_move_walk);
 }
 
+static void spider_clear_leap(edict_t *self)
+{
+	self->monsterinfo.aiflags &= ~AI_DUCKED;
+	self->touch = nullptr;
+	self->style = 0;
+}
+
+static bool spider_can_leap(edict_t *self)
+{
+	if (!self->groundentity || !self->enemy || !self->enemy->inuse || self->enemy->health <= 0)
+		return false;
+
+	if (!visible(self, self->enemy) || !infront(self, self->enemy))
+		return false;
+
+	if (self->absmin[2] + 96.0f < self->enemy->absmin[2])
+		return false;
+
+	vec3_t delta = self->enemy->s.origin - self->s.origin;
+	delta[2] = 0.0f;
+	float dist = delta.length();
+	if (dist < 140.0f || dist > 360.0f)
+		return false;
+
+	vec3_t forward;
+	AngleVectors(self->s.angles, forward, nullptr, nullptr);
+	vec3_t probe_end = self->s.origin + (forward * 96.0f) + vec3_t { 0.0f, 0.0f, 16.0f };
+	trace_t tr = gi.trace(self->s.origin + vec3_t { 0.0f, 0.0f, 16.0f }, self->mins, self->maxs, probe_end, self, MASK_MONSTERSOLID);
+	return tr.fraction >= 0.75f || tr.ent == self->enemy;
+}
+
 TOUCH(spider_charge_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
 {
 	(void) tr;
 	(void) other_touching_self;
 
-	if (self->health > 0)
+	if (self->health <= 0)
 	{
-		if (other->takedamage && self->velocity.length() > SPIDER_CHARGE_IMPACT_SPEED)
+		spider_clear_leap(self);
+		return;
+	}
+
+	if (self->style == 1 && other->takedamage && self->velocity.length() > SPIDER_CHARGE_IMPACT_SPEED)
+	{
+		vec3_t dir = self->velocity;
+		dir.normalize();
+
+		vec3_t point = self->s.origin + (dir * self->maxs[0]);
+		int damage = irandom(SPIDER_CHARGE_DAMAGE_BASE, SPIDER_CHARGE_DAMAGE_MAX);
+		T_Damage(other, self, self, self->velocity, point, dir, damage, damage, DAMAGE_NONE, MOD_UNKNOWN);
+		self->style = 0;
+	}
+
+	if (!M_CheckBottom(self))
+	{
+		if (self->groundentity)
 		{
-			vec3_t dir = self->velocity;
-			dir.normalize();
-
-			vec3_t point = self->s.origin + (dir * self->maxs[0]);
-			int damage = irandom(SPIDER_CHARGE_DAMAGE_BASE, SPIDER_CHARGE_DAMAGE_MAX);
-			T_Damage(other, self, self, self->velocity, point, dir, damage, damage, DAMAGE_NONE, MOD_UNKNOWN);
+			self->monsterinfo.nextframe = SPIDER_FRAME_RUN1_START + 1;
+			self->touch = nullptr;
 		}
-
-		if (!M_CheckBottom(self))
-		{
-			if (!self->groundentity)
-				return;
-
-			self->monsterinfo.nextframe = SPIDER_FRAME_RUN1_START + 3;
-		}
+		return;
 	}
 
 	self->touch = nullptr;
@@ -248,29 +285,52 @@ void spider_charge_start(edict_t *self)
 	self->velocity[2] = SPIDER_CHARGE_Z_SPEED;
 	self->groundentity = nullptr;
 	self->monsterinfo.aiflags |= AI_DUCKED;
+	self->style = 1;
 	self->touch = spider_charge_touch;
 	self->monsterinfo.attack_finished = level.time + 3_sec;
 }
 
 void spider_charge_end(edict_t *self)
 {
+	monster_jump_finished(self);
+
 	if (self->groundentity)
 	{
 		gi.sound(self, CHAN_WEAPON, sound_step, 1.0f, ATTN_NORM, 0.0f);
 		self->monsterinfo.attack_finished = 0_ms;
-		self->monsterinfo.aiflags &= ~AI_DUCKED;
+		spider_clear_leap(self);
+
+		if (self->enemy && self->enemy->inuse && self->enemy->health > 0 &&
+			range_to(self, self->enemy) <= RANGE_MELEE * 2.0f)
+		{
+			spider_melee(self);
+		}
+		return;
+	}
+
+	if (level.time > self->monsterinfo.attack_finished)
+	{
+		spider_clear_leap(self);
+		self->monsterinfo.nextframe = SPIDER_FRAME_RUN1_START + 1;
+	}
+	else
+	{
+		self->monsterinfo.nextframe = SPIDER_FRAME_RUN1_START + 7;
 	}
 }
 
 MONSTERINFO_RUN(spider_run) (edict_t *self) -> void
 {
+	if (self->groundentity)
+		spider_clear_leap(self);
+
 	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
 	{
 		M_SetAnimation(self, &spider_move_stand);
 		return;
 	}
 
-	if (frandom() < 0.2f)
+	if (spider_can_leap(self) && frandom() < 0.25f)
 		M_SetAnimation(self, &spider_move_run1);
 	else
 		M_SetAnimation(self, &spider_move_run2);
@@ -302,6 +362,15 @@ MONSTERINFO_MELEE(spider_melee) (edict_t *self) -> void
 
 void spider_rocket_left(edict_t *self)
 {
+	if (self->enemy && self->enemy->inuse && !M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]))
+		return;
+
+	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+	{
+		self->pos1 = self->enemy->s.origin;
+		self->pos1[2] += self->enemy->viewheight;
+	}
+
 	vec3_t forward, right;
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
@@ -314,6 +383,15 @@ void spider_rocket_left(edict_t *self)
 
 void spider_rocket_right(edict_t *self)
 {
+	if (self->enemy && self->enemy->inuse && !M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]))
+		return;
+
+	if (self->enemy && self->enemy->inuse && visible(self, self->enemy))
+	{
+		self->pos1 = self->enemy->s.origin;
+		self->pos1[2] += self->enemy->viewheight;
+	}
+
 	vec3_t forward, right;
 	AngleVectors(self->s.angles, forward, right, nullptr);
 
@@ -332,8 +410,25 @@ MONSTERINFO_ATTACK(spider_attack) (edict_t *self) -> void
 	if ((self->s.origin - self->enemy->s.origin).length() <= SPIDER_ATTACK_MIN_RANGE)
 		return;
 
+	bool clear_left = M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]);
+	bool clear_right = M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]);
+	if (!clear_left && !clear_right)
+		return;
+
 	self->pos1 = self->enemy->s.origin;
 	self->pos1[2] += self->enemy->viewheight;
+
+	if (clear_left && !clear_right)
+	{
+		M_SetAnimation(self, &spider_move_attack_left);
+		return;
+	}
+
+	if (clear_right && !clear_left)
+	{
+		M_SetAnimation(self, &spider_move_attack_right);
+		return;
+	}
 
 	float r = frandom();
 
@@ -393,6 +488,8 @@ DIE(spider_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) inflictor;
 	(void) attacker;
 	(void) point;
+
+	spider_clear_leap(self);
 
 	if (M_CheckGib(self, mod))
 	{
@@ -471,6 +568,13 @@ MONSTERINFO_CHECKATTACK(spider_checkattack) (edict_t *self) -> bool
 		return false;
 
 	if (enemy_range > RANGE_MID)
+		return false;
+
+	if ((self->s.origin - self->enemy->s.origin).length() <= SPIDER_ATTACK_MIN_RANGE)
+		return false;
+
+	if (!M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_LEFT]) &&
+		!M_CheckClearShot(self, monster_flash_offset[SPIDER_MZ_RIGHT]))
 		return false;
 
 	float chance = (self->monsterinfo.aiflags & AI_STAND_GROUND) ? 0.4f : 0.8f;
