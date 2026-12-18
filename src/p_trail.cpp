@@ -84,21 +84,25 @@ void PlayerTrail_Destroy(edict_t *player)
 // for this player.
 void PlayerTrail_Add(edict_t *player)
 {
-	// don't spawn trails in intermission, if we're dead, if we're noclipping or not on ground yet
+	bool on_ladder = player->client && (player->client->ps.pmove.pm_flags & PMF_ON_LADDER);
+
+	// don't spawn trails in intermission, if we're dead, if we're noclipping, or airborne off a ladder
 	if (level.intermissiontime || player->health <= 0 || player->movetype == MOVETYPE_NOCLIP ||
-		!player->groundentity)
+		(!player->groundentity && !on_ladder))
 		return;
 
-	// keep breadcrumbs spaced along corridors, stairs, and ledges even while the previous head stays visible.
+	// keep breadcrumbs spaced along corridors, stairs, ladders, and ledges even while the previous head stays visible.
 	if (player->client->trail_head && visible(player, player->client->trail_head))
 	{
 		vec3_t delta = player->s.origin - player->client->trail_head->s.origin;
-		if (delta.lengthSquared() < 144.0f * 144.0f && fabsf(delta[2]) < 36.0f)
+		float max_horiz_sq = on_ladder ? (48.0f * 48.0f) : (144.0f * 144.0f);
+		float max_vert = on_ladder ? 56.0f : 36.0f;
+		if (delta.lengthSquared() < max_horiz_sq && fabsf(delta[2]) < max_vert)
 			return;
 	}
 
 	edict_t *trail = PlayerTrail_Spawn(player);
-	trail->s.origin = player->s.old_origin;
+	trail->s.origin = on_ladder ? player->s.origin : player->s.old_origin;
 	trail->timestamp = level.time;
 	trail->owner = player;
 }

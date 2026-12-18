@@ -508,7 +508,16 @@ static edict_t *Actor_SelectFollowGoal(edict_t *self, edict_t *escort)
         return nullptr;
 
     if (visible(self, escort))
+    {
+        float dz = escort->s.origin[2] - self->s.origin[2];
+        if (fabsf(dz) > 56.0f)
+        {
+            edict_t *crumb = Actor_PickEscortBreadcrumb(self, escort);
+            if (crumb && fabsf(crumb->s.origin[2] - self->s.origin[2]) < fabsf(dz) - 24.0f)
+                return crumb;
+        }
         return escort;
+    }
 
     return Actor_PickEscortBreadcrumb(self, escort);
 }
@@ -540,6 +549,9 @@ static bool Actor_BuildYieldGoal(edict_t *self, edict_t *escort, vec3_t &goal)
     vec3_t right;
 
     if (!Actor_IsCompanion(self) || !Actor_IsValidEscortTarget(escort) || !visible(self, escort))
+        return false;
+
+    if (fabsf(escort->s.origin[2] - self->s.origin[2]) > 56.0f)
         return false;
 
     bool blocking_fireline =
@@ -674,6 +686,7 @@ bool Actor_SanitizeEnemy(edict_t *self)
 static bool Actor_BeginDefensiveFire(edict_t *self, edict_t *escort, edict_t *threat)
 {
     if (!Actor_IsCompanion(self) ||
+        Actor_IsOnLadder(self) ||
         !(self->monsterinfo.aiflags & AI_ACTOR_PATH_IDLE) ||
         !Actor_IsHostileMonster(threat))
     {
@@ -748,7 +761,7 @@ static bool Actor_FindClearSteerYaw(edict_t *self, const vec3_t &target_pos, con
     vec3_t end = start + (forward * probe_dist);
     trace_t direct_tr = gi.trace(start, self->mins, self->maxs, end, self, MASK_MONSTERSOLID);
 
-    // Defer ONLY openable doors and elevation changes to M_MoveToGoal -> actor_blocked;
+    // Defer ONLY openable doors, climbable ladders, and elevation changes to M_MoveToGoal -> actor_blocked;
     // locked doors fall through to obstacle steering so actors route around them instead of grinding on them.
     if (Actor_IsOpenableDoorBlocking(direct_tr))
     {
@@ -757,6 +770,16 @@ static bool Actor_FindClearSteerYaw(edict_t *self, const vec3_t &target_pos, con
     }
 
     float dz = target_pos[2] - self->s.origin[2];
+    if (fabsf(dz) > STEPSIZE)
+    {
+        trace_t ladder_tr = gi.trace(start, self->mins, self->maxs, end, self, CONTENTS_LADDER);
+        if ((ladder_tr.startsolid || ladder_tr.fraction < 1.0f) && (ladder_tr.contents & CONTENTS_LADDER))
+        {
+            out_yaw = direct_yaw;
+            return false;
+        }
+    }
+
     if (fabsf(dz) > STEPSIZE && self->monsterinfo.can_jump && self->monsterinfo.jump_time <= level.time &&
         !(direct_tr.fraction < 1.0f && Actor_IsLockedDoor(direct_tr.ent)))
     {
@@ -853,7 +876,7 @@ bool Actor_OnBlockedByLockedDoor(edict_t *self, const edict_t *door)
 
 static bool Actor_UpdateProgressAndRecover(edict_t *self, edict_t *goal)
 {
-    if (!self || !self->inuse)
+    if (!self || !self->inuse || Actor_IsOnLadder(self))
         return false;
 
     if (self->monsterinfo.fly_position_time <= 0_ms ||
@@ -931,6 +954,9 @@ static bool Actor_ComputeFormationGoal(edict_t *self, edict_t *escort, vec3_t &o
     if (!Actor_IsValidEscortTarget(escort) || !visible(self, escort))
         return false;
 
+    if (fabsf(escort->s.origin[2] - self->s.origin[2]) > 56.0f)
+        return false;
+
     float escort_dist = (escort->s.origin - self->s.origin).length();
     if (escort_dist > 280.0f)
         return false;
@@ -995,6 +1021,9 @@ static bool Actor_ComputeFormationGoal(edict_t *self, edict_t *escort, vec3_t &o
 
 static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nullptr)
 {
+    if (Actor_IsOnLadder(self))
+        return true;
+
     edict_t *escort = Actor_IsValidEscortTarget(self->target_ent) ? self->target_ent : Actor_SelectEscortTarget(self);
     if (!escort)
         return false;
@@ -1027,12 +1056,34 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
     bool guard_rear = threat && Actor_ShouldGuardRear(self, escort, threat);
     vec3_t yield_goal;
     vec3_t formation_goal;
+    vec3_t ladder_entry;
     alignas(edict_t) unsigned char temp_goal_storage[sizeof(edict_t)] = {};
     edict_t *temp_goal = reinterpret_cast<edict_t *>(temp_goal_storage);
     bool using_yield = false;
     bool using_formation = false;
+    bool using_ladder_entry = false;
+    float escort_dz = escort->s.origin[2] - self->s.origin[2];
 
-    if (!guard_rear && Actor_BuildYieldGoal(self, escort, yield_goal))
+    if (!guard_rear && follow_goal && Actor_TryStartLadder(self, follow_goal, dist))
+        return true;
+
+    if (!guard_rear && fabsf(escort_dz) > 48.0f &&
+        (!follow_goal || follow_goal == escort || fabsf(follow_goal->s.origin[2] - self->s.origin[2]) > 48.0f) &&
+        Actor_FindNearbyLadderEntry(self, escort->s.origin, ladder_entry))
+    {
+        vec3_t to_entry = ladder_entry - self->s.origin;
+        to_entry[2] = 0.0f;
+        if (to_entry.lengthSquared() <= 56.0f * 56.0f && Actor_TryStartLadder(self, escort, dist))
+            return true;
+
+        temp_goal->inuse = true;
+        temp_goal->s.origin = ladder_entry;
+        temp_goal->absmin = ladder_entry;
+        temp_goal->absmax = ladder_entry;
+        self->goalentity = temp_goal;
+        using_ladder_entry = true;
+    }
+    else if (!guard_rear && Actor_BuildYieldGoal(self, escort, yield_goal))
     {
         temp_goal->inuse = true;
         temp_goal->s.origin = yield_goal;
@@ -1063,11 +1114,13 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
         bool should_move = false;
         if (guard_rear)
             should_move = false;
+        else if (using_ladder_entry)
+            should_move = true;
         else if (using_yield)
             should_move = goal_dist > 16.0f;
         else if (using_formation)
             should_move = goal_dist > 36.0f && (escort_dist > stop_distance || (!threat && goal_dist > 64.0f));
-        else if (follow_goal != escort)
+        else if (follow_goal != escort || fabsf(escort_dz) > 56.0f)
             should_move = true;
         else
             should_move = goal_dist > stop_distance;
@@ -1076,7 +1129,7 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
         {
             float direct_yaw = goal_dist > 0.0f ? vectoyaw(dir) : self->ideal_yaw;
             float steer_yaw = direct_yaw;
-            const edict_t *ignore_goal = (using_yield || using_formation) ? escort : self->goalentity;
+            const edict_t *ignore_goal = (using_yield || using_formation || using_ladder_entry) ? escort : self->goalentity;
 
             if (Actor_FindClearSteerYaw(self, self->goalentity->s.origin, ignore_goal, steer_yaw))
             {
@@ -1101,7 +1154,7 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
             }
 
             M_MoveToGoal(self, dist);
-            if (self->inuse)
+            if (self->inuse && !Actor_IsOnLadder(self))
                 Actor_UpdateProgressAndRecover(self, self->goalentity);
             moved = true;
         }
@@ -1117,7 +1170,7 @@ static bool Actor_MoveFollowGoal(edict_t *self, float dist, edict_t *threat = nu
         }
     }
 
-    if (self->inuse && (using_yield || using_formation))
+    if (self->inuse && (using_yield || using_formation || using_ladder_entry))
         self->goalentity = self->movetarget;
 
     return moved;
@@ -1592,6 +1645,9 @@ static bool Actor_FindFollowTarget(edict_t *self)
     if (!self)
         return false;
 
+    if (Actor_IsOnLadder(self))
+        return true;
+
     Actor_ClearPlayerEnemy(self);
     escort = Actor_SelectEscortTarget(self);
 
@@ -1658,6 +1714,7 @@ static bool Actor_FindFollowTarget(edict_t *self)
     bool should_keep_walking =
         needs_yield ||
         following_breadcrumb ||
+        fabsf(escort->s.origin[2] - self->s.origin[2]) > 56.0f ||
         ((is_walking || is_running) && dist >= stop_distance);
 
     if (should_run)
@@ -1955,9 +2012,12 @@ static bool Actor_RunCombatTactics(edict_t *self, float dist, edict_t *escort)
         return true;
     }
 
-    // Advance only when outside effective rifle range and no friendly is directly ahead.
-    if (enemy_dist > ACTOR_COMBAT_ADVANCE_RANGE && !Actor_CheckFriendlyAhead(self, enemy_yaw, 56.0f))
+    // Advance only when outside effective rifle range (or blocked by world geometry) and no friendly is directly ahead.
+    if ((enemy_dist > ACTOR_COMBAT_ADVANCE_RANGE || shot_status == actor_shot_status_t::BLOCKED_WORLD) &&
+        !Actor_CheckFriendlyAhead(self, enemy_yaw, 56.0f))
     {
+        if (fabsf(self->enemy->s.origin[2] - self->s.origin[2]) > 48.0f && Actor_TryStartLadder(self, self->enemy, dist))
+            return true;
         M_MoveToGoal(self, dist);
     }
     else
@@ -2211,6 +2271,9 @@ void ai_walk(edict_t *self, float dist)
 {
     edict_t *temp_goal = nullptr;
 
+    if (Actor_IsOnLadder(self))
+        return;
+
     if (Actor_SanitizeEnemy(self) && self->enemy)
     {
         self->monsterinfo.run(self);
@@ -2224,7 +2287,7 @@ void ai_walk(edict_t *self, float dist)
             Actor_MoveFollowGoal(self, dist);
         else
             M_MoveToGoal(self, dist);
-        if (!self->inuse)
+        if (!self->inuse || Actor_IsOnLadder(self))
             return;
         FindTarget(self);
         return;
@@ -2240,13 +2303,46 @@ void ai_walk(edict_t *self, float dist)
         self->goalentity = temp_goal;
     }
 
+    edict_t *saved_goal = nullptr;
+    alignas(edict_t) unsigned char ladder_goal_storage[sizeof(edict_t)] = {};
+    if (Actor_IsCompanion(self) && self->goalentity && self->goalentity->inuse)
+    {
+        if (Actor_TryStartLadder(self, self->goalentity, dist))
+        {
+            if (temp_goal)
+            {
+                G_FreeEdict(temp_goal);
+                self->goalentity = nullptr;
+            }
+            return;
+        }
+
+        vec3_t ladder_entry;
+        if (Actor_FindNearbyLadderEntry(self, self->goalentity->s.origin, ladder_entry))
+        {
+            edict_t *lgoal = reinterpret_cast<edict_t *>(ladder_goal_storage);
+            lgoal->inuse = true;
+            lgoal->s.origin = ladder_entry;
+            lgoal->absmin = ladder_entry;
+            lgoal->absmax = ladder_entry;
+            saved_goal = self->goalentity;
+            self->goalentity = lgoal;
+        }
+    }
+
     M_MoveToGoal(self, dist);
+
+    if (saved_goal)
+        self->goalentity = saved_goal;
 
     if (temp_goal)
     {
         G_FreeEdict(temp_goal);
         self->goalentity = nullptr;
     }
+
+    if (!self->inuse || Actor_IsOnLadder(self))
+        return;
 
     // check for noticing a player
     if (FindTarget(self))
@@ -3910,6 +4006,23 @@ void ai_run(edict_t *self, float dist)
         }
     }
 
+    if (Actor_IsCompanion(self) && self->enemy && self->enemy->inuse)
+    {
+        if (Actor_TryStartLadder(self, self->enemy, dist))
+        {
+            G_FreeEdict(tempgoal);
+            self->goalentity = save;
+            return;
+        }
+
+        vec3_t ladder_entry;
+        if (Actor_FindNearbyLadderEntry(self, self->enemy->s.origin, ladder_entry))
+        {
+            tempgoal->s.origin = ladder_entry;
+            self->ideal_yaw = vectoyaw(ladder_entry - self->s.origin);
+        }
+    }
+
     M_MoveToGoal(self, dist);
 
     G_FreeEdict(tempgoal);
@@ -3920,7 +4033,7 @@ void ai_run(edict_t *self, float dist)
     if (self)
     {
         self->goalentity = save;
-        if (Actor_IsCompanion(self))
+        if (Actor_IsCompanion(self) && !Actor_IsOnLadder(self))
             Actor_UpdateProgressAndRecover(self, self->enemy);
     }
 }

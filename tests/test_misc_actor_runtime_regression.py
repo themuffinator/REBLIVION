@@ -436,6 +436,89 @@ class MiscActorRuntimeRegressionTest(unittest.TestCase):
 		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
 		self.assertIn("Actor_UpdateProgressAndRecover(self, self->enemy);", run_block)
 
+	def test_actor_ladder_traversal_is_smooth_bidirectional_and_safe(self) -> None:
+		header_source = (REPO_ROOT / "src" / "g_local.h").read_text(encoding="utf-8")
+		self.assertIn("AI_ACTOR_CLIMBING = bit_v<45>", header_source)
+		self.assertIn("bool Actor_IsOnLadder(const edict_t *self);", header_source)
+		self.assertIn("void Actor_CancelLadder(edict_t *self);", header_source)
+		self.assertIn("bool Actor_TryStartLadder(edict_t *self, edict_t *goal, float dist);", header_source)
+		self.assertIn("bool Actor_FindNearbyLadderEntry(edict_t *self, const vec3_t &goal_pos, vec3_t &out_entry);", header_source)
+
+		self.assertIn("MMOVE_T(actor_move_ladder)", self.actor_source)
+
+		ladder_ai = extract_function_block(self.actor_source, "static void ai_actor_ladder")
+		self.assertIn("self->flags |= FL_FLY;", ladder_ai)
+		self.assertIn("Actor_FindLadderTopExit", ladder_ai)
+		self.assertIn("Actor_FindLadderBottomStepOff", ladder_ai)
+		self.assertIn("Actor_EmitLadderStepSound", ladder_ai)
+		self.assertIn("Actor_IsFriendlyEntity", ladder_ai)
+		self.assertIn("AI_HOLD_FRAME", ladder_ai)
+
+		sound_block = extract_function_block(self.actor_source, "Actor_EmitLadderStepSound")
+		self.assertIn("EV_LADDER_STEP", sound_block)
+
+		top_exit_block = extract_function_block(self.actor_source, "Actor_FindLadderTopExit")
+		self.assertIn("floor_tr.contents & CONTENTS_LADDER", top_exit_block)
+
+		probe_up = extract_function_block(self.actor_source, "Actor_ProbeLadderUp")
+		self.assertIn("Actor_ProbeLadderBrush", probe_up)
+		self.assertIn("Actor_VerifyLadderVerticalSpan", probe_up)
+
+		probe_down = extract_function_block(self.actor_source, "Actor_ProbeLadderDown")
+		self.assertIn("CONTENTS_LADDER", probe_down)
+		self.assertIn("Actor_VerifyLadderVerticalSpan", probe_down)
+
+		nearby_block = extract_function_block(self.actor_source, "Actor_FindNearbyLadderEntry")
+		self.assertIn("CONTENTS_LADDER", nearby_block)
+		self.assertIn("self->absmin[2] - 28.0f", nearby_block)
+
+		blocked_block = extract_function_block(self.actor_source, "MONSTERINFO_BLOCKED(actor_blocked)")
+		ladder_idx = blocked_block.index("Actor_TryStartLadder(self, goal, dist)")
+		jump_idx = blocked_block.index("Actor_BlockedCheckJump(self, goal, dist)")
+		self.assertLess(ladder_idx, jump_idx)
+
+		die_block = extract_function_block(self.actor_source, "DIE(actor_die)")
+		self.assertIn("Actor_CancelLadder(self);", die_block)
+
+		cancel_block = extract_function_block(self.actor_source, "void Actor_CancelLadder")
+		self.assertIn("self->flags &= ~FL_FLY;", cancel_block)
+		self.assertIn("AI_ACTOR_CLIMBING", cancel_block)
+
+		pain_block = extract_function_block(self.actor_source, "PAIN(actor_pain)")
+		self.assertIn("Actor_IsOnLadder(self)", pain_block)
+
+		dodge_block = extract_function_block(self.actor_source, "MONSTERINFO_DODGE(actor_dodge)")
+		self.assertIn("Actor_IsOnLadder(self)", dodge_block)
+
+		sidestep_block = extract_function_block(self.actor_source, "MONSTERINFO_SIDESTEP(actor_sidestep)")
+		self.assertIn("Actor_IsOnLadder(self)", sidestep_block)
+
+		restore_block = extract_function_block(self.actor_source, "Actor_RestoreRenderModels")
+		self.assertIn("AI_ACTOR_CLIMBING", restore_block)
+		self.assertIn("FL_FLY", restore_block)
+
+		steer_block = extract_function_block(self.ai_source, "Actor_FindClearSteerYaw")
+		self.assertIn("CONTENTS_LADDER", steer_block)
+
+		select_goal_block = extract_function_block(self.ai_source, "Actor_SelectFollowGoal")
+		self.assertIn("Actor_PickEscortBreadcrumb(self, escort)", select_goal_block)
+
+		move_follow_block = extract_function_block(self.ai_source, "Actor_MoveFollowGoal")
+		self.assertIn("Actor_TryStartLadder", move_follow_block)
+		self.assertIn("Actor_FindNearbyLadderEntry", move_follow_block)
+
+		walk_block = extract_function_block(self.ai_source, "void ai_walk(edict_t *self, float dist)")
+		self.assertIn("Actor_IsOnLadder(self)", walk_block)
+		self.assertIn("Actor_TryStartLadder", walk_block)
+		self.assertIn("Actor_FindNearbyLadderEntry", walk_block)
+
+		run_block = extract_function_block(self.ai_source, "void ai_run(edict_t *self, float dist)")
+		self.assertIn("Actor_TryStartLadder", run_block)
+		self.assertIn("Actor_FindNearbyLadderEntry", run_block)
+
+		trail_block = extract_function_block(self.trail_source, "PlayerTrail_Add")
+		self.assertIn("PMF_ON_LADDER", trail_block)
+
 
 if __name__ == "__main__":
 	unittest.main()

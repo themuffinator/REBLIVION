@@ -703,7 +703,8 @@ enum monster_ai_flags_t : uint64_t
 	AI_ACTOR_PATH_IDLE = bit_v<41>,
 	AI_ACTOR_FOLLOW = bit_v<42>,
 	AI_ACTOR_TEMP_HOLD = bit_v<43>,
-	AI_ACTOR_DEFENSIVE_FIRE = bit_v<44>
+	AI_ACTOR_DEFENSIVE_FIRE = bit_v<44>,
+	AI_ACTOR_CLIMBING = bit_v<45>
 };
 MAKE_ENUM_BITFLAGS(monster_ai_flags_t);
 
@@ -2362,6 +2363,10 @@ bool Actor_HasClearShot(edict_t *self, const vec3_t &start, const vec3_t &target
 bool Actor_ChooseFlankDirection(edict_t *self, const vec3_t &target, const edict_t *blocker);
 void Actor_RestoreRenderModels();
 void Actor_OnTriggeredSpawn(edict_t *self);
+bool Actor_IsOnLadder(const edict_t *self);
+void Actor_CancelLadder(edict_t *self);
+bool Actor_TryStartLadder(edict_t *self, edict_t *goal, float dist);
+bool Actor_FindNearbyLadderEntry(edict_t *self, const vec3_t &goal_pos, vec3_t &out_entry);
 void G_InitVwepModels();
 // [Paril-KEX] generic function
 bool M_CheckAttack_Base(edict_t *self, float stand_ground_chance, float melee_chance, float near_chance, float mid_chance, float far_chance, float strafe_scalar);

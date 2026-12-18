@@ -162,6 +162,55 @@ static void Actor_ClearWeaponModel(edict_t *self)
 	self->s.skinnum = packed.skinnum;
 }
 
+constexpr float ACTOR_LADDER_CLIMB_SPEED = 18.0f;       // ~180 u/s smoothly stepped every server tick
+constexpr float ACTOR_LADDER_STEP_DIST = 44.0f;         // vertical distance between EV_LADDER_STEP events
+constexpr gtime_t ACTOR_LADDER_SOUND_DEBOUNCE = 300_ms; // matches player LADDER_SOUND_TIME
+constexpr gtime_t ACTOR_LADDER_REMOUNT_COOLDOWN = 650_ms;
+constexpr float ACTOR_LADDER_SEARCH_RADIUS = 384.0f;
+constexpr float ACTOR_LADDER_MIN_DZ = 32.0f;
+constexpr float ACTOR_LADDER_WAIT_TIMEOUT = 3.5f;
+
+bool Actor_IsOnLadder(const edict_t *self)
+{
+	return self && self->inuse && (self->monsterinfo.aiflags & AI_ACTOR_CLIMBING);
+}
+
+static bool Actor_EntityIsOnLadder(const edict_t *ent)
+{
+	if (!ent || !ent->inuse)
+		return false;
+
+	if (Actor_IsOnLadder(ent))
+		return true;
+
+	return ent->client && (ent->client->ps.pmove.pm_flags & PMF_ON_LADDER);
+}
+
+void Actor_CancelLadder(edict_t *self)
+{
+	if (!self || !self->inuse)
+		return;
+
+	bool was_climbing = (self->monsterinfo.aiflags & AI_ACTOR_CLIMBING) != 0;
+	self->flags &= ~FL_FLY;
+	self->monsterinfo.aiflags &= ~(AI_ACTOR_CLIMBING | AI_HOLD_FRAME);
+	self->monsterinfo.fly_pinned = false;
+	self->monsterinfo.fly_above = false;
+	self->monsterinfo.fly_acceleration = 0.0f;
+	self->monsterinfo.fly_recovery_time = 0_ms;
+
+	if (was_climbing)
+	{
+		self->monsterinfo.melee_debounce_time = level.time + ACTOR_LADDER_REMOUNT_COOLDOWN;
+		self->velocity = {};
+		self->monsterinfo.fly_ideal_position = self->s.origin;
+		self->monsterinfo.fly_position_time = level.time;
+		self->monsterinfo.move_block_counter = 0;
+		M_CheckGround(self, MASK_MONSTERSOLID);
+		gi.linkentity(self);
+	}
+}
+
 void Actor_RestoreRenderModels()
 {
 	for (uint32_t i = 0; i < globals.num_edicts; i++)
@@ -175,6 +224,11 @@ void Actor_RestoreRenderModels()
 			continue;
 
 		bool alive = !ent->deadflag && ent->health > 0 && !(ent->svflags & SVF_DEADMONSTER);
+		if (!alive && (ent->monsterinfo.aiflags & AI_ACTOR_CLIMBING))
+			Actor_CancelLadder(ent);
+		else if (!(ent->monsterinfo.aiflags & AI_ACTOR_CLIMBING) && (ent->flags & FL_FLY))
+			ent->flags &= ~FL_FLY;
+
 		Actor_SetupRenderModel(ent, alive);
 	}
 }
@@ -228,6 +282,9 @@ MMOVE_T(actor_move_stand) = { ACTOR_FRAME_STAND_FIRST, ACTOR_FRAME_STAND_LAST, a
 
 MONSTERINFO_STAND(actor_stand) (edict_t *self) -> void
 {
+	if (Actor_IsOnLadder(self))
+		return;
+
 	M_SetAnimation(self, &actor_move_stand);
 
 	// randomize on startup
@@ -247,6 +304,9 @@ MMOVE_T(actor_move_walk) = { ACTOR_FRAME_WALK_FIRST, ACTOR_FRAME_WALK_LAST, acto
 
 MONSTERINFO_WALK(actor_walk) (edict_t *self) -> void
 {
+	if (Actor_IsOnLadder(self))
+		return;
+
 	M_SetAnimation(self, &actor_move_walk);
 }
 
@@ -262,6 +322,9 @@ MMOVE_T(actor_move_run) = { ACTOR_FRAME_RUN_FIRST, ACTOR_FRAME_RUN_LAST, actor_f
 
 MONSTERINFO_RUN(actor_run) (edict_t *self) -> void
 {
+	if (Actor_IsOnLadder(self))
+		return;
+
 	if ((level.time < self->pain_debounce_time) && !self->enemy)
 	{
 		if (self->movetarget)
@@ -428,7 +491,7 @@ PAIN(actor_pain) (edict_t *self, edict_t *other, float kick, int damage, const m
 	self->pain_debounce_time = level.time + 3_sec;
 	Actor_PlayPainSound(self);
 
-	if (self->monsterinfo.active_move == &actor_move_jump)
+	if (self->monsterinfo.active_move == &actor_move_jump || Actor_IsOnLadder(self))
 		return;
 
 	// Don't let light chip damage stun-lock a marine out of an active firing burst.
@@ -624,6 +687,8 @@ MMOVE_T(actor_move_death3) = { ACTOR_FRAME_DEATH3_FIRST, ACTOR_FRAME_DEATH3_LAST
 
 DIE(actor_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, const vec3_t &point, const mod_t &mod) -> void
 {
+	Actor_CancelLadder(self);
+
 	// check for gib
 	if (self->health <= self->gib_health)
 	{
@@ -757,6 +822,9 @@ MMOVE_T(actor_move_attack) = { ACTOR_FRAME_ATTACK_FIRST, ACTOR_FRAME_ATTACK_LAST
 
 MONSTERINFO_ATTACK(actor_attack) (edict_t *self) -> void
 {
+	if (Actor_IsOnLadder(self))
+		return;
+
 	M_SetAnimation(self, &actor_move_attack);
 	if (self->monsterinfo.aiflags & AI_ACTOR_SHOOT_ONCE)
 		self->monsterinfo.pausetime = level.time + 200_ms;
@@ -943,6 +1011,1103 @@ static bool Actor_LandingIsSafe(edict_t *self, const vec3_t &landing)
 	return true;
 }
 
+struct actor_ladder_hit_t
+{
+	bool valid = false;
+	vec3_t normal = {};
+	vec3_t climb_pos = {};
+	vec3_t mount_pos = {};
+	float climb_dir = 0.0f;
+	bool needs_mount_glide = false;
+};
+
+static void Actor_EmitLadderStepSound(edict_t *self, bool force = false)
+{
+	if (!self || !self->inuse)
+		return;
+
+	if (!force)
+	{
+		if (level.time < self->monsterinfo.fly_recovery_time)
+			return;
+		if (fabsf(self->s.origin[2] - self->monsterinfo.fly_min_distance) < ACTOR_LADDER_STEP_DIST)
+			return;
+	}
+
+	self->s.event = EV_LADDER_STEP;
+	self->monsterinfo.fly_min_distance = self->s.origin[2];
+	self->monsterinfo.fly_recovery_time = level.time + ACTOR_LADDER_SOUND_DEBOUNCE;
+}
+
+static bool Actor_SanitizeLadderNormal(const vec3_t &plane_normal, const vec3_t &probe_dir, vec3_t &out_normal)
+{
+	vec3_t n = { plane_normal[0], plane_normal[1], 0.0f };
+	if (n.lengthSquared() < 0.25f)
+		n = { -probe_dir[0], -probe_dir[1], 0.0f };
+
+	float len = n.length();
+	if (len < 0.01f)
+		return false;
+
+	out_normal = n / len;
+	return true;
+}
+
+static bool Actor_ProbeLadderBrush(edict_t *self, const vec3_t &start, const vec3_t &dir, float reach, trace_t &out_tr)
+{
+	vec3_t end = start + (dir * reach);
+	out_tr = gi.trace(start, self->mins, self->maxs, end, self, CONTENTS_LADDER);
+	return (out_tr.startsolid || out_tr.fraction < 1.0f) && (out_tr.contents & CONTENTS_LADDER);
+}
+
+static bool Actor_ValidateLadderStandoff(edict_t *self, const vec3_t &candidate, const vec3_t &normal, vec3_t &out_pos, bool *blocked_by_ladder_ally = nullptr)
+{
+	static constexpr float offsets[] = { 0.0f, 2.0f, 5.0f, 10.0f, 16.0f };
+
+	for (float offset : offsets)
+	{
+		vec3_t pt = candidate + (normal * offset);
+		trace_t occ = gi.trace(pt, self->mins, self->maxs, pt, self, MASK_MONSTERSOLID);
+		if (occ.startsolid || occ.allsolid)
+		{
+			if (blocked_by_ladder_ally && occ.ent && Actor_IsFriendlyEntity(occ.ent) && Actor_EntityIsOnLadder(occ.ent))
+				*blocked_by_ladder_ally = true;
+			continue;
+		}
+
+		trace_t ladder_check;
+		if (Actor_ProbeLadderBrush(self, pt, -normal, 26.0f, ladder_check))
+		{
+			out_pos = pt;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static bool Actor_VerifyLadderVerticalSpan(edict_t *self, const vec3_t &climb_pos, const vec3_t &normal, float climb_dir, bool *blocked_by_ladder_ally = nullptr)
+{
+	float span_step = climb_dir > 0.0f ? 32.0f : -32.0f;
+	trace_t vert_tr = gi.trace(climb_pos, self->mins, self->maxs, climb_pos + vec3_t { 0.0f, 0.0f, span_step }, self, MASK_MONSTERSOLID);
+	if (vert_tr.startsolid || vert_tr.allsolid)
+		return false;
+
+	if (vert_tr.fraction < 0.65f)
+	{
+		if (blocked_by_ladder_ally && vert_tr.ent && Actor_IsFriendlyEntity(vert_tr.ent) && Actor_EntityIsOnLadder(vert_tr.ent))
+			*blocked_by_ladder_ally = true;
+		return false;
+	}
+
+	vec3_t check_pt = climb_pos + vec3_t { 0.0f, 0.0f, climb_dir > 0.0f ? 24.0f : -24.0f };
+	trace_t ladder_tr;
+	if (Actor_ProbeLadderBrush(self, check_pt, -normal, 28.0f, ladder_tr))
+		return true;
+
+	if (climb_dir < 0.0f)
+	{
+		vec3_t lower_pt = climb_pos + vec3_t { 0.0f, 0.0f, -40.0f };
+		if (Actor_ProbeLadderBrush(self, lower_pt, -normal, 28.0f, ladder_tr))
+			return true;
+	}
+
+	return false;
+}
+
+static bool Actor_FindLadderTopExit(edict_t *self, const vec3_t &normal, const vec3_t &goal_pos, float climb_dir, vec3_t &out_exit)
+{
+	vec3_t right = { -normal[1], normal[0], 0.0f };
+	vec3_t dirs[5];
+	int32_t dir_count = 0;
+
+	vec3_t to_goal = goal_pos - self->s.origin;
+	to_goal[2] = 0.0f;
+	float goal_horiz = to_goal.length();
+	if (goal_horiz > 8.0f)
+		to_goal /= goal_horiz;
+	else
+		to_goal = {};
+
+	if (climb_dir > 0.0f)
+	{
+		dirs[dir_count++] = -normal;
+		if (goal_horiz > 8.0f && to_goal.dot(-normal) < 0.92f)
+			dirs[dir_count++] = to_goal;
+		dirs[dir_count++] = right;
+		dirs[dir_count++] = -right;
+		dirs[dir_count++] = normal;
+	}
+	else
+	{
+		if (goal_horiz > 8.0f)
+			dirs[dir_count++] = to_goal;
+		dirs[dir_count++] = normal;
+		dirs[dir_count++] = right;
+		dirs[dir_count++] = -right;
+		dirs[dir_count++] = -normal;
+	}
+
+	static constexpr float lifts[] = { 0.0f, 14.0f, 28.0f };
+	static constexpr float step_dists[] = { 36.0f, 48.0f, 62.0f };
+
+	for (int32_t i = 0; i < dir_count; i++)
+	{
+		const vec3_t &dir = dirs[i];
+		for (float lift : lifts)
+		{
+			vec3_t up_end = self->s.origin + vec3_t { 0.0f, 0.0f, lift };
+			trace_t up_tr = gi.trace(self->s.origin, self->mins, self->maxs, up_end, self, MASK_MONSTERSOLID);
+			if (up_tr.startsolid || up_tr.allsolid)
+				continue;
+			if (lift > 0.0f && up_tr.fraction < 0.75f)
+				continue;
+
+			for (float step_d : step_dists)
+			{
+				vec3_t fwd_end = up_tr.endpos + (dir * step_d);
+				trace_t fwd_tr = gi.trace(up_tr.endpos, self->mins, self->maxs, fwd_end, self, MASK_MONSTERSOLID);
+				if (fwd_tr.startsolid || fwd_tr.allsolid)
+					continue;
+
+				vec3_t moved = fwd_tr.endpos - up_tr.endpos;
+				moved[2] = 0.0f;
+				if (moved.length() < 22.0f)
+					continue;
+
+				vec3_t floor_end = fwd_tr.endpos - vec3_t { 0.0f, 0.0f, 60.0f };
+				trace_t floor_tr = gi.trace(fwd_tr.endpos, self->mins, self->maxs, floor_end, self, MASK_MONSTERSOLID | MASK_WATER);
+				if (floor_tr.fraction == 1.0f || floor_tr.startsolid || floor_tr.allsolid)
+					continue;
+				if (floor_tr.plane.normal[2] < 0.7f)
+					continue;
+				if (floor_tr.contents & CONTENTS_LADDER)
+					continue;
+				if (!Actor_LandingIsSafe(self, floor_tr.endpos))
+					continue;
+
+				float min_floor_z = climb_dir > 0.0f ? (self->s.origin[2] - 32.0f) : (self->s.origin[2] - 28.0f);
+				if (floor_tr.endpos[2] < min_floor_z)
+					continue;
+
+				// Keep the elevated clearance Z when mantling over protruding top rails; the final touchdown drops onto the floor.
+				out_exit = { floor_tr.endpos[0], floor_tr.endpos[1], max(floor_tr.endpos[2], up_tr.endpos[2]) };
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+static bool Actor_FindLadderBottomStepOff(edict_t *self, const vec3_t &normal, const vec3_t &floor_pos, vec3_t &out_exit)
+{
+	vec3_t right = { -normal[1], normal[0], 0.0f };
+	const vec3_t dirs[] = { normal, right, -right };
+
+	for (const vec3_t &dir : dirs)
+	{
+		vec3_t step_end = floor_pos + (dir * 22.0f);
+		trace_t fwd_tr = gi.trace(floor_pos, self->mins, self->maxs, step_end, self, MASK_MONSTERSOLID);
+		if (fwd_tr.startsolid || fwd_tr.allsolid || fwd_tr.fraction < 0.65f)
+			continue;
+
+		vec3_t down_end = fwd_tr.endpos - vec3_t { 0.0f, 0.0f, 32.0f };
+		trace_t floor_tr = gi.trace(fwd_tr.endpos, self->mins, self->maxs, down_end, self, MASK_MONSTERSOLID | MASK_WATER);
+		if (floor_tr.fraction < 1.0f && !floor_tr.startsolid &&
+			floor_tr.plane.normal[2] >= 0.7f &&
+			!(floor_tr.contents & CONTENTS_LADDER) &&
+			Actor_LandingIsSafe(self, floor_tr.endpos))
+		{
+			out_exit = floor_tr.endpos;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static void Actor_FinishLadderClimb(edict_t *self)
+{
+	if (!self || !self->inuse)
+		return;
+
+	Actor_CancelLadder(self);
+
+	if (self->health <= 0 || self->deadflag)
+		return;
+
+	if (self->enemy && self->enemy->inuse)
+	{
+		actor_run(self);
+		return;
+	}
+
+	if ((self->monsterinfo.aiflags & AI_ACTOR_FOLLOW) && self->goalentity && self->goalentity->inuse)
+	{
+		actor_walk(self);
+		return;
+	}
+
+	if (self->movetarget && self->movetarget->inuse)
+	{
+		actor_walk(self);
+		return;
+	}
+
+	actor_stand(self);
+}
+
+static vec3_t Actor_ResolveLadderGoalPos(edict_t *self)
+{
+	if (self->enemy && self->enemy->inuse)
+		return self->enemy->s.origin;
+
+	if ((self->monsterinfo.aiflags & AI_ACTOR_FOLLOW) && self->target_ent && self->target_ent->inuse)
+	{
+		if (self->goalentity && self->goalentity->inuse && self->goalentity != self->target_ent)
+		{
+			float climb_dir = self->movedir[2];
+			float escort_z = self->target_ent->s.origin[2];
+			float goal_z = self->goalentity->s.origin[2];
+			if ((climb_dir > 0.0f && escort_z > goal_z) || (climb_dir < 0.0f && escort_z < goal_z))
+				return self->target_ent->s.origin;
+		}
+		else
+		{
+			return self->target_ent->s.origin;
+		}
+	}
+
+	if (self->goalentity && self->goalentity->inuse)
+		return self->goalentity->s.origin;
+
+	return self->pos1;
+}
+
+static void ai_actor_ladder(edict_t *self, float dist)
+{
+	if (!self || !self->inuse || self->health <= 0 || self->deadflag)
+	{
+		Actor_CancelLadder(self);
+		return;
+	}
+
+	if (!(self->monsterinfo.aiflags & AI_ACTOR_CLIMBING))
+	{
+		Actor_FinishLadderClimb(self);
+		return;
+	}
+
+	self->flags |= FL_FLY;
+	self->velocity = {};
+	self->groundentity = nullptr;
+
+	float step = dist > 0.0f ? dist : (ACTOR_LADDER_CLIMB_SPEED * self->monsterinfo.scale / max(1.0f, static_cast<float>(gi.tick_rate / 10)));
+	vec3_t normal = { self->movedir[0], self->movedir[1], 0.0f };
+	if (normal.lengthSquared() < 0.01f)
+	{
+		Actor_FinishLadderClimb(self);
+		return;
+	}
+	normal.normalize();
+	float climb_dir = self->movedir[2] >= 0.0f ? 1.0f : -1.0f;
+
+	vec3_t goal_pos = Actor_ResolveLadderGoalPos(self);
+	self->pos1[2] = goal_pos[2];
+
+	// Phase 1 / Phase 3: Smooth mount glide onto shaft OR smooth mantle/step-off dismount onto landing floor.
+	if (self->monsterinfo.fly_pinned)
+	{
+		bool dismounting = self->monsterinfo.fly_above;
+		vec3_t to_wp = self->pos2 - self->s.origin;
+		float wp_dist = to_wp.length();
+
+		if (dismounting)
+		{
+			vec3_t exit_horiz = { to_wp[0], to_wp[1], 0.0f };
+			if (exit_horiz.lengthSquared() > 4.0f)
+				self->ideal_yaw = vectoyaw(exit_horiz);
+		}
+		else
+		{
+			self->ideal_yaw = vectoyaw(-normal);
+		}
+		M_ChangeYaw(self);
+
+		if (wp_dist <= 4.0f)
+		{
+			trace_t snap_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->pos2, self, MASK_MONSTERSOLID);
+			if (!snap_tr.startsolid && !snap_tr.allsolid)
+			{
+				self->s.origin = snap_tr.endpos;
+				gi.linkentity(self);
+				G_TouchTriggers(self);
+			}
+
+			if (dismounting)
+			{
+				trace_t drop_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin - vec3_t { 0.0f, 0.0f, 56.0f }, self, MASK_MONSTERSOLID);
+				if (drop_tr.fraction < 1.0f && !drop_tr.startsolid && drop_tr.plane.normal[2] >= 0.7f)
+					self->s.origin = drop_tr.endpos;
+				Actor_FinishLadderClimb(self);
+				return;
+			}
+
+			self->monsterinfo.fly_pinned = false;
+			self->monsterinfo.fly_above = false;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			Actor_EmitLadderStepSound(self, true);
+			return;
+		}
+
+		// Lift vertically first whenever a mount/mantle waypoint sits above a top rail/lip.
+		vec3_t move_step;
+		float glide_speed = step * (dismounting ? 1.25f : 1.15f);
+		if (to_wp[2] > 4.0f)
+		{
+			float dz = min(to_wp[2], glide_speed);
+			move_step = { 0.0f, 0.0f, dz };
+		}
+		else
+		{
+			move_step = to_wp * min(1.0f, glide_speed / wp_dist);
+		}
+
+		trace_t glide_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin + move_step, self, MASK_MONSTERSOLID);
+		if (!glide_tr.startsolid && !glide_tr.allsolid && glide_tr.fraction > 0.1f)
+		{
+			self->s.origin = glide_tr.endpos;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+			return;
+		}
+
+		// Blocked while gliding: yield politely to allies, or land if we already have solid floor underneath.
+		if (glide_tr.ent && Actor_IsFriendlyEntity(glide_tr.ent))
+		{
+			if (dismounting)
+			{
+				trace_t floor_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin - vec3_t { 0.0f, 0.0f, 20.0f }, self, MASK_MONSTERSOLID);
+				if (floor_tr.fraction < 1.0f && !floor_tr.startsolid && floor_tr.plane.normal[2] >= 0.7f && !(floor_tr.contents & CONTENTS_LADDER))
+				{
+					self->s.origin = floor_tr.endpos;
+					Actor_FinishLadderClimb(self);
+					return;
+				}
+			}
+
+			self->monsterinfo.aiflags |= AI_HOLD_FRAME;
+			self->monsterinfo.fly_acceleration += gi.frame_time_s;
+			if (self->monsterinfo.fly_acceleration < 2.5f)
+				return;
+		}
+
+		Actor_FinishLadderClimb(self);
+		return;
+	}
+
+	// Phase 2: Active vertical ladder climbing.
+	self->ideal_yaw = vectoyaw(-normal);
+	M_ChangeYaw(self);
+
+	// Gently stay centered/aligned against the ladder standoff XY while tracking angled/offset rungs.
+	trace_t face_tr;
+	bool has_chest_ladder = Actor_ProbeLadderBrush(self, self->s.origin + vec3_t { 0.0f, 0.0f, 4.0f }, -normal, 28.0f, face_tr);
+	if (has_chest_ladder && !face_tr.startsolid)
+	{
+		vec3_t refreshed_normal;
+		if (Actor_SanitizeLadderNormal(face_tr.plane.normal, -normal, refreshed_normal))
+		{
+			normal = refreshed_normal;
+			self->movedir[0] = normal[0];
+			self->movedir[1] = normal[1];
+		}
+
+		vec3_t desired_xy = face_tr.endpos + (normal * 2.0f);
+		vec3_t horiz_err = { desired_xy[0] - self->s.origin[0], desired_xy[1] - self->s.origin[1], 0.0f };
+		float err_len = horiz_err.length();
+		if (err_len > 1.5f && err_len < 24.0f)
+		{
+			vec3_t nudge = horiz_err * min(1.0f, 2.0f / err_len);
+			trace_t align_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin + nudge, self, MASK_MONSTERSOLID);
+			if (!align_tr.startsolid && !align_tr.allsolid && align_tr.fraction > 0.5f)
+				self->s.origin = align_tr.endpos;
+		}
+	}
+
+	trace_t feet_tr;
+	bool has_feet_ladder = Actor_ProbeLadderBrush(self, self->s.origin + vec3_t { 0.0f, 0.0f, -16.0f }, -normal, 28.0f, feet_tr);
+
+	if (climb_dir > 0.0f)
+	{
+		// Check for top or target-level floor dismount when approaching the top of the rungs or target elevation.
+		bool near_top = !has_chest_ladder || (self->s.origin[2] >= goal_pos[2] - 8.0f);
+		if (near_top)
+		{
+			vec3_t exit_pos;
+			if (Actor_FindLadderTopExit(self, normal, goal_pos, climb_dir, exit_pos))
+			{
+				self->pos2 = exit_pos;
+				self->monsterinfo.fly_pinned = true;
+				self->monsterinfo.fly_above = true;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+				return;
+			}
+		}
+
+		if (!has_chest_ladder && !has_feet_ladder)
+		{
+			vec3_t exit_pos;
+			if (Actor_FindLadderTopExit(self, normal, goal_pos, climb_dir, exit_pos))
+			{
+				self->pos2 = exit_pos;
+				self->monsterinfo.fly_pinned = true;
+				self->monsterinfo.fly_above = true;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+				return;
+			}
+
+			Actor_FinishLadderClimb(self);
+			return;
+		}
+
+		trace_t up_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin + vec3_t { 0.0f, 0.0f, step }, self, MASK_MONSTERSOLID);
+		if (!up_tr.startsolid && !up_tr.allsolid && up_tr.fraction >= 0.8f)
+		{
+			self->s.origin = up_tr.endpos;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+			Actor_EmitLadderStepSound(self);
+			return;
+		}
+
+		// Politely pause on the rungs if a player or fellow marine is directly above us.
+		if (up_tr.ent && Actor_IsFriendlyEntity(up_tr.ent))
+		{
+			self->monsterinfo.aiflags |= AI_HOLD_FRAME;
+			self->monsterinfo.fly_acceleration += gi.frame_time_s;
+			if (self->monsterinfo.fly_acceleration >= ACTOR_LADDER_WAIT_TIMEOUT)
+			{
+				self->movedir[2] = -1.0f;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			}
+			return;
+		}
+
+		// Hit a ceiling, top lip, or protruding top bracket: try dismounting first, then nudging outward around a bracket.
+		vec3_t exit_pos;
+		if (Actor_FindLadderTopExit(self, normal, goal_pos, climb_dir, exit_pos))
+		{
+			self->pos2 = exit_pos;
+			self->monsterinfo.fly_pinned = true;
+			self->monsterinfo.fly_above = true;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			return;
+		}
+
+		vec3_t out_pt = self->s.origin + (normal * 6.0f);
+		trace_t out_tr = gi.trace(self->s.origin, self->mins, self->maxs, out_pt, self, MASK_MONSTERSOLID);
+		trace_t clear_up = gi.trace(out_tr.endpos, self->mins, self->maxs, out_tr.endpos + vec3_t { 0.0f, 0.0f, step }, self, MASK_MONSTERSOLID);
+		trace_t keep_ladder;
+		if (!out_tr.startsolid && out_tr.fraction > 0.5f && clear_up.fraction >= 0.8f &&
+			Actor_ProbeLadderBrush(self, clear_up.endpos, -normal, 28.0f, keep_ladder))
+		{
+			self->s.origin = clear_up.endpos;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+			Actor_EmitLadderStepSound(self);
+			return;
+		}
+
+		// Blocked by an impassable hatch or low ceiling: reverse cleanly and climb back down.
+		self->monsterinfo.aiflags |= AI_HOLD_FRAME;
+		self->monsterinfo.fly_acceleration += gi.frame_time_s;
+		if (self->monsterinfo.fly_acceleration >= 0.6f)
+		{
+			self->movedir[2] = -1.0f;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+		}
+	}
+	else
+	{
+		// Climbing DOWN: check for reaching an intermediate deck at our goal's elevation.
+		if (self->s.origin[2] <= goal_pos[2] + 8.0f)
+		{
+			vec3_t exit_pos;
+			if (Actor_FindLadderTopExit(self, normal, goal_pos, climb_dir, exit_pos) &&
+				fabsf(exit_pos[2] - goal_pos[2]) <= 36.0f)
+			{
+				self->pos2 = exit_pos;
+				self->monsterinfo.fly_pinned = true;
+				self->monsterinfo.fly_above = true;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+				return;
+			}
+		}
+
+		trace_t down_tr = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin - vec3_t { 0.0f, 0.0f, step + 2.0f }, self, MASK_MONSTERSOLID | MASK_WATER);
+		if (!down_tr.startsolid && !down_tr.allsolid && down_tr.fraction < 1.0f && down_tr.plane.normal[2] >= 0.7f)
+		{
+			if (down_tr.ent && Actor_IsFriendlyEntity(down_tr.ent))
+			{
+				self->monsterinfo.aiflags |= AI_HOLD_FRAME;
+				self->monsterinfo.fly_acceleration += gi.frame_time_s;
+				if (self->monsterinfo.fly_acceleration >= ACTOR_LADDER_WAIT_TIMEOUT)
+				{
+					vec3_t step_off;
+					if (Actor_FindLadderBottomStepOff(self, normal, self->s.origin, step_off))
+					{
+						self->pos2 = step_off;
+						self->monsterinfo.fly_pinned = true;
+						self->monsterinfo.fly_above = true;
+						self->monsterinfo.fly_acceleration = 0.0f;
+						self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+					}
+					else
+					{
+						self->movedir[2] = 1.0f;
+						self->monsterinfo.fly_acceleration = 0.0f;
+						self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+					}
+				}
+				return;
+			}
+
+			// Reached solid floor at the bottom of the ladder: step smoothly clear of the ladder base.
+			self->s.origin = down_tr.endpos;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+
+			vec3_t step_off;
+			if (Actor_FindLadderBottomStepOff(self, normal, self->s.origin, step_off))
+			{
+				self->pos2 = step_off;
+				self->monsterinfo.fly_pinned = true;
+				self->monsterinfo.fly_above = true;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+				return;
+			}
+
+			Actor_FinishLadderClimb(self);
+			return;
+		}
+
+		if (!has_chest_ladder && !has_feet_ladder)
+		{
+			Actor_FinishLadderClimb(self);
+			return;
+		}
+
+		trace_t move_down = gi.trace(self->s.origin, self->mins, self->maxs, self->s.origin - vec3_t { 0.0f, 0.0f, step }, self, MASK_MONSTERSOLID);
+		if (!move_down.startsolid && !move_down.allsolid && move_down.fraction >= 0.8f)
+		{
+			self->s.origin = move_down.endpos;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+			Actor_EmitLadderStepSound(self);
+			return;
+		}
+
+		if (move_down.ent && Actor_IsFriendlyEntity(move_down.ent))
+		{
+			self->monsterinfo.aiflags |= AI_HOLD_FRAME;
+			self->monsterinfo.fly_acceleration += gi.frame_time_s;
+			if (self->monsterinfo.fly_acceleration >= ACTOR_LADDER_WAIT_TIMEOUT)
+			{
+				self->movedir[2] = 1.0f;
+				self->monsterinfo.fly_acceleration = 0.0f;
+				self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			}
+			return;
+		}
+
+		// Try clearing a protruding lower bracket before releasing cleanly.
+		vec3_t out_pt = self->s.origin + (normal * 6.0f);
+		trace_t out_tr = gi.trace(self->s.origin, self->mins, self->maxs, out_pt, self, MASK_MONSTERSOLID);
+		trace_t clear_down = gi.trace(out_tr.endpos, self->mins, self->maxs, out_tr.endpos - vec3_t { 0.0f, 0.0f, step }, self, MASK_MONSTERSOLID);
+		if (!out_tr.startsolid && out_tr.fraction > 0.5f && clear_down.fraction >= 0.8f)
+		{
+			self->s.origin = clear_down.endpos;
+			self->monsterinfo.fly_acceleration = 0.0f;
+			self->monsterinfo.aiflags &= ~AI_HOLD_FRAME;
+			gi.linkentity(self);
+			G_TouchTriggers(self);
+			Actor_EmitLadderStepSound(self);
+			return;
+		}
+
+		Actor_FinishLadderClimb(self);
+	}
+}
+
+mframe_t actor_frames_ladder[] = {
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED },
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED },
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED },
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED },
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED },
+	{ ai_actor_ladder, ACTOR_LADDER_CLIMB_SPEED }
+};
+MMOVE_T(actor_move_ladder) = { ACTOR_FRAME_WALK_FIRST, ACTOR_FRAME_WALK_LAST, actor_frames_ladder, nullptr };
+
+static void Actor_BeginLadderClimb(edict_t *self, const actor_ladder_hit_t &hit, float target_z)
+{
+	monster_done_dodge(self);
+
+	self->flags |= FL_FLY;
+	self->monsterinfo.aiflags |= AI_ACTOR_CLIMBING;
+	self->monsterinfo.aiflags &= ~(AI_HOLD_FRAME | AI_PATHING);
+	self->velocity = {};
+	self->groundentity = nullptr;
+	self->movedir = { hit.normal[0], hit.normal[1], hit.climb_dir };
+	self->pos1 = { hit.climb_pos[0], hit.climb_pos[1], target_z };
+	self->ideal_yaw = vectoyaw(-hit.normal);
+	self->monsterinfo.fly_acceleration = 0.0f;
+	self->monsterinfo.fly_recovery_time = 0_ms;
+	self->monsterinfo.fly_min_distance = self->s.origin[2];
+
+	if (hit.needs_mount_glide)
+	{
+		self->pos2 = hit.mount_pos;
+		self->monsterinfo.fly_pinned = true;
+		self->monsterinfo.fly_above = false;
+	}
+	else
+	{
+		trace_t align_tr = gi.trace(self->s.origin, self->mins, self->maxs, hit.climb_pos, self, MASK_MONSTERSOLID);
+		if (!align_tr.startsolid && !align_tr.allsolid)
+			self->s.origin = align_tr.endpos;
+		self->monsterinfo.fly_pinned = false;
+		self->monsterinfo.fly_above = false;
+		Actor_EmitLadderStepSound(self, true);
+	}
+
+	M_SetAnimation(self, &actor_move_ladder, true);
+	gi.linkentity(self);
+}
+
+static bool Actor_ProbeLadderUp(edict_t *self, float search_yaw, float reach, actor_ladder_hit_t &out, bool *blocked_by_ladder_ally)
+{
+	// Search all 360 degrees prioritized toward search_yaw so an actor right at a ladder
+	// mounts immediately even if the elevated goal moved off to the side or behind the ladder.
+	static constexpr float yaw_offsets[] = {
+		0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f, 120.0f, -120.0f, 150.0f, -150.0f, 180.0f
+	};
+	static constexpr float height_offsets[] = { 0.0f, 16.0f };
+
+	for (float yaw_off : yaw_offsets)
+	{
+		vec3_t fwd;
+		AngleVectors(vec3_t { 0.0f, anglemod(search_yaw + yaw_off), 0.0f }, fwd, nullptr, nullptr);
+
+		for (float h_off : height_offsets)
+		{
+			vec3_t start = self->s.origin + vec3_t { 0.0f, 0.0f, h_off };
+			trace_t tr;
+			if (!Actor_ProbeLadderBrush(self, start, fwd, reach, tr))
+				continue;
+
+			vec3_t normal;
+			vec3_t candidate;
+			if (tr.startsolid)
+			{
+				// Standing inside a non-solid CONTENTS_LADDER volume: find the backing wall normal.
+				trace_t wall_tr = gi.trace(start, self->mins, self->maxs, start + (fwd * 32.0f), self, MASK_MONSTERSOLID);
+				if (wall_tr.fraction < 1.0f && !wall_tr.startsolid &&
+					Actor_SanitizeLadderNormal(wall_tr.plane.normal, fwd, normal))
+				{
+					candidate = { wall_tr.endpos[0], wall_tr.endpos[1], self->s.origin[2] };
+				}
+				else if (Actor_SanitizeLadderNormal(-fwd, fwd, normal))
+				{
+					candidate = self->s.origin;
+				}
+				else
+				{
+					continue;
+				}
+			}
+			else
+			{
+				if (!Actor_SanitizeLadderNormal(tr.plane.normal, fwd, normal))
+					continue;
+				candidate = { tr.endpos[0] + normal[0] * 2.0f, tr.endpos[1] + normal[1] * 2.0f, self->s.origin[2] };
+			}
+
+			vec3_t climb_pos;
+			if (!Actor_ValidateLadderStandoff(self, candidate, normal, climb_pos, blocked_by_ladder_ally))
+				continue;
+
+			trace_t path_tr = gi.trace(self->s.origin, self->mins, self->maxs, climb_pos, self, MASK_MONSTERSOLID);
+			if (path_tr.startsolid || path_tr.allsolid || path_tr.fraction < 0.75f)
+			{
+				if (blocked_by_ladder_ally && path_tr.ent && Actor_IsFriendlyEntity(path_tr.ent) && Actor_EntityIsOnLadder(path_tr.ent))
+					*blocked_by_ladder_ally = true;
+				continue;
+			}
+
+			if (!Actor_VerifyLadderVerticalSpan(self, climb_pos, normal, 1.0f, blocked_by_ladder_ally))
+				continue;
+
+			out.valid = true;
+			out.normal = normal;
+			out.climb_pos = climb_pos;
+			out.mount_pos = climb_pos;
+			out.climb_dir = 1.0f;
+			out.needs_mount_glide = (climb_pos - self->s.origin).lengthSquared() > 36.0f;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+static bool Actor_ProbeLadderDown(edict_t *self, float search_yaw, actor_ladder_hit_t &out, bool *blocked_by_ladder_ally)
+{
+	static constexpr float yaw_offsets[] = {
+		0.0f, 30.0f, -30.0f, 60.0f, -60.0f, 90.0f, -90.0f, 120.0f, -120.0f, 150.0f, -150.0f, 180.0f
+	};
+	static constexpr float step_dists[] = { 36.0f, 48.0f, 62.0f, 78.0f };
+
+	for (float yaw_off : yaw_offsets)
+	{
+		vec3_t fwd, right;
+		AngleVectors(vec3_t { 0.0f, anglemod(search_yaw + yaw_off), 0.0f }, fwd, right, nullptr);
+
+		for (float step_d : step_dists)
+		{
+			vec3_t launch_origin = self->s.origin;
+			vec3_t ledge_over = launch_origin + (fwd * step_d);
+			trace_t over_tr = gi.trace(launch_origin, self->mins, self->maxs, ledge_over, self, MASK_MONSTERSOLID);
+
+			// Clear top ladder handles sticking up 16-24u above a ledge edge.
+			if (over_tr.fraction < 1.0f && (over_tr.contents & CONTENTS_LADDER))
+			{
+				vec3_t lifted = self->s.origin + vec3_t { 0.0f, 0.0f, 24.0f };
+				trace_t lift_tr = gi.trace(self->s.origin, self->mins, self->maxs, lifted, self, MASK_MONSTERSOLID);
+				if (!lift_tr.startsolid && lift_tr.fraction >= 0.8f)
+				{
+					launch_origin = lift_tr.endpos;
+					ledge_over = launch_origin + (fwd * step_d);
+					over_tr = gi.trace(launch_origin, self->mins, self->maxs, ledge_over, self, MASK_MONSTERSOLID);
+				}
+			}
+
+			if (over_tr.startsolid || over_tr.allsolid || over_tr.fraction < 0.9f)
+			{
+				if (blocked_by_ladder_ally && over_tr.ent && Actor_IsFriendlyEntity(over_tr.ent) && Actor_EntityIsOnLadder(over_tr.ent))
+					*blocked_by_ladder_ally = true;
+				continue;
+			}
+
+			ledge_over = over_tr.endpos;
+
+			// Confirm there is an actual drop below ledge_over (not flat solid floor).
+			trace_t drop_check = gi.trace(ledge_over, self->mins, self->maxs, ledge_over - vec3_t { 0.0f, 0.0f, 44.0f }, self, MASK_MONSTERSOLID);
+			if (drop_check.fraction < 0.5f && !(drop_check.contents & CONTENTS_LADDER))
+				continue;
+
+			vec3_t below_pt = { ledge_over[0], ledge_over[1], self->absmin[2] - 28.0f };
+			const vec3_t probe_dirs[] = { -fwd, fwd, right, -right };
+
+			for (const vec3_t &pdir : probe_dirs)
+			{
+				trace_t tr;
+				if (!Actor_ProbeLadderBrush(self, below_pt, pdir, 48.0f, tr))
+					continue;
+
+				vec3_t normal;
+				if (!Actor_SanitizeLadderNormal(tr.startsolid ? -pdir : tr.plane.normal, pdir, normal))
+					continue;
+
+				vec3_t cand = tr.startsolid
+					? vec3_t { below_pt[0], below_pt[1], self->absmin[2] - 12.0f }
+					: vec3_t { tr.endpos[0] + normal[0] * 2.0f, tr.endpos[1] + normal[1] * 2.0f, self->absmin[2] - 12.0f };
+
+				vec3_t climb_pos;
+				if (!Actor_ValidateLadderStandoff(self, cand, normal, climb_pos, blocked_by_ladder_ally))
+					continue;
+
+				vec3_t mount_pos = { climb_pos[0], climb_pos[1], launch_origin[2] };
+				trace_t to_mount = gi.trace(launch_origin, self->mins, self->maxs, mount_pos, self, MASK_MONSTERSOLID);
+				if (to_mount.startsolid || to_mount.allsolid || to_mount.fraction < 0.9f)
+				{
+					if (blocked_by_ladder_ally && to_mount.ent && Actor_IsFriendlyEntity(to_mount.ent) && Actor_EntityIsOnLadder(to_mount.ent))
+						*blocked_by_ladder_ally = true;
+					continue;
+				}
+
+				trace_t into_shaft = gi.trace(mount_pos, self->mins, self->maxs, climb_pos, self, MASK_MONSTERSOLID);
+				if (into_shaft.startsolid || into_shaft.allsolid || into_shaft.fraction < 0.9f)
+				{
+					if (blocked_by_ladder_ally && into_shaft.ent && Actor_IsFriendlyEntity(into_shaft.ent) && Actor_EntityIsOnLadder(into_shaft.ent))
+						*blocked_by_ladder_ally = true;
+					continue;
+				}
+
+				if (!Actor_VerifyLadderVerticalSpan(self, climb_pos, normal, -1.0f, blocked_by_ladder_ally))
+					continue;
+
+				out.valid = true;
+				out.normal = normal;
+				out.climb_pos = climb_pos;
+				out.mount_pos = mount_pos;
+				out.climb_dir = -1.0f;
+				out.needs_mount_glide = true;
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+bool Actor_TryStartLadder(edict_t *self, edict_t *goal, float dist)
+{
+	if (!self || !self->inuse || self->health <= 0 || self->deadflag)
+		return false;
+
+	if (Actor_IsOnLadder(self))
+		return true;
+
+	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+		return false;
+
+	if (!self->groundentity || self->monsterinfo.active_move == &actor_move_jump)
+		return false;
+
+	if (self->monsterinfo.melee_debounce_time > level.time)
+		return false;
+
+	if (!goal || !goal->inuse)
+		return false;
+
+	float target_z = goal->s.origin[2];
+	float dz = target_z - self->s.origin[2];
+
+	// When approaching a breadcrumb or ladder-entry waypoint, look ahead to the escort/movetarget elevation.
+	if ((self->monsterinfo.aiflags & AI_ACTOR_FOLLOW) && self->target_ent && self->target_ent->inuse && goal != self->target_ent)
+	{
+		float escort_dz = self->target_ent->s.origin[2] - self->s.origin[2];
+		if (fabsf(dz) < ACTOR_LADDER_MIN_DZ && fabsf(escort_dz) >= ACTOR_LADDER_MIN_DZ)
+		{
+			target_z = self->target_ent->s.origin[2];
+			dz = escort_dz;
+		}
+	}
+	else if (self->movetarget && self->movetarget->inuse && goal != self->movetarget)
+	{
+		float move_dz = self->movetarget->s.origin[2] - self->s.origin[2];
+		if (fabsf(dz) < ACTOR_LADDER_MIN_DZ && fabsf(move_dz) >= ACTOR_LADDER_MIN_DZ)
+		{
+			target_z = self->movetarget->s.origin[2];
+			dz = move_dz;
+		}
+	}
+
+	if (fabsf(dz) < ACTOR_LADDER_MIN_DZ)
+		return false;
+
+	vec3_t to_goal = goal->s.origin - self->s.origin;
+	to_goal[2] = 0.0f;
+	float search_yaw = to_goal.lengthSquared() >= 16.0f ? vectoyaw(to_goal) : self->ideal_yaw;
+
+	actor_ladder_hit_t hit;
+	bool ally_waiting = false;
+
+	if (dz > 0.0f)
+	{
+		if (Actor_ProbeLadderUp(self, search_yaw, max(dist + 36.0f, 52.0f), hit, &ally_waiting))
+		{
+			Actor_BeginLadderClimb(self, hit, target_z);
+			return true;
+		}
+	}
+	else
+	{
+		if (Actor_ProbeLadderDown(self, search_yaw, hit, &ally_waiting))
+		{
+			Actor_BeginLadderClimb(self, hit, target_z);
+			return true;
+		}
+	}
+
+	// If an ally is actively climbing right in front of us, pause politely instead of jumping into them.
+	return ally_waiting;
+}
+
+bool Actor_FindNearbyLadderEntry(edict_t *self, const vec3_t &goal_pos, vec3_t &out_entry)
+{
+	if (!self || !self->inuse || Actor_IsOnLadder(self) || !self->groundentity)
+		return false;
+
+	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+		return false;
+
+	if (self->monsterinfo.melee_debounce_time > level.time)
+		return false;
+
+	float dz = goal_pos[2] - self->s.origin[2];
+	if (fabsf(dz) < 48.0f)
+	{
+		self->monsterinfo.fly_recovery_time = 0_ms;
+		self->monsterinfo.fly_recovery_dir = {};
+		return false;
+	}
+
+	if (self->monsterinfo.fly_recovery_time > level.time)
+	{
+		const vec3_t &cached = self->monsterinfo.fly_recovery_dir;
+		if (cached.lengthSquared() > 1.0f && fabsf(cached[2] - self->s.origin[2]) <= 72.0f)
+		{
+			out_entry = cached;
+			return true;
+		}
+		return false;
+	}
+
+	bool going_up = dz > 0.0f;
+	bool found = false;
+	float best_score = std::numeric_limits<float>::infinity();
+	vec3_t best_entry = {};
+
+	constexpr int32_t NUM_RAYS = 24;
+	for (int32_t i = 0; i < NUM_RAYS; i++)
+	{
+		float yaw = i * (360.0f / NUM_RAYS);
+		vec3_t dir;
+		AngleVectors(vec3_t { 0.0f, yaw, 0.0f }, dir, nullptr, nullptr);
+
+		// For downward ladders flush with a floor edge, probing CONTENTS_LADDER below absmin.z
+		// passes cleanly through solid floors to detect the ladder face directly under the lip.
+		vec3_t probe_start = going_up
+			? (self->s.origin + vec3_t { 0.0f, 0.0f, 16.0f })
+			: vec3_t { self->s.origin[0], self->s.origin[1], self->absmin[2] - 28.0f };
+
+		trace_t tr = gi.trace(probe_start, self->mins, self->maxs, probe_start + (dir * ACTOR_LADDER_SEARCH_RADIUS), self, CONTENTS_LADDER);
+		if (!going_up && tr.fraction == 1.0f && !tr.startsolid)
+		{
+			vec3_t alt_start = self->s.origin;
+			tr = gi.trace(alt_start, self->mins, self->maxs, alt_start + (dir * ACTOR_LADDER_SEARCH_RADIUS), self, CONTENTS_LADDER);
+		}
+
+		if (tr.startsolid || tr.fraction == 1.0f || !(tr.contents & CONTENTS_LADDER))
+			continue;
+
+		vec3_t normal;
+		if (!Actor_SanitizeLadderNormal(tr.plane.normal, dir, normal))
+			continue;
+
+		if (going_up)
+		{
+			vec3_t check_above = { tr.endpos[0] + normal[0] * 6.0f, tr.endpos[1] + normal[1] * 6.0f, self->s.origin[2] + 32.0f };
+			trace_t span_tr;
+			if (!Actor_ProbeLadderBrush(self, check_above, -normal, 28.0f, span_tr))
+				continue;
+
+			// tr.endpos from the hull trace is already offset by 16u from the ladder face.
+			vec3_t entry = { tr.endpos[0] + normal[0] * 8.0f, tr.endpos[1] + normal[1] * 8.0f, self->s.origin[2] };
+			trace_t occ = gi.trace(entry, self->mins, self->maxs, entry, self, MASK_MONSTERSOLID);
+			if (occ.startsolid || occ.allsolid)
+				continue;
+
+			trace_t floor_tr = gi.trace(entry, self->mins, self->maxs, entry - vec3_t { 0.0f, 0.0f, 56.0f }, self, MASK_MONSTERSOLID | MASK_WATER);
+			if (floor_tr.fraction == 1.0f || floor_tr.startsolid || floor_tr.plane.normal[2] < 0.7f ||
+				!Actor_LandingIsSafe(self, floor_tr.endpos))
+				continue;
+
+			vec3_t los_tr_end = floor_tr.endpos + vec3_t { 0.0f, 0.0f, 16.0f };
+			trace_t los_tr = gi.traceline(self->s.origin + vec3_t { 0.0f, 0.0f, 16.0f }, los_tr_end, self, MASK_SOLID);
+			if (los_tr.fraction < 0.85f)
+				continue;
+
+			vec3_t to_goal_h = goal_pos - floor_tr.endpos;
+			to_goal_h[2] = 0.0f;
+			float score = (floor_tr.endpos - self->s.origin).length() + 0.65f * to_goal_h.length();
+			if (score < best_score)
+			{
+				best_score = score;
+				best_entry = floor_tr.endpos;
+				found = true;
+			}
+		}
+		else
+		{
+			vec3_t check_below = { tr.endpos[0] + normal[0] * 8.0f, tr.endpos[1] + normal[1] * 8.0f, self->absmin[2] - 56.0f };
+			trace_t span_tr;
+			if (!Actor_ProbeLadderBrush(self, check_below, -normal, 28.0f, span_tr))
+				continue;
+
+			vec3_t right = { -normal[1], normal[0], 0.0f };
+			// Account for both wall-edge ladders (ray hits back face, so +normal*8..20 is right at the ledge lip)
+			// and hatch/far-wall ladders (ray hits front face, so -normal*48..64 reaches the opposite deck edge).
+			const vec3_t candidates[] = {
+				vec3_t { tr.endpos[0] + normal[0] * 8.0f, tr.endpos[1] + normal[1] * 8.0f, self->s.origin[2] },
+				vec3_t { tr.endpos[0] + normal[0] * 20.0f, tr.endpos[1] + normal[1] * 20.0f, self->s.origin[2] },
+				vec3_t { tr.endpos[0] - normal[0] * 48.0f, tr.endpos[1] - normal[1] * 48.0f, self->s.origin[2] },
+				vec3_t { tr.endpos[0] - normal[0] * 64.0f, tr.endpos[1] - normal[1] * 64.0f, self->s.origin[2] },
+				vec3_t { tr.endpos[0] + right[0] * 40.0f, tr.endpos[1] + right[1] * 40.0f, self->s.origin[2] },
+				vec3_t { tr.endpos[0] - right[0] * 40.0f, tr.endpos[1] - right[1] * 40.0f, self->s.origin[2] }
+			};
+
+			for (const vec3_t &cand : candidates)
+			{
+				trace_t occ = gi.trace(cand, self->mins, self->maxs, cand, self, MASK_MONSTERSOLID);
+				if (occ.startsolid || occ.allsolid)
+					continue;
+
+				trace_t floor_tr = gi.trace(cand, self->mins, self->maxs, cand - vec3_t { 0.0f, 0.0f, 36.0f }, self, MASK_MONSTERSOLID | MASK_WATER);
+				if (floor_tr.fraction == 1.0f || floor_tr.startsolid || floor_tr.plane.normal[2] < 0.7f ||
+					(floor_tr.contents & CONTENTS_LADDER) || !Actor_LandingIsSafe(self, floor_tr.endpos))
+					continue;
+
+				trace_t los_tr = gi.traceline(self->s.origin + vec3_t { 0.0f, 0.0f, 16.0f }, floor_tr.endpos + vec3_t { 0.0f, 0.0f, 16.0f }, self, MASK_SOLID);
+				if (los_tr.fraction < 0.85f)
+					continue;
+
+				vec3_t to_goal_h = goal_pos - floor_tr.endpos;
+				to_goal_h[2] = 0.0f;
+				float score = (floor_tr.endpos - self->s.origin).length() + 0.65f * to_goal_h.length();
+				if (score < best_score)
+				{
+					best_score = score;
+					best_entry = floor_tr.endpos;
+					found = true;
+				}
+			}
+		}
+	}
+
+	if (found)
+	{
+		self->monsterinfo.fly_recovery_dir = best_entry;
+		self->monsterinfo.fly_recovery_time = level.time + 700_ms;
+		out_entry = best_entry;
+		return true;
+	}
+
+	self->monsterinfo.fly_recovery_dir = {};
+	self->monsterinfo.fly_recovery_time = level.time + 500_ms;
+	return false;
+}
+
 static bool Actor_BlockedCheckJump(edict_t *self, edict_t *goal, float dist)
 {
 	if (!self->monsterinfo.can_jump || !self->groundentity || !goal || !goal->inuse)
@@ -1053,10 +2218,16 @@ static bool Actor_BlockedCheckJump(edict_t *self, edict_t *goal, float dist)
 
 MONSTERINFO_BLOCKED(actor_blocked) (edict_t *self, float dist) -> bool
 {
+	if (Actor_IsOnLadder(self))
+		return true;
+
 	if (Actor_BlockedCheckDoor(self, dist))
 		return true;
 
 	edict_t *goal = self->enemy ? self->enemy : self->goalentity;
+
+	if (Actor_TryStartLadder(self, goal, dist))
+		return true;
 
 	if (Actor_BlockedCheckPlat(self, goal, dist))
 		return true;
@@ -1069,7 +2240,7 @@ MONSTERINFO_BLOCKED(actor_blocked) (edict_t *self, float dist) -> bool
 
 MONSTERINFO_SIDESTEP(actor_sidestep) (edict_t *self) -> bool
 {
-	if (self->monsterinfo.active_move == &actor_move_jump)
+	if (self->monsterinfo.active_move == &actor_move_jump || Actor_IsOnLadder(self))
 		return false;
 
 	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
@@ -1086,7 +2257,7 @@ MONSTERINFO_DODGE(actor_dodge) (edict_t *self, edict_t *attacker, gtime_t eta, t
 	if (self->health < 1 || self->deadflag)
 		return;
 
-	if (self->monsterinfo.active_move == &actor_move_jump)
+	if (self->monsterinfo.active_move == &actor_move_jump || Actor_IsOnLadder(self))
 		return;
 
 	// Never treat players or fellow friendly actors as enemies when dodging their shots.
