@@ -268,7 +268,7 @@ bool Pickup_Weapon(edict_t *ent, edict_t *other)
 			// RAFAEL: Don't get infinite ammo with trap
 			if (G_CheckInfiniteAmmo(ammo))
 				Add_Ammo(other, ammo, 1000);
-			else if (!Q_strcasecmp(ent->classname, "weapon_hellfury"))
+			else if (!Q_strcasecmp(ent->classname, "weapon_hellfury") && !(ent->spawnflags & SPAWNFLAG_ITEM_DROPPED_PLAYER))
 				Add_Ammo(other, ammo, 16);
 			else
 				Add_Ammo(other, ammo, ammo->quantity);

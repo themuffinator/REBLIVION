@@ -746,8 +746,9 @@ void Cmd_Use_f(edict_t *ent)
 	}
 	index = it->id;
 
-	// Paril: Use_Weapon handles weapon availability
-	if (!(it->flags & IF_WEAPON) && !ent->client->pers.inventory[index])
+	// Paril: Use_Weapon handles weapon availability; allow toggling an active RTDU even at 0 ammo.
+	const bool active_rtdu = (index == IT_ITEM_RTDU && ent->client->rtdu_turret && ent->client->rtdu_turret->inuse);
+	if (!(it->flags & IF_WEAPON) && !ent->client->pers.inventory[index] && !active_rtdu)
 	{
 		gi.LocClient_Print(ent, PRINT_HIGH, "$g_out_of_item", it->pickup_name);
 		return;

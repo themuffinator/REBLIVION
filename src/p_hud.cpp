@@ -841,10 +841,10 @@ void G_SetStats(edict_t *ent)
 				val = 1;
 			break;
 		case IT_ITEM_RTDU:
-			if (!ent->client->pers.inventory[powerup->id])
-				val = 0;
-			else if (ent->client->remote_view_active && ent->client->rtdu_turret && ent->client->remote_view_entity == ent->client->rtdu_turret)
+			if (ent->client->remote_view_active && ent->client->rtdu_turret && ent->client->remote_view_entity == ent->client->rtdu_turret)
 				val = 2;
+			else if (!ent->client->pers.inventory[powerup->id])
+				val = 0;
 			else
 				val = 1;
 			break;

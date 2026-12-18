@@ -9,7 +9,6 @@ bool Pickup_RTDU(edict_t *ent, edict_t *other);
 void Use_Weapon(edict_t *ent, gitem_t *inv);
 void rtdu_use(edict_t *ent, gitem_t *inv);
 void Drop_Weapon(edict_t *ent, gitem_t *inv);
-void Drop_RTDU(edict_t *ent, gitem_t *inv);
 
 void Weapon_Blaster(edict_t *ent);
 void Weapon_Shotgun(edict_t *ent);
@@ -710,7 +709,8 @@ void Drop_Ammo(edict_t *ent, gitem_t *item)
 	else
 		dropped->count = ent->client->pers.inventory[index];
 
-	if (ent->client->pers.weapon && ent->client->pers.weapon == item && item->id == IT_AMMO_GRENADES &&
+	if (ent->client->pers.weapon && ent->client->pers.weapon == item &&
+		(item->id == IT_AMMO_GRENADES || (item->flags & IF_WEAPON)) &&
 		ent->client->pers.inventory[index] - dropped->count <= 0)
 	{
 		gi.LocClient_Print(ent, PRINT_HIGH, "$g_cant_drop_weapon");
@@ -1394,6 +1394,7 @@ void SpawnItem(edict_t *ent, gitem_t *item)
 		{
 			if (item->pickup == Pickup_Armor || item->pickup == Pickup_PowerArmor ||
 				item->pickup == Pickup_Powerup || item->pickup == Pickup_Sphere || item->pickup == Pickup_Doppleganger ||
+				item->pickup == Pickup_RTDU ||
 				(item->flags & IF_HEALTH) || (item->flags & IF_AMMO) || item->pickup == Pickup_Weapon || item->pickup == Pickup_Pack ||
 				item->id == IT_ITEM_BANDOLIER || item->id == IT_ITEM_PACK ||
 				item->id == IT_AMMO_NUKE)
@@ -1413,7 +1414,7 @@ void SpawnItem(edict_t *ent, gitem_t *item)
 		}
 		if (g_no_items->integer)
 		{
-			if (item->pickup == Pickup_Powerup)
+			if (item->pickup == Pickup_Powerup || item->pickup == Pickup_RTDU)
 			{
 				G_FreeEdict(ent);
 				return;
@@ -2694,7 +2695,7 @@ model="models/items/ammo/rockets/medium/tris.md2"
 		/* classname */ "ammo_pistolplasma",
 		/* pickup */ Pickup_Ammo,
 		/* use */ nullptr,
-		/* drop */ Drop_Ammo,
+		/* drop */ nullptr,
 		/* weaponthink */ nullptr,
 		/* pickup_sound */ "misc/am_pkup.wav",
 		/* world_model */ nullptr,

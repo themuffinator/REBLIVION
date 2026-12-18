@@ -239,6 +239,7 @@ static void RTDU_TurretAttack(edict_t *self)
 	edict_t *owner;
 	vec3_t forward;
 	vec3_t right;
+	vec3_t up;
 	vec3_t start;
 	int32_t offset_index;
 
@@ -246,25 +247,30 @@ static void RTDU_TurretAttack(edict_t *self)
 		return;
 
 	owner = self->owner;
-	if (self->count < 1)
+	const bool infinite_ammo = self->item && G_CheckInfiniteAmmo(self->item);
+	if (!infinite_ammo && self->count < 1)
 	{
 		RTDU_RemoveTurret(self, owner, owner, 0, self->s.origin, MOD_UNKNOWN);
 		return;
 	}
 
-	--self->count;
-	if (self->item)
-		owner->client->pers.inventory[self->item->id] = max(0, self->count);
+	if (!infinite_ammo)
+	{
+		--self->count;
+		if (self->item)
+			owner->client->pers.inventory[self->item->id] = max(0, self->count);
+	}
 
 	if (self->s.frame < RTDU_FIRE_FRAME_FIRST || self->s.frame > RTDU_FIRE_FRAME_LAST)
 		self->s.frame = RTDU_FIRE_FRAME_FIRST;
 
 	offset_index = self->s.frame - RTDU_FIRE_FRAME_FIRST;
 
-	AngleVectors(self->s.angles, forward, right, nullptr);
-	start = G_ProjectSource(self->s.origin, rtdu_muzzle_offsets[offset_index], forward, right);
+	AngleVectors(self->s.angles, forward, right, up);
+	start = G_ProjectSource2(self->s.origin, rtdu_muzzle_offsets[offset_index], forward, right, up);
 
-	fire_bullet(self, start, forward, RTDU_ATTACK_DAMAGE, RTDU_ATTACK_KICK, RTDU_ATTACK_HSPREAD, RTDU_ATTACK_VSPREAD, MOD_REMOTE_CANNON);
+	const int32_t damage = RTDU_ATTACK_DAMAGE * P_DamageModifier(owner);
+	fire_bullet(self, start, forward, damage, RTDU_ATTACK_KICK, RTDU_ATTACK_HSPREAD, RTDU_ATTACK_VSPREAD, MOD_REMOTE_CANNON);
 
 	++self->s.frame;
 	if (self->s.frame > RTDU_FIRE_FRAME_LAST)
@@ -277,6 +283,9 @@ static void RTDU_TurretAttack(edict_t *self)
 	gi.multicast(self->s.origin, MULTICAST_PVS, false);
 
 	PlayerNoise(owner, start, PNOISE_WEAPON);
+
+	if (!infinite_ammo && self->count <= 0)
+		RTDU_RemoveTurret(self, owner, owner, 0, self->s.origin, MOD_UNKNOWN);
 }
 
 static void RTDU_InitTurret(edict_t *self)
@@ -316,8 +325,35 @@ static void RTDU_SpawnTurret(edict_t *owner)
 	turret->s.origin = owner->s.origin;
 	turret->s.angles[YAW] = owner->s.angles[YAW];
 	RTDU_InitTurret(turret);
+	G_FixStuckObject(turret, turret->s.origin);
+	gi.linkentity(turret);
+
+	if (turret->target_ent && turret->target_ent->inuse)
+	{
+		turret->target_ent->s.origin = turret->s.origin;
+		gi.linkentity(turret->target_ent);
+	}
 
 	owner->client->rtdu_turret = turret;
+}
+
+void RTDU_CleanupOwner(edict_t *owner)
+{
+	if (!owner || !owner->client)
+		return;
+
+	edict_t *turret = owner->client->rtdu_turret;
+	owner->client->rtdu_turret = nullptr;
+
+	if (!turret || !turret->inuse)
+		return;
+
+	RTDU_EndRemoteView(turret);
+
+	if (turret->target_ent && turret->target_ent->inuse)
+		G_FreeEdict(turret->target_ent);
+
+	G_FreeEdict(turret);
 }
 
 bool Pickup_RTDU(edict_t *ent, edict_t *other)
@@ -328,10 +364,12 @@ bool Pickup_RTDU(edict_t *ent, edict_t *other)
 		return false;
 
 	index = ent->item->id;
-	if (other->client->pers.inventory[index] > 0)
+	if (other->client->pers.inventory[index] >= RTDU_PICKUP_COUNT)
 		return false;
 
 	other->client->pers.inventory[index] = RTDU_PICKUP_COUNT;
+	if (other->client->rtdu_turret && other->client->rtdu_turret->inuse)
+		other->client->rtdu_turret->count = RTDU_AMMO;
 
 	if (!(ent->spawnflags & (SPAWNFLAG_ITEM_DROPPED | SPAWNFLAG_ITEM_DROPPED_PLAYER)) && deathmatch->integer)
 		SetRespawn(ent, 60_sec);
@@ -368,10 +406,4 @@ void rtdu_use(edict_t *ent, gitem_t *item)
 		return;
 
 	RTDU_SpawnTurret(ent);
-}
-
-void Drop_RTDU(edict_t *ent, gitem_t *item)
-{
-	(void) ent;
-	(void) item;
 }

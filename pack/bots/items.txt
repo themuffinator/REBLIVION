@@ -180,7 +180,7 @@
 
 { // Rifle Plasma
   name			"ammo_rifleplasma"
-  flags			ammo
+  flags			ammo | ignore_limits
 }
 
 { // Pistol Plasma
@@ -190,7 +190,7 @@
 
 { // Laser Mines
   name			"ammo_mines"
-  flags			ammo
+  flags			ammo | weapon
 }
 
 { // Disruptor Rounds

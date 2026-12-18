@@ -1404,7 +1404,7 @@ static void detpack_enforce_limit(edict_t *charge)
 	edict_t *oldest = charge;
 	int count = 0;
 
-	if (!charge || !charge->owner)
+	if (!charge || !charge->owner || charge->owner == world)
 		return;
 
 	for (uint32_t i = 1; i < globals.num_edicts; i++)
@@ -1505,6 +1505,21 @@ THINK(detpack_detonate) (edict_t *self) -> void
 	G_SyncRemoteDetonatorInventory(owner);
 }
 
+THINK(detpack_stick_think) (edict_t *self) -> void
+{
+	if (!self->enemy || !self->enemy->inuse || self->enemy->solid == SOLID_NOT || self->enemy->s.origin != self->pos1)
+	{
+		self->enemy = nullptr;
+		self->movetype = MOVETYPE_TOSS;
+		self->think = nullptr;
+		self->nextthink = 0_ms;
+		gi.linkentity(self);
+		return;
+	}
+
+	self->nextthink = level.time + 10_hz;
+}
+
 TOUCH(detpack_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self) -> void
 {
 	if (other == self->owner || self->enemy)
@@ -1526,6 +1541,12 @@ TOUCH(detpack_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool oth
 		self->avelocity = vec3_origin;
 		if (tr.plane.normal)
 			self->s.angles = vectoangles(tr.plane.normal);
+		if (other != world && !self->think)
+		{
+			self->pos1 = other->s.origin;
+			self->think = detpack_stick_think;
+			self->nextthink = level.time + 10_hz;
+		}
 		gi.linkentity(self);
 	}
 }
@@ -1619,6 +1640,12 @@ REMOTE_VIEW_CMD(dod_client_reset) (edict_t *self, usercmd_t *ucmd) -> void
 
 THINK(dod_pulse_think) (edict_t *self) -> void
 {
+	if (self->owner && !self->owner->inuse)
+	{
+		G_FreeEdict(self);
+		return;
+	}
+
 	edict_t *attacker = self->owner ? self->owner : self;
 
 	if (self->s.frame < 10)
@@ -1656,7 +1683,7 @@ void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage_
 	dod->avelocity = {};
 	dod->avelocity[YAW] = 90.0f;
 	dod->movetype = MOVETYPE_FLY;
-	dod->solid = SOLID_BBOX;
+	dod->solid = SOLID_NOT;
 	dod->takedamage = false;
 	dod->s.modelindex = gi.modelindex("models/objects/dod/tris.md2");
 	dod->s.frame = 0;
@@ -1672,7 +1699,7 @@ void fire_dod(edict_t *self, const vec3_t &start, const vec3_t &dir, int damage_
 	gi.sound(self, CHAN_WEAPON, gi.soundindex("dod/DoD.wav"), 1, ATTN_NORM, 0);
 	gi.linkentity(dod);
 
-	if (self->client)
+	if (self->client && !self->client->remote_view_active && !self->client->remote_view_cmd_hook)
 		self->client->remote_view_cmd_hook = dod_client_reset;
 }
 
@@ -1699,7 +1726,7 @@ static void mine_enforce_limit(edict_t *mine)
 			continue;
 
 		count++;
-		if (ent->timestamp <= oldest->timestamp)
+		if (ent != mine && (oldest == mine || ent->timestamp < oldest->timestamp))
 			oldest = ent;
 	}
 
@@ -1880,7 +1907,7 @@ TOUCH(proximity_mine_touch) (edict_t *self, edict_t *other, const trace_t &tr, b
 
 	if (level.time >= self->pain_debounce_time)
 	{
-		gi.sound(self, CHAN_VOICE, gi.soundindex("weapons/hgrenb1a.wav"), 1, ATTN_NORM, 0);
+		gi.sound(self, CHAN_AUTO, gi.soundindex("weapons/hgrenb1a.wav"), 1, ATTN_NORM, 0);
 		self->pain_debounce_time = level.time + 200_ms;
 	}
 	self->nextthink = level.time + 100_ms;
@@ -1965,4 +1992,31 @@ void SP_mine(edict_t *self)
 	}
 
 	G_FreeEdict(self);
+}
+
+void G_CleanupClientDeployables(edict_t *owner)
+{
+	if (!owner)
+		return;
+
+	if (owner->client && owner->client->remote_view_cmd_hook == dod_client_reset)
+		owner->client->remote_view_cmd_hook = nullptr;
+
+	for (uint32_t i = 1; i < globals.num_edicts; i++)
+	{
+		edict_t *ent = &g_edicts[i];
+
+		if (!ent->inuse || ent->owner != owner || !ent->classname)
+			continue;
+
+		if (!Q_strcasecmp(ent->classname, "mine"))
+		{
+			proximity_mine_free_lasers(ent);
+			G_FreeEdict(ent);
+		}
+		else if (!Q_strcasecmp(ent->classname, "detpack") || !Q_strcasecmp(ent->classname, "dod"))
+		{
+			G_FreeEdict(ent);
+		}
+	}
 }

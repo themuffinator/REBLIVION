@@ -2410,6 +2410,8 @@ void fire_obliterator_projectile(edict_t *self, const vec3_t &start, const vec3_
 void detpack_detonate(edict_t *self);
 bool G_HasActiveDetpacks(const edict_t *owner, const edict_t *ignore = nullptr);
 void G_SyncRemoteDetonatorInventory(edict_t *owner, const edict_t *ignore = nullptr);
+void G_CleanupClientDeployables(edict_t *ent);
+void RTDU_CleanupOwner(edict_t *owner);
 edict_t *fire_detpack(edict_t *self, const vec3_t &start, const vec3_t &aimdir, int damage, float damage_radius, float speed, float timer);
 constexpr int32_t RTDU_PICKUP_COUNT = 200;
 vec3_t P_CurrentKickAngles(edict_t *ent);

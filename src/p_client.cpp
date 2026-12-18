@@ -199,7 +199,12 @@ void ClientObituary(edict_t *self, edict_t *inflictor, edict_t *attacker, mod_t 
 			base = "$g_mod_self_grenade_splash";
 			break;
 		case MOD_R_SPLASH:
+		case MOD_OBLITERATOR:
+		case MOD_REMOTE_CANNON:
 			base = "$g_mod_self_rocket_splash";
+			break;
+		case MOD_DETPACK:
+			base = "$g_mod_self_grenade_splash";
 			break;
 		case MOD_BFG_BLAST:
 			base = "$g_mod_self_bfg_blast";
@@ -3241,6 +3246,9 @@ void ClientDisconnect(edict_t *ent)
 
 	if (ent->client->remote_view_active || ent->client->remote_view_entity || ent->client->remote_view_body)
 		RemoteView_End(ent);
+
+	RTDU_CleanupOwner(ent);
+	G_CleanupClientDeployables(ent);
 
 	//============
 	// ROGUE
