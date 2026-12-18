@@ -94,6 +94,7 @@ static void cyborg_hit_left(edict_t *self);
 static void cyborg_hit_right(edict_t *self);
 static void cyborg_hit_alt(edict_t *self);
 static void cyborg_dead(edict_t *self);
+static void cyborg_shrink(edict_t *self);
 static bool cyborg_check_range(edict_t *self);
 static void cyborg_touch(edict_t *self, edict_t *other, const trace_t &tr, bool other_touching_self);
 static void cyborg_jump_up(edict_t *self);
@@ -284,7 +285,7 @@ mframe_t cyborg_frames_death1[] = {
 	{ ai_move, 0 },
 	{ ai_move, -3 },
 	{ ai_move, 0 },
-	{ ai_move, -1 },
+	{ ai_move, -1, cyborg_shrink },
 	{ ai_move, -2 },
 	{ ai_move, -3 },
 	{ ai_move, -2 }
@@ -294,7 +295,7 @@ MMOVE_T(cyborg_move_death1) = { CYBORG_FRAME_DEATH1_FIRST, CYBORG_FRAME_DEATH1_L
 mframe_t cyborg_frames_death2[] = {
 	{ ai_move, -6 },
 	{ ai_move, -4 },
-	{ ai_move, -2 },
+	{ ai_move, -2, cyborg_shrink },
 	{ ai_move, 0 },
 	{ ai_move, 0 },
 	{ ai_move, 0 }
@@ -306,7 +307,7 @@ mframe_t cyborg_frames_death3[] = {
 	{ ai_move, 4 },
 	{ ai_move, 2 },
 	{ ai_move, 1 },
-	{ ai_move, 0 },
+	{ ai_move, 0, cyborg_shrink },
 	{ ai_move, 0 }
 };
 MMOVE_T(cyborg_move_death3) = { CYBORG_FRAME_DEATH3_FIRST, CYBORG_FRAME_DEATH3_LAST, cyborg_frames_death3, cyborg_dead };
@@ -515,7 +516,7 @@ static void cyborg_attack_end(edict_t *self)
 	if (self->groundentity)
 	{
 		gi.sound(self, CHAN_WEAPON, sound_thud, 1.0f, ATTN_NORM, 0.0f);
-		self->monsterinfo.attack_finished = 0_ms;
+		self->monsterinfo.attack_finished = level.time + random_time(1.0_sec, 1.5_sec);
 		cyborg_clear_backflip(self);
 		return;
 	}
@@ -561,6 +562,9 @@ TOUCH(cyborg_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool othe
 
 static void cyborg_hit_left(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	if (fire_hit(self, { MELEE_DISTANCE, self->mins[0], 8.0f }, irandom(CYBORG_MELEE_DAMAGE_MIN, CYBORG_MELEE_DAMAGE_MAX), CYBORG_MELEE_KICK))
 		gi.sound(self, CHAN_WEAPON, sound_attack2, 1.0f, ATTN_NORM, 0.0f);
 	else
@@ -569,6 +573,9 @@ static void cyborg_hit_left(edict_t *self)
 
 static void cyborg_hit_right(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	if (fire_hit(self, { MELEE_DISTANCE, self->maxs[0], 8.0f }, irandom(CYBORG_MELEE_DAMAGE_MIN, CYBORG_MELEE_DAMAGE_MAX), CYBORG_MELEE_KICK))
 		gi.sound(self, CHAN_WEAPON, sound_attack2, 1.0f, ATTN_NORM, 0.0f);
 	else
@@ -577,6 +584,9 @@ static void cyborg_hit_right(edict_t *self)
 
 static void cyborg_hit_alt(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	if (fire_hit(self, { MELEE_DISTANCE, self->maxs[0], 8.0f }, irandom(CYBORG_MELEE_DAMAGE_MIN, CYBORG_MELEE_DAMAGE_MAX), CYBORG_MELEE_KICK))
 		gi.sound(self, CHAN_WEAPON, sound_attack3, 1.0f, ATTN_NORM, 0.0f);
 	else
@@ -628,6 +638,8 @@ static void cyborg_jump_up(edict_t *self)
 {
 	vec3_t forward, up;
 	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->s.origin[2] += 1.0f;
+	self->groundentity = nullptr;
 	self->velocity += (forward * 200.0f) + (up * 450.0f);
 }
 
@@ -635,6 +647,8 @@ static void cyborg_jump_down(edict_t *self)
 {
 	vec3_t forward, up;
 	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->s.origin[2] += 1.0f;
+	self->groundentity = nullptr;
 	self->velocity += (forward * 100.0f) + (up * 300.0f);
 }
 
@@ -700,6 +714,9 @@ MONSTERINFO_SIDESTEP(cyborg_sidestep) (edict_t *self) -> bool
 
 MONSTERINFO_BLOCKED(cyborg_blocked) (edict_t *self, float dist) -> bool
 {
+	if (!self->groundentity || (self->monsterinfo.aiflags & AI_DUCKED))
+		return false;
+
 	if (auto result = blocked_checkjump(self, dist); result != blocked_jump_result_t::NO_JUMP)
 	{
 		if (result != blocked_jump_result_t::JUMP_TURN)
@@ -816,6 +833,14 @@ PAIN(cyborg_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	if (!M_ShouldReactToPain(self, mod))
 		return;
 
+	if (!self->groundentity ||
+		self->monsterinfo.active_move == &cyborg_move_pain2 ||
+		self->monsterinfo.active_move == &cyborg_move_pain2_end ||
+		self->monsterinfo.active_move == &cyborg_move_move)
+		return;
+
+	cyborg_clear_backflip(self);
+
 	if (play_pain1)
 		M_SetAnimation(self, &cyborg_move_pain1);
 	else
@@ -829,7 +854,7 @@ DIE(cyborg_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) point;
 
 	cyborg_clear_backflip(self);
-	if (self->maxs[2] < 0.0f)
+	if (!self->deadflag && self->maxs[2] < 0.0f)
 		cyborg_prone_up(self);
 
 	if (M_CheckGib(self, mod))
@@ -854,6 +879,14 @@ DIE(cyborg_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 		M_SetAnimation(self, &cyborg_move_death2);
 	else
 		M_SetAnimation(self, &cyborg_move_death3);
+}
+
+static void cyborg_shrink(edict_t *self)
+{
+	self->maxs[2] = -20.0f;
+	self->svflags |= SVF_DEADMONSTER;
+	gi.linkentity(self);
+	gi.sound(self, CHAN_BODY, sound_thud, 1.0f, ATTN_NORM, 0.0f);
 }
 
 static void cyborg_dead(edict_t *self)

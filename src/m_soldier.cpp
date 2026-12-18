@@ -552,12 +552,15 @@ void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 		}
 
 		// PMM
-		if (self->monsterinfo.attack_state == AS_BLIND)
+		const bool blindfire = (self->monsterinfo.attack_state == AS_BLIND) ||
+			(soldier_uses_deatomizer(self) && (self->monsterinfo.aiflags & AI_MANUAL_STEERING));
+		if (blindfire)
 			end = self->monsterinfo.blind_fire_target;
 		else
 			end = self->enemy->s.origin;
 		// pmm
-		end[2] += self->enemy->viewheight;
+		if (!blindfire)
+			end[2] += self->enemy->viewheight;
 		aim = end - start;
 		aim_good = end;
 		// PMM
@@ -578,7 +581,7 @@ void soldier_fire_vanilla(edict_t *self, int flash_number, bool angle_limited)
 		}
 		//-PMM
 		if (soldier_uses_deatomizer(self) &&
-			self->monsterinfo.attack_state != AS_BLIND &&
+			!blindfire &&
 			frandom() < 0.2f + (skill->integer * 0.1f))
 		{
 			PredictAim(self, self->enemy, start, SOLDIER_DEATOM_SPEED, true, 0.0f, &aim, nullptr);
@@ -2098,6 +2101,11 @@ void SP_monster_soldier_deatom(edict_t *self)
 		return;
 	}
 
+	self->s.skinnum = 6;
+	self->count = 4;
+	self->health = self->max_health = 40 * st.health_multiplier;
+	self->gib_health = -30;
+
 	SP_monster_soldier_x(self, true);
 
 	sound_pain_ss.assign("soldier/solpain3.wav");
@@ -2108,12 +2116,8 @@ void SP_monster_soldier_deatom(edict_t *self)
 	gi.soundindex("deatom/dfly.wav");
 	gi.soundindex("deatom/dimpact.wav");
 
-	self->s.skinnum |= 6;
-	self->count = 4;
 	if (!self->deadflag)
 	{
-		self->health = self->max_health = 40 * st.health_multiplier;
-		self->gib_health = -30;
 		self->monsterinfo.blindfire = true;
 	}
 }

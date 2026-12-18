@@ -75,6 +75,7 @@ static void kigrax_strike1(edict_t *self);
 static void kigrax_strike2(edict_t *self);
 static void kigrax_fire_plasma(edict_t *self);
 static void kigrax_set_fly_parameters(edict_t *self, bool melee);
+static void kigrax_ai_stand(edict_t *self, float dist);
 void kigrax_touch(edict_t *ent, edict_t *other, const trace_t &tr, bool other_touching_self);
 void kigrax_stand(edict_t *self);
 void kigrax_idle(edict_t *self);
@@ -83,34 +84,34 @@ void kigrax_melee(edict_t *self);
 bool kigrax_checkattack(edict_t *self);
 
 mframe_t kigrax_frames_stand[] = {
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand },
-	{ ai_stand }
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand },
+	{ kigrax_ai_stand }
 };
 MMOVE_T(kigrax_move_stand) = { KIGRAX_FRAME_STAND_FIRST, KIGRAX_FRAME_STAND_LAST, kigrax_frames_stand, nullptr };
 
@@ -265,20 +266,20 @@ mframe_t kigrax_frames_pain[] = {
 MMOVE_T(kigrax_move_pain) = { KIGRAX_FRAME_PAIN_FIRST, KIGRAX_FRAME_PAIN_LAST, kigrax_frames_pain, kigrax_run };
 
 mframe_t kigrax_frames_death[] = {
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move },
-	{ ai_move, 0, kigrax_dead },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr },
+	{ nullptr, 0, kigrax_dead },
 	{ nullptr, 0, kigrax_dying_check },
 	{ nullptr, 0, kigrax_dying_check },
 	{ nullptr, 0, kigrax_dying_check },
@@ -380,6 +381,21 @@ TOUCH(kigrax_touch) (edict_t *ent, edict_t *other, const trace_t &tr, bool other
 	}
 }
 
+static void kigrax_ai_stand(edict_t *self, float dist)
+{
+	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
+	{
+		self->velocity = vec3_origin;
+		const monster_ai_flags_t saved_fly = self->monsterinfo.aiflags & AI_ALTERNATE_FLY;
+		self->monsterinfo.aiflags &= ~AI_ALTERNATE_FLY;
+		ai_stand(self, dist);
+		self->monsterinfo.aiflags |= saved_fly;
+		return;
+	}
+
+	ai_stand(self, dist);
+}
+
 MONSTERINFO_STAND(kigrax_stand) (edict_t *self) -> void
 {
 	kigrax_set_fly_parameters(self, false);
@@ -413,6 +429,7 @@ MONSTERINFO_WALK(kigrax_walk) (edict_t *self) -> void
 		gi.Com_Print("walking...\n");
 
 	kigrax_set_fly_parameters(self, false);
+	self->monsterinfo.fly_speed = 90.0f;
 	M_SetAnimation(self, frandom() < KIGRAX_STAND_SELECT_CHANCE ? &kigrax_move_walk2 : &kigrax_move_walk1);
 }
 
@@ -422,6 +439,7 @@ MONSTERINFO_RUN(kigrax_run) (edict_t *self) -> void
 		gi.Com_Print("running...\n");
 
 	kigrax_set_fly_parameters(self, false);
+	self->monsterinfo.fly_pinned = false;
 
 	if (self->monsterinfo.aiflags & AI_STAND_GROUND)
 	{
@@ -442,6 +460,7 @@ MONSTERINFO_SIGHT(kigrax_sight) (edict_t *self, edict_t *other) -> void
 	(void) other;
 
 	gi.sound(self, CHAN_VOICE, sound_sight, 1, ATTN_NORM, 0);
+	kigrax_set_fly_parameters(self, false);
 
 	if (!(self->monsterinfo.aiflags & AI_STAND_GROUND))
 		M_SetAnimation(self, &kigrax_move_sight);
@@ -472,7 +491,7 @@ MONSTERINFO_ATTACK(kigrax_attack) (edict_t *self) -> void
 	if (!self->monsterinfo.fly_pinned && brandom() && self->enemy && visible(self, self->enemy))
 	{
 		self->monsterinfo.fly_pinned = true;
-		self->monsterinfo.fly_position_time = max(self->monsterinfo.fly_position_time, level.time + 1.1_sec);
+		self->monsterinfo.fly_position_time = level.time + 1.1_sec;
 		self->monsterinfo.fly_ideal_position = self->s.origin + (self->velocity * frandom());
 	}
 }
@@ -519,6 +538,9 @@ MONSTERINFO_MELEE(kigrax_melee) (edict_t *self) -> void
 
 static void kigrax_strike1(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
 	if (!fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(10, 16), KIGRAX_MELEE_KICK))
 		self->monsterinfo.melee_debounce_time = level.time + 1_sec;
@@ -526,6 +548,9 @@ static void kigrax_strike1(edict_t *self)
 
 static void kigrax_strike2(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	gi.sound(self, CHAN_WEAPON, sound_attack, 1, ATTN_NORM, 0);
 	if (!fire_hit(self, { MELEE_DISTANCE, self->mins[0], 10.f }, irandom(20, 40), KIGRAX_MELEE_KICK))
 		self->monsterinfo.melee_debounce_time = level.time + 1_sec;
@@ -556,7 +581,7 @@ static void kigrax_fire_plasma(edict_t *self)
 		dir = target - start;
 	}
 
-	gi.sound(self, CHAN_WEAPON, sound_plasma_fire, 1.0f, ATTN_NORM, 0.0f);
+	gi.sound(self, CHAN_AUTO, sound_plasma_fire, 1.0f, ATTN_NORM, 0.0f);
 	fire_plasma_bolt(self, start, dir, KIGRAX_PLASMA_DAMAGE, KIGRAX_PLASMA_SPEED, 1);
 	monster_muzzleflash(self, start, MZ2_TANK_BLASTER_1);
 }
@@ -620,6 +645,7 @@ DIE(kigrax_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	(void) attacker;
 	(void) point;
 
+	self->monsterinfo.aiflags &= ~AI_ALTERNATE_FLY;
 	self->touch = nullptr;
 	kigrax_set_fly_parameters(self, false);
 

@@ -509,7 +509,7 @@
 
 { // Sentinel
   classname		"monster_badass"
-  flags			ranged | tank
+  flags			ranged | tank | melee
 }
 
 { // Cyborg
@@ -519,7 +519,7 @@
 
 { // Kigrax
   classname		"monster_kigrax"
-  flags			flyer | ranged
+  flags			flyer | ranged | melee
 }
 
 { // Deatomizer Guard

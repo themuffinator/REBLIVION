@@ -412,6 +412,115 @@ class UniqueMonsterAIRegressionTest(unittest.TestCase):
 		self.assertIn("SOLDIER_DEATOM_DAMAGE", fire_v)
 		self.assertIn("SOLDIER_DEATOM_SPEED", fire_v)
 
+	def test_audit_kigrax_death_drift_pinning_guards_and_audio(self) -> None:
+		kigrax_src = (SRC / "m_kigrax.cpp").read_text(encoding="utf-8")
+
+		death_frames = kigrax_src.split("kigrax_frames_death[] = {", 1)[1].split("};", 1)[0]
+		self.assertNotIn("ai_move", death_frames)
+
+		die = extract_function_block(kigrax_src, "DIE(kigrax_die)")
+		self.assertIn("AI_ALTERNATE_FLY", die)
+
+		attack = extract_function_block(kigrax_src, "MONSTERINFO_ATTACK(kigrax_attack)")
+		self.assertIn("fly_position_time = level.time + 1.1_sec;", attack)
+		self.assertNotIn("max(self->monsterinfo.fly_position_time", attack)
+
+		run = extract_function_block(kigrax_src, "MONSTERINFO_RUN(kigrax_run)")
+		self.assertIn("self->monsterinfo.fly_pinned = false;", run)
+
+		ai_stand_fn = extract_function_block(kigrax_src, "static void kigrax_ai_stand")
+		self.assertIn("AI_STAND_GROUND", ai_stand_fn)
+		self.assertIn("AI_ALTERNATE_FLY", ai_stand_fn)
+
+		walk = extract_function_block(kigrax_src, "MONSTERINFO_WALK(kigrax_walk)")
+		self.assertIn("fly_speed = 90.0f;", walk)
+
+		strike1 = extract_function_block(kigrax_src, "static void kigrax_strike1")
+		strike2 = extract_function_block(kigrax_src, "static void kigrax_strike2")
+		self.assertIn("!self->enemy || !self->enemy->inuse", strike1)
+		self.assertIn("!self->enemy || !self->enemy->inuse", strike2)
+
+		fire = extract_function_block(kigrax_src, "static void kigrax_fire_plasma")
+		self.assertIn("CHAN_AUTO, sound_plasma_fire", fire)
+
+	def test_audit_spider_guards_takeoff_timeout_shrink_and_audio(self) -> None:
+		spider_src = (SRC / "m_spider.cpp").read_text(encoding="utf-8")
+
+		cend = extract_function_block(spider_src, "void spider_charge_end")
+		self.assertNotIn("SPIDER_FRAME_RUN1_START + 1", cend)
+
+		blocked = extract_function_block(spider_src, "MONSTERINFO_BLOCKED(spider_blocked)")
+		self.assertIn("!self->groundentity || (self->monsterinfo.aiflags & AI_DUCKED)", blocked)
+
+		pain = extract_function_block(spider_src, "PAIN(spider_pain)")
+		self.assertIn("if (!self->groundentity)", pain)
+		self.assertIn("spider_clear_leap(self);", pain)
+
+		hit = extract_function_block(spider_src, "void spider_melee_hit")
+		self.assertIn("!self->enemy || !self->enemy->inuse", hit)
+
+		jup = extract_function_block(spider_src, "static void spider_jump_up")
+		jdown = extract_function_block(spider_src, "static void spider_jump_down")
+		self.assertIn("self->groundentity = nullptr;", jup)
+		self.assertIn("self->groundentity = nullptr;", jdown)
+
+		die = extract_function_block(spider_src, "DIE(spider_die)")
+		self.assertIn("sound_death", die)
+
+		spawn = extract_function_block(spider_src, "SP_monster_spider")
+		self.assertIn('sound_death.assign("gladiator/glddeth2.wav")', spawn)
+		self.assertIn("spider_shrink", spider_src)
+		self.assertIn("spider_footstep", spider_src)
+
+	def test_audit_cyborg_guards_corpse_bbox_pacing_takeoff_and_shrink(self) -> None:
+		cyborg_src = (SRC / "m_cyborg.cpp").read_text(encoding="utf-8")
+
+		blocked = extract_function_block(cyborg_src, "MONSTERINFO_BLOCKED(cyborg_blocked)")
+		self.assertIn("!self->groundentity || (self->monsterinfo.aiflags & AI_DUCKED)", blocked)
+
+		pain = extract_function_block(cyborg_src, "PAIN(cyborg_pain)")
+		self.assertIn("!self->groundentity", pain)
+		self.assertIn("&cyborg_move_move", pain)
+		self.assertIn("cyborg_clear_backflip(self);", pain)
+
+		die = extract_function_block(cyborg_src, "DIE(cyborg_die)")
+		self.assertIn("!self->deadflag && self->maxs[2] < 0.0f", die)
+
+		aend = extract_function_block(cyborg_src, "static void cyborg_attack_end")
+		self.assertIn("level.time + random_time(1.0_sec, 1.5_sec)", aend)
+
+		for fn in ("static void cyborg_hit_left", "static void cyborg_hit_right", "static void cyborg_hit_alt"):
+			self.assertIn("!self->enemy || !self->enemy->inuse", extract_function_block(cyborg_src, fn))
+
+		jup = extract_function_block(cyborg_src, "static void cyborg_jump_up")
+		jdown = extract_function_block(cyborg_src, "static void cyborg_jump_down")
+		self.assertIn("self->groundentity = nullptr;", jup)
+		self.assertIn("self->groundentity = nullptr;", jdown)
+		self.assertIn("cyborg_shrink", cyborg_src)
+
+	def test_audit_badass_soldier_deatom_and_bot_flags(self) -> None:
+		badass_src = (SRC / "m_badass.cpp").read_text(encoding="utf-8")
+		melee_frames = badass_src.split("badass_frames_melee[] = {", 1)[1].split("};", 1)[0]
+		self.assertIn("{ ai_charge, 4.0f }", melee_frames)
+		self.assertIn("badass_shrink_thud", badass_src)
+		self.assertIn("badass_activate_sound", badass_src)
+		self.assertIn("badass_activate_turn", badass_src)
+		pain = extract_function_block(badass_src, "PAIN(badass_pain)")
+		self.assertIn("&badass_move_deactivate", pain)
+
+		soldier_src = (SRC / "m_soldier.cpp").read_text(encoding="utf-8")
+		fire_v = extract_function_block(soldier_src, "void soldier_fire_vanilla")
+		self.assertIn("AI_MANUAL_STEERING", fire_v)
+		deatom_spawn = extract_function_block(soldier_src, "SP_monster_soldier_deatom")
+		self.assertLess(
+			deatom_spawn.find("self->health = self->max_health = 40 * st.health_multiplier;"),
+			deatom_spawn.find("SP_monster_soldier_x(self, true);"),
+		)
+
+		monsters_cfg = (REPO_ROOT / "pack" / "bots" / "monsters.txt").read_text(encoding="utf-8")
+		self.assertIn('"monster_badass"\n  flags\t\t\tranged | tank | melee', monsters_cfg.replace("\r\n", "\n"))
+		self.assertIn('"monster_kigrax"\n  flags\t\t\tflyer | ranged | melee', monsters_cfg.replace("\r\n", "\n"))
+
 
 if __name__ == "__main__":
 	unittest.main()

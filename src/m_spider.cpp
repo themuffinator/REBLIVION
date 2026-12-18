@@ -62,6 +62,7 @@ namespace
 	cached_soundindex sound_step;
 	cached_soundindex sound_pain1;
 	cached_soundindex sound_pain2;
+	cached_soundindex sound_death;
 	cached_soundindex sound_sight;
 	cached_soundindex sound_search;
 	cached_soundindex sound_idle;
@@ -92,6 +93,8 @@ static void spider_jump_up(edict_t *self);
 static void spider_jump_down(edict_t *self);
 static void spider_jump_wait_land(edict_t *self);
 static void spider_jump_thud(edict_t *self);
+static void spider_footstep(edict_t *self);
+static void spider_shrink(edict_t *self);
 
 mframe_t spider_frames_stand[] = {
 	{ ai_stand }, { ai_stand }, { ai_stand }, { ai_stand }, { ai_stand },
@@ -109,8 +112,8 @@ mframe_t spider_frames_stand[] = {
 MMOVE_T(spider_move_stand) = { SPIDER_FRAME_STAND_START, SPIDER_FRAME_STAND_END, spider_frames_stand, nullptr };
 
 mframe_t spider_frames_walk[] = {
-	{ ai_walk, 0.0f }, { ai_walk, 4.0f }, { ai_walk, 6.0f }, { ai_walk, 4.0f }, { ai_walk, 2.0f },
-	{ ai_walk, 0.0f }, { ai_walk, 4.0f }, { ai_walk, 6.0f }, { ai_walk, 4.0f }, { ai_walk, 2.0f }
+	{ ai_walk, 0.0f }, { ai_walk, 4.0f }, { ai_walk, 6.0f, spider_footstep }, { ai_walk, 4.0f }, { ai_walk, 2.0f },
+	{ ai_walk, 0.0f }, { ai_walk, 4.0f }, { ai_walk, 6.0f, spider_footstep }, { ai_walk, 4.0f }, { ai_walk, 2.0f }
 };
 MMOVE_T(spider_move_walk) = { SPIDER_FRAME_WALK_START, SPIDER_FRAME_WALK_END, spider_frames_walk, nullptr };
 
@@ -121,8 +124,8 @@ mframe_t spider_frames_run1[] = {
 MMOVE_T(spider_move_run1) = { SPIDER_FRAME_RUN1_START, SPIDER_FRAME_RUN1_END, spider_frames_run1, spider_run };
 
 mframe_t spider_frames_run2[] = {
-	{ ai_run, 16.0f }, { ai_run, 16.0f }, { ai_run, 16.0f },
-	{ ai_run, 16.0f }, { ai_run, 16.0f }, { ai_run, 16.0f }
+	{ ai_run, 16.0f }, { ai_run, 16.0f, spider_footstep }, { ai_run, 16.0f },
+	{ ai_run, 16.0f }, { ai_run, 16.0f, spider_footstep }, { ai_run, 16.0f }
 };
 MMOVE_T(spider_move_run2) = { SPIDER_FRAME_RUN2_START, SPIDER_FRAME_RUN2_END, spider_frames_run2, nullptr };
 
@@ -192,14 +195,14 @@ mframe_t spider_frames_death1[] = {
 	{ ai_move, -8.0f }, { ai_move, -4.0f }, { ai_move, -2.0f }, { ai_move, 0.0f }, { ai_move, 0.0f },
 	{ ai_move, -2.0f }, { ai_move, -6.0f }, { ai_move, -4.0f }, { ai_move, 0.0f }, { ai_move, 4.0f },
 	{ ai_move, 6.0f }, { ai_move, 4.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f },
-	{ ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }
+	{ ai_move, 0.0f }, { ai_move, 0.0f, spider_shrink }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }
 };
 MMOVE_T(spider_move_death1) = { SPIDER_FRAME_DEATH1_START, SPIDER_FRAME_DEATH1_END, spider_frames_death1, spider_dead };
 
 mframe_t spider_frames_death2[] = {
 	{ ai_move, -24.0f }, { ai_move, -22.0f }, { ai_move, -20.0f }, { ai_move, -18.0f }, { ai_move, -16.0f },
 	{ ai_move, -16.0f }, { ai_move, -16.0f }, { ai_move, -16.0f }, { ai_move, -16.0f }, { ai_move, -4.0f },
-	{ ai_move, -12.0f }, { ai_move, -8.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f },
+	{ ai_move, -12.0f }, { ai_move, -8.0f }, { ai_move, 0.0f, spider_shrink }, { ai_move, 0.0f }, { ai_move, 0.0f },
 	{ ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }, { ai_move, 0.0f }
 };
 MMOVE_T(spider_move_death2) = { SPIDER_FRAME_DEATH2_START, SPIDER_FRAME_DEATH2_END, spider_frames_death2, spider_dead };
@@ -340,8 +343,8 @@ void spider_charge_end(edict_t *self)
 
 	if (level.time > self->monsterinfo.attack_finished)
 	{
+		self->monsterinfo.attack_finished = 0_ms;
 		spider_clear_leap(self);
-		self->monsterinfo.nextframe = SPIDER_FRAME_RUN1_START + 1;
 	}
 	else
 	{
@@ -363,10 +366,21 @@ MONSTERINFO_RUN(spider_run) (edict_t *self) -> void
 	M_SetAnimation(self, &spider_move_run2);
 }
 
+static void spider_footstep(edict_t *self)
+{
+	if (!self->groundentity)
+		return;
+
+	float vol = (self->monsterinfo.active_move == &spider_move_walk) ? 0.5f : 0.7f;
+	gi.sound(self, CHAN_BODY, sound_step, vol, ATTN_NORM, 0.0f);
+}
+
 static void spider_jump_up(edict_t *self)
 {
 	vec3_t forward, up;
 	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->s.origin[2] += 1.0f;
+	self->groundentity = nullptr;
 	self->velocity += (forward * 200.0f) + (up * 450.0f);
 }
 
@@ -374,6 +388,8 @@ static void spider_jump_down(edict_t *self)
 {
 	vec3_t forward, up;
 	AngleVectors(self->s.angles, forward, nullptr, up);
+	self->s.origin[2] += 1.0f;
+	self->groundentity = nullptr;
 	self->velocity += (forward * 100.0f) + (up * 300.0f);
 }
 
@@ -404,6 +420,9 @@ static void spider_jump_updown(edict_t *self, blocked_jump_result_t result)
 
 MONSTERINFO_BLOCKED(spider_blocked) (edict_t *self, float dist) -> bool
 {
+	if (!self->groundentity || (self->monsterinfo.aiflags & AI_DUCKED))
+		return false;
+
 	if (auto result = blocked_checkjump(self, dist); result != blocked_jump_result_t::NO_JUMP)
 	{
 		if (result != blocked_jump_result_t::JUMP_TURN)
@@ -419,6 +438,9 @@ MONSTERINFO_BLOCKED(spider_blocked) (edict_t *self, float dist) -> bool
 
 void spider_melee_hit(edict_t *self)
 {
+	if (!self->enemy || !self->enemy->inuse)
+		return;
+
 	int damage = irandom(20, 25);
 
 	if (fire_hit(self, { MELEE_DISTANCE, self->mins[0], -4.0f }, damage, SPIDER_MELEE_KICK))
@@ -572,6 +594,11 @@ PAIN(spider_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	if (!M_ShouldReactToPain(self, mod))
 		return;
 
+	if (!self->groundentity)
+		return;
+
+	spider_clear_leap(self);
+
 	if (damage < 10)
 	{
 		if (frandom() < 0.2f)
@@ -587,6 +614,14 @@ PAIN(spider_pain) (edict_t *self, edict_t *other, float kick, int damage, const 
 	}
 
 	M_SetAnimation(self, &spider_move_pain2);
+}
+
+static void spider_shrink(edict_t *self)
+{
+	self->maxs[2] = 0.0f;
+	self->svflags |= SVF_DEADMONSTER;
+	gi.linkentity(self);
+	gi.sound(self, CHAN_BODY, sound_step, 1.0f, ATTN_NORM, 0.0f);
 }
 
 void spider_dead(edict_t *self)
@@ -615,6 +650,7 @@ DIE(spider_die) (edict_t *self, edict_t *inflictor, edict_t *attacker, int damag
 	if (self->deadflag)
 		return;
 
+	gi.sound(self, CHAN_VOICE, sound_death, 1.0f, ATTN_NORM, 0.0f);
 	self->deadflag = true;
 	self->takedamage = true;
 
@@ -733,6 +769,7 @@ void SP_monster_spider(edict_t *self)
 	gi.soundindex("mutant/mutsght1.wav");
 	sound_pain1.assign("gladiator/pain.wav");
 	sound_pain2.assign("gladiator/gldpain2.wav");
+	sound_death.assign("gladiator/glddeth2.wav");
 	sound_idle.assign("gladiator/gldidle1.wav");
 	sound_search.assign("gladiator/gldsrch1.wav");
 	sound_sight.assign("spider/sight.wav");
