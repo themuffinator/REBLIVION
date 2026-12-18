@@ -249,7 +249,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 </p>
 
 <p>
-  The current base version in this repository is <code>0.1.0</code>. Treat that as an indicator of ongoing validation rather than an empty early prototype:
+  The current base version in this repository is <code>0.2.0</code>. Treat that as an indicator of ongoing validation rather than an empty early prototype:
   the project has real substance already, but it still needs testing and continued cleanup work.
 </p>
 
