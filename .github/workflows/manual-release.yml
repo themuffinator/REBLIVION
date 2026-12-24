@@ -249,7 +249,7 @@ jobs:
             Remove-Item -Recurse -Force $vcpkgRoot
           }
 
-          git clone https://github.com/microsoft/vcpkg.git $vcpkgRoot
+          git clone --filter=blob:none --no-checkout https://github.com/microsoft/vcpkg.git $vcpkgRoot
 
           $baseline = (Get-Content $manifestPath -Raw | ConvertFrom-Json).'builtin-baseline'
           if (-not $baseline) {
